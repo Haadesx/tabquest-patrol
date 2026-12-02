@@ -34,6 +34,15 @@ def test_precedence_trap_over_others():
     assert r.value["status"] == "trap"
 
 
+def test_completed_outranks_intentional_loop():
+    r = pc.summarise(trace([finding("intentional-loop", "dialog#m"), finding("completed")]))
+    assert r.value["status"] == "completed"
+    assert [f["kind"] for f in r.value["findings"]] == ["intentional-loop", "completed"]
+    assert pc.summarise(trace([finding("intentional-loop", "dialog#m")])).value["status"] == "intentional-loop"
+    assert pc.summarise(trace([finding("intentional-loop"), finding("completed")], truncated=True)).value["status"] == "inconclusive"
+    assert pc.VERDICT_PRECEDENCE == ("trap", "blocked", "focus-lost", "completed", "intentional-loop")
+
+
 def test_real_shaped_trace_extra_fields_accepted():
     assert pc.validate_trace(trace([finding("intentional-loop", "dialog#m")])).ok
 

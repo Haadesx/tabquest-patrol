@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useAppApi } from '@kirocrew/app-sdk'
+import HauntedRoom from './components/HauntedRoom'
+import TextTable from './components/TextTable'
+import DiffPanel from './components/DiffPanel'
+import EmptyState from './components/EmptyState'
+import LiveRegion from './components/LiveRegion'
+import SetupPanel from './components/SetupPanel'
+import { STATUS_TABLE } from './roomModel'
+import type { Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
+import css from './styles.css?inline'
+
+const BASE = '/api/apps/tabquest-patrol'
+
+export default function App(): ReactElement {
+  const api = useAppApi()
+  const [reports, setReports] = useState<Report[] | null>(null)
+  const [state, setState] = useState<StateInfo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [running, setRunning] = useState(false)
+  const [announce, setAnnounce] = useState('')
+
+  const refresh = useCallback(async (): Promise<void> => {
+    try {
+      const [targets, rep, st] = await Promise.all([
+        api.get(`${BASE}/targets`) as Promise<TargetsResponse>,
+        api.get(`${BASE}/report`) as Promise<ReportsResponse>,
+        api.get(`${BASE}/state`) as Promise<StateInfo>,
+      ])
+      setReports(rep.reports)
+      setState(st)
+      setError(null)
+      setAnnounce(`Patrol log refreshed: ${targets.targets.length} targets.`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The patrol log could not be loaded.')
+    }
+  }, [api])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const run = async (targetId?: string): Promise<void> => {
+    setRunning(true)
+    setAnnounce('Patrol started.')
+    try {
+      await api.post(`${BASE}/run`, targetId ? { targetId } : {})
+      await refresh()
+      setAnnounce('Patrol finished and the log was refreshed.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The patrol failed.')
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  const saveHome = async (home: string): Promise<void> => {
+    try {
+      await api.post(`${BASE}/state`, { tabquestHome: home })
+      await refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'TABQUEST_HOME could not be saved.')
+    }
+  }
+
+  const needsSetup = state !== null && (state.tabquestHomeSource === 'unset' || !state.cliFound)
+
+  return (
+    <main className="patrol">
+      <style>{css}</style>
+      <header>
+        <h1>Patrol log</h1>
+        <p>A bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). It is not a compliance check.</p>
+      </header>
+      <LiveRegion message={announce} />
+
+      {error !== null && (
+        <div className="error" role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={() => void refresh()}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {reports === null && error === null && <p>Loading the patrol log…</p>}
+
+      {needsSetup && state !== null && <SetupPanel state={state} onSave={saveHome} />}
+
+      {reports !== null && reports.length === 0 && <EmptyState />}
+
+      {reports !== null && reports.length > 0 && (
+        <>
+          <div className="actions">
+            <button type="button" onClick={() => void run()} disabled={running}>
+              Patrol all targets
+            </button>
+          </div>
+          <div className="rooms">
+            {reports.map((r) => (
+              <div key={r.targetId} className="room-wrap">
+                <HauntedRoom report={r} />
+                <button type="button" onClick={() => void run(r.targetId)} disabled={running}>
+                  Patrol {r.url}
+                </button>
+              </div>
+            ))}
+          </div>
+          <TextTable reports={reports} />
+          {reports.map((r) => (
+            <DiffPanel key={r.targetId} report={r} />
+          ))}
+        </>
+      )}
+
+      <section className="legend">
+        <h2>Legend</h2>
+        <ul>
+          {STATUS_TABLE.map((s) => (
+            <li key={s.status}>
+              <strong>{s.label}</strong>: {s.description}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  )
+}

@@ -30,7 +30,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 - **Trace**: A JSON file in schema `tabquest.trace/v1` written by `explore`, containing `findings[]` and `stats`.
 - **Finding**: An entry of `findings[]` with `kind` (`trap`, `blocked`, `intentional-loop`, `completed` or `focus-lost`), `container`, `replay` (a list of keys) and `explanation`.
 - **Finding_Identity**: The tuple of `kind`, `container`, the `replay` key sequence and an ordinal. The ordinal is the zero-based position of the Finding among the Findings of the same Trace that share the same `kind`, `container` and `replay`, in input order.
-- **Verdict**: The summary of one Trace for one Target. Its status is one of `trap`, `blocked`, `focus-lost`, `intentional-loop`, `completed`, `inconclusive`, `error` or `not-run`.
+- **Verdict**: The summary of one Trace for one Target. Its status is one of `trap`, `blocked`, `focus-lost`, `completed`, `intentional-loop`, `inconclusive`, `error` or `not-run`.
 - **Run**: One execution of `explore` for one Target, recorded with a timestamp, exit code, Verdict and Trace file reference.
 - **Run_Diff**: The comparison of the latest Run of a Target with the previous Run of that Target. Each Finding is classified `new`, `fixed` or `unchanged`.
 - **Baseline_Run**: The first Run of a Target.
@@ -201,6 +201,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 14. THE Patrol_Log_Page SHALL present a Truncated_Trace result as `inconclusive`.
 15. WHILE the `state` route reports TABQUEST_HOME as `unset` or the TabQuest_CLI as not found, THE Patrol_Log_Page SHALL display a setup panel with a field and a button that write TABQUEST_HOME through the `state` route.
 16. THE Patrol_Log_Page SHALL provide a button that triggers the `run` route for one Target and a button that triggers it for all Targets.
+17. WHERE a Verdict contains at least one `intentional-loop` Finding, THE Patrol_Log_Page SHALL show an "intentional loop (escapable modal)" note with a warded-circle badge for that Target, whatever its Verdict status.
 17. THE Patrol_Log_Page SHALL be written in TypeScript with `strict` enabled and without the `any` type.
 
 ### Requirement 7: Accessibility of the Patrol log
@@ -248,7 +249,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 1. THE Patrol_Core SHALL import nothing from the gateway and SHALL perform no file system, network, process or clock access.
 2. THE Patrol_Core SHALL provide functions for summarising a Trace into a Verdict, computing finding identities, diffing two Runs, and validating the Store, a Trace and a Task_File.
 3. THE Patrol_Core SHALL be testable with plain `pytest` and without a running gateway.
-4. WHEN a Trace is valid and `stats.truncated` is `false`, THE Patrol_Core SHALL set the Verdict status from the Findings with this precedence: `trap`, `blocked`, `focus-lost`, `intentional-loop`, `completed`.
+4. WHEN a Trace is valid and `stats.truncated` is `false`, THE Patrol_Core SHALL set the Verdict status from the Findings with this precedence: `trap`, `blocked`, `focus-lost`, `completed`, `intentional-loop`. A Trace with a `completed` Finding and an `intentional-loop` Finding therefore yields `completed`.
 5. WHEN a Trace is valid and `stats.truncated` is `true`, THE Patrol_Core SHALL produce a Verdict status of `inconclusive`.
 6. WHEN a Trace is valid, has `stats.truncated` `false`, and has no Findings, THE Patrol_Core SHALL produce a Verdict status of `inconclusive`.
 7. IF a Trace does not match schema `tabquest.trace/v1`, THEN THE Patrol_Core SHALL return a validation failure and SHALL NOT produce a Verdict.

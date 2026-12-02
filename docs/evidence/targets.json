@@ -1,0 +1,44 @@
+{
+  "targets": [
+    {
+      "targetId": "t-48464f0eb681",
+      "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+      "task": {
+        "kind": "provided",
+        "name": "cursed-checkout.task.json"
+      },
+      "status": "trap",
+      "latestRunAt": "2026-12-02T08:14:20.978930Z"
+    },
+    {
+      "targetId": "t-e6fada258063",
+      "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+      "task": {
+        "kind": "provided",
+        "name": "cursed-checkout-fixed.task.json"
+      },
+      "status": "completed",
+      "latestRunAt": "2026-12-02T08:14:43.912922Z"
+    },
+    {
+      "targetId": "t-4a2000ab0014",
+      "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+      "task": {
+        "kind": "provided",
+        "name": "haunted-settings.task.json"
+      },
+      "status": "completed",
+      "latestRunAt": "2026-12-02T08:15:47.184335Z"
+    },
+    {
+      "targetId": "t-1140dda986bd",
+      "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+      "task": {
+        "kind": "provided",
+        "name": "cursed-checkout-fixed.task.json"
+      },
+      "status": "completed",
+      "latestRunAt": "2026-12-02T08:16:16.437271Z"
+    }
+  ]
+}

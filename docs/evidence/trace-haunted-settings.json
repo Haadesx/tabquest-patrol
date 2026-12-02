@@ -1,0 +1,632 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "haunted-settings",
+    "title": "Haunted Settings: reach 'Settings saved'",
+    "startUrl": "/haunted-settings/",
+    "goal": {
+      "type": "textVisible",
+      "text": "Settings saved"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-02T08:15:53.714Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "0bdc6220#0": {
+      "macro": "0bdc6220",
+      "focus": {
+        "selector": "#familiar-select",
+        "role": "combobox",
+        "name": "Familiar",
+        "tag": "select",
+        "inDialog": "Choose your familiar",
+        "rect": {
+          "x": 427,
+          "y": 378,
+          "w": 427,
+          "h": 43
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "0bdc6220#1": {
+      "macro": "0bdc6220",
+      "focus": {
+        "selector": "#familiar-confirm",
+        "role": "button",
+        "name": "Confirm",
+        "tag": "button",
+        "inDialog": "Choose your familiar",
+        "rect": {
+          "x": 427,
+          "y": 441,
+          "w": 100,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "0bdc6220#2": {
+      "macro": "0bdc6220",
+      "focus": {
+        "selector": "#familiar-cancel",
+        "role": "button",
+        "name": "Cancel",
+        "tag": "button",
+        "inDialog": "Choose your familiar",
+        "rect": {
+          "x": 539,
+          "y": 441,
+          "w": 88,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#0": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "94aac0a4#1": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "role=link[name=\"Skip to settings\"]",
+        "role": "link",
+        "name": "Skip to settings",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 16,
+          "y": 0,
+          "w": 148,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#2": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#logo",
+        "role": "link",
+        "name": "Hollow Hunters Supply",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 40,
+          "y": 31,
+          "w": 262,
+          "h": 35
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#3": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#gear-tier",
+        "role": "combobox",
+        "name": "Gear tier",
+        "tag": "select",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 453,
+          "w": 512,
+          "h": 43
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#4": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#salt-alerts",
+        "role": "checkbox",
+        "name": "Salt supply alerts",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 204,
+          "y": 549,
+          "w": 13,
+          "h": 13
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#5": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#ward-radius",
+        "role": "spinbutton",
+        "name": "Nightly ward radius (metres)",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 616,
+          "w": 512,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#6": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#change-familiar",
+        "role": "button",
+        "name": "Change familiar",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 484,
+          "w": 158,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#7": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#save-settings",
+        "role": "button",
+        "name": "Save settings",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 370,
+          "y": 484,
+          "w": 137,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#8": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#settings",
+        "role": "region",
+        "name": "Your hunting profile",
+        "tag": "section",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 74,
+          "w": 880,
+          "h": 497
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94aac0a4#9": {
+      "macro": "94aac0a4",
+      "focus": {
+        "selector": "#save-settings",
+        "role": "button",
+        "name": "Save settings",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 370,
+          "y": 484,
+          "w": 137,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    }
+  },
+  "macros": {
+    "0bdc6220": {
+      "url": "/Kiroween26/fixtures/haunted-settings/",
+      "openDialogs": [
+        "Choose your familiar"
+      ],
+      "expanded": [],
+      "focusableHash": "9788ecd1"
+    },
+    "94aac0a4": {
+      "url": "/Kiroween26/fixtures/haunted-settings/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "e16f3a7a"
+    }
+  },
+  "edges": [
+    {
+      "from": "0bdc6220#0",
+      "key": "Enter",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "0bdc6220#0",
+      "key": "Escape",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#0",
+      "key": "Shift+Tab",
+      "to": "0bdc6220#2"
+    },
+    {
+      "from": "0bdc6220#0",
+      "key": "Space",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "0bdc6220#0",
+      "key": "Tab",
+      "to": "0bdc6220#1"
+    },
+    {
+      "from": "0bdc6220#1",
+      "key": "Enter",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#1",
+      "key": "Escape",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#1",
+      "key": "Shift+Tab",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "0bdc6220#1",
+      "key": "Space",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#1",
+      "key": "Tab",
+      "to": "0bdc6220#2"
+    },
+    {
+      "from": "0bdc6220#2",
+      "key": "Enter",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#2",
+      "key": "Escape",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#2",
+      "key": "Shift+Tab",
+      "to": "0bdc6220#1"
+    },
+    {
+      "from": "0bdc6220#2",
+      "key": "Space",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "0bdc6220#2",
+      "key": "Tab",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "94aac0a4#0",
+      "key": "Enter",
+      "to": "94aac0a4#0"
+    },
+    {
+      "from": "94aac0a4#0",
+      "key": "Escape",
+      "to": "94aac0a4#0"
+    },
+    {
+      "from": "94aac0a4#0",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#7"
+    },
+    {
+      "from": "94aac0a4#0",
+      "key": "Space",
+      "to": "94aac0a4#0"
+    },
+    {
+      "from": "94aac0a4#0",
+      "key": "Tab",
+      "to": "94aac0a4#1"
+    },
+    {
+      "from": "94aac0a4#1",
+      "key": "Enter",
+      "to": "94aac0a4#8"
+    },
+    {
+      "from": "94aac0a4#1",
+      "key": "Escape",
+      "to": "94aac0a4#1"
+    },
+    {
+      "from": "94aac0a4#1",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#0"
+    },
+    {
+      "from": "94aac0a4#1",
+      "key": "Space",
+      "to": "94aac0a4#1"
+    },
+    {
+      "from": "94aac0a4#1",
+      "key": "Tab",
+      "to": "94aac0a4#2"
+    },
+    {
+      "from": "94aac0a4#2",
+      "key": "Enter",
+      "to": "94aac0a4#8"
+    },
+    {
+      "from": "94aac0a4#2",
+      "key": "Escape",
+      "to": "94aac0a4#2"
+    },
+    {
+      "from": "94aac0a4#2",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#1"
+    },
+    {
+      "from": "94aac0a4#2",
+      "key": "Space",
+      "to": "94aac0a4#2"
+    },
+    {
+      "from": "94aac0a4#2",
+      "key": "Tab",
+      "to": "94aac0a4#3"
+    },
+    {
+      "from": "94aac0a4#3",
+      "key": "Enter",
+      "to": "94aac0a4#3"
+    },
+    {
+      "from": "94aac0a4#3",
+      "key": "Escape",
+      "to": "94aac0a4#3"
+    },
+    {
+      "from": "94aac0a4#3",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#2"
+    },
+    {
+      "from": "94aac0a4#3",
+      "key": "Space",
+      "to": "94aac0a4#3"
+    },
+    {
+      "from": "94aac0a4#3",
+      "key": "Tab",
+      "to": "94aac0a4#4"
+    },
+    {
+      "from": "94aac0a4#4",
+      "key": "Enter",
+      "to": "94aac0a4#4"
+    },
+    {
+      "from": "94aac0a4#4",
+      "key": "Escape",
+      "to": "94aac0a4#4"
+    },
+    {
+      "from": "94aac0a4#4",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#3"
+    },
+    {
+      "from": "94aac0a4#4",
+      "key": "Space",
+      "to": "94aac0a4#4"
+    },
+    {
+      "from": "94aac0a4#4",
+      "key": "Tab",
+      "to": "94aac0a4#5"
+    },
+    {
+      "from": "94aac0a4#5",
+      "key": "Enter",
+      "to": "94aac0a4#5"
+    },
+    {
+      "from": "94aac0a4#5",
+      "key": "Escape",
+      "to": "94aac0a4#5"
+    },
+    {
+      "from": "94aac0a4#5",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#4"
+    },
+    {
+      "from": "94aac0a4#5",
+      "key": "Space",
+      "to": "94aac0a4#5"
+    },
+    {
+      "from": "94aac0a4#5",
+      "key": "Tab",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "94aac0a4#6",
+      "key": "Enter",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "94aac0a4#6",
+      "key": "Escape",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "94aac0a4#6",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#5"
+    },
+    {
+      "from": "94aac0a4#6",
+      "key": "Space",
+      "to": "0bdc6220#0"
+    },
+    {
+      "from": "94aac0a4#6",
+      "key": "Tab",
+      "to": "94aac0a4#7"
+    },
+    {
+      "from": "94aac0a4#7",
+      "key": "Enter",
+      "to": "94aac0a4#9"
+    },
+    {
+      "from": "94aac0a4#7",
+      "key": "Escape",
+      "to": "94aac0a4#7"
+    },
+    {
+      "from": "94aac0a4#7",
+      "key": "Shift+Tab",
+      "to": "94aac0a4#6"
+    },
+    {
+      "from": "94aac0a4#7",
+      "key": "Space",
+      "to": "94aac0a4#9"
+    },
+    {
+      "from": "94aac0a4#7",
+      "key": "Tab",
+      "to": "94aac0a4#0"
+    },
+    {
+      "from": "94aac0a4#8",
+      "key": "Enter",
+      "to": "94aac0a4#8"
+    },
+    {
+      "from": "94aac0a4#8",
+      "key": "Escape",
+      "to": "94aac0a4#8"
+    },
+    {
+      "from": "94aac0a4#8",
+      "key": "Space",
+      "to": "94aac0a4#8"
+    },
+    {
+      "from": "94aac0a4#9",
+      "key": "Enter",
+      "to": "94aac0a4#9"
+    },
+    {
+      "from": "94aac0a4#9",
+      "key": "Escape",
+      "to": "94aac0a4#9"
+    },
+    {
+      "from": "94aac0a4#9",
+      "key": "Space",
+      "to": "94aac0a4#9"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "94aac0a4#7",
+      "t": 30.469100000000253
+    },
+    {
+      "i": 2,
+      "key": "Enter",
+      "node": "94aac0a4#9",
+      "t": 63.72260000000006
+    }
+  ],
+  "findings": [
+    {
+      "kind": "intentional-loop",
+      "nodes": [
+        "0bdc6220#0",
+        "0bdc6220#1",
+        "0bdc6220#2"
+      ],
+      "container": "Choose your familiar",
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox leaves it — a focus loop isn't a trap if you can leave."
+    },
+    {
+      "kind": "completed",
+      "nodes": [
+        "94aac0a4#9"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 2 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 2,
+    "nodes": 13,
+    "presses": 162,
+    "ms": 6146.1865,
+    "truncated": false
+  }
+}

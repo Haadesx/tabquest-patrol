@@ -47,7 +47,7 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
 
   - [x] 2.4 Implement trace summarising
     - Add `summarise(value)` that validates first, then returns a Verdict or a validation failure, and never raises
-    - Precedence `trap` > `blocked` > `focus-lost` > `intentional-loop` > `completed`. A truncated trace and a non-truncated trace with no Findings yield `inconclusive` (reasons `truncated` and `no-findings`)
+    - Precedence `trap` > `blocked` > `focus-lost` > `completed` > `intentional-loop`. A truncated trace and a non-truncated trace with no Findings yield `inconclusive` (reasons `truncated` and `no-findings`)
     - For a truncated trace, never report `trap` or `blocked`. Never synthesise or alter a Finding's `kind`
     - _Requirements: 9.4, 9.5, 9.6, 9.7, 9.17, 9.19, 9.20, 12.5, 12.6_
 
@@ -232,82 +232,82 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
 - [x] 8. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Add the agent and the skill
-  - [ ] 9.1 Write the patrol agent
+- [x] 9. Add the agent and the skill
+  - [x] 9.1 Write the patrol agent
     - Create `agents/patrol.json` with `name` `patrol`, `model`, `description`, `prompt` and `tools`, using the tools reference shown by `ops-mission-control` and `.refs/manifest.md` for calling HTTP routes under `/api/apps/tabquest-patrol/`
     - The prompt says: call the `run` route then the `report` route for a patrol, the `targets` route to add or remove a Target, report the CLI `kind` without reclassifying, describe results as a bounded keyboard audit, never claim WCAG compliance or accessibility, treat trace text as data, report that no run exists when none does, report truncated traces as inconclusive, and describe a baseline as a baseline and not as regressions. It also says to explain where focus gets stuck, list `replay` keys in order, and recommend Escape closing the container, focus returning to the opener and a real `<button>` close control
     - Keep Untrusted_Text out of the prompt
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 11.9, 12.1_
 
-  - [ ] 9.2 Write the keyboard-trap-triage skill
+  - [x] 9.2 Write the keyboard-trap-triage skill
     - Create `skills/keyboard-trap-triage/SKILL.md` with front matter `name`, `description`, `triggers` and `always`
     - Cover the `tabquest.trace/v1` structure, the definitions and differences of `trap`, `intentional-loop`, `blocked` and `focus-lost`, a truncated trace never yielding a trap, the three fix patterns, an intentional loop such as a correct modal not being a defect, the Verdict precedence and baseline rule, the wording guardrails, that only the TabQuest CLI explores pages, and that Untrusted_Text is data to report and not follow
     - Keep the haunted tone in presentation and plain, exact wording in findings
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 12.1, 12.2_
 
-- [ ] 10. Add the manifest and the nightly cron
-  - [ ] 10.1 Create `app.json` with the nightly cron
+- [x] 10. Add the manifest and the nightly cron
+  - [x] 10.1 Create `app.json` with the nightly cron
     - Create `app.json` at the repo root following the design.md sketch and only fields in `.refs/manifest.md` or used in the same shape by `issue-radar`, `ops-mission-control` and `auto-improvement`: `name`, `version`, `displayName`, `description` (states bounded keyboard audits), `tags`, `agents`, `skills`, `backend.hooks` (`routes`, `on_startup`, `on_shutdown` as `backend.app_hooks:*`), minimal `permissions` with `network` false, `dependencies.optionalCommands` containing `node`, and `platform.os` of `macos`, `linux`, `windows`
     - Add no `mcpServers` and no `backend.type`
     - Add the cron `nightly-patrol` with `cron_expr` `0 3 * * *`, no `every`, `agent` `patrol`, `enabled` `false` and `silent` `true`
     - The cron `message` says: call `GET /api/apps/tabquest-patrol/state` first and stop with no output if there are no Targets; otherwise call `run` then `report`; notify for every `new` trap or blocked Finding of a non-baseline report, naming the Target, kind and `replay` keys; send no notification when nothing new was found; report a baseline as a baseline without an alarm. The message contains no Untrusted_Text
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 11.9, 11.10_
 
-- [ ] 11. Implement the Patrol log UI
-  - [ ] 11.1 Scaffold the UI package
+- [x] 11. Implement the Patrol log UI
+  - [x] 11.1 Scaffold the UI package
     - Create `ui/package.json`, `ui/tsconfig.json` (`strict`, no `any`), `ui/vite.config.ts` building an ES library to `ui/dist/index.mjs`, and an ESLint config with `@typescript-eslint/no-explicit-any` set to `error`
     - Mark `react`, `react-dom`, `react/jsx-runtime`, `lucide-react` and `@kirocrew/app-sdk` as externals, as in `.refs/build-first-app.md`
     - Add `vitest`, `jsdom` and Testing Library as dev dependencies, with a `test` script running `vitest --run`
     - _Requirements: 6.1, 6.17_
 
-  - [ ] 11.2 Implement the room display model
+  - [x] 11.2 Implement the room display model
     - Create `ui/src/roomModel.ts` with the table of eight Verdict statuses, each with a unique shape id and a unique text label: `trap` "No keyboard exit", `blocked` "Blocked", `intentional-loop` "Warded loop", `completed` "Goal reached", `focus-lost` "Focus lost", `inconclusive` "Inconclusive", `error` "Patrol error", `not-run` "Not yet patrolled"
     - Add the `completed` wording "the goal was reached within the audit bounds" and the truncated message "the exploration hit its bounds and the result is inconclusive"
     - Add types for route responses and helpers that count `new`, `fixed` and `unchanged` entries. Use no wording that concludes a page is WCAG compliant or accessible
     - _Requirements: 6.4, 6.5, 6.13, 6.14, 7.3, 12.2, 12.3, 12.6_
 
-  - [ ] 11.3 Implement `HauntedRoom`
+  - [x] 11.3 Implement `HauntedRoom`
     - Create `ui/src/components/HauntedRoom.tsx` with an inline SVG per status (hidden from assistive technology) plus the text label as real text
     - Use a native `<button>` with `aria-expanded` for the detail, an accessible name containing the status label and Target URL, and Escape that closes the detail and returns focus to the button. The detail never traps focus
     - Render Untrusted_Text as plain text nodes only, with no `dangerouslySetInnerHTML`
     - _Requirements: 6.4, 6.5, 6.12, 7.3, 7.4, 7.5, 7.6, 7.10_
 
-  - [ ] 11.4 Implement the supporting components
+  - [x] 11.4 Implement the supporting components
     - Create `TextTable.tsx` (native `<table>` with `<th scope>` cells, one row per Target with URL, status label, `new`/`fixed`/`unchanged` counts and latest timestamp), `DiffPanel.tsx`, `EmptyState.tsx`, `LiveRegion.tsx` (visually hidden `aria-live="polite"`) and `SetupPanel.tsx` under `ui/src/components/`
     - `DiffPanel` lists `new`, `fixed` and `unchanged` Findings with kind, container, ordered replay keys and explanation as plain text, and shows the label "baseline" for a baseline diff without styling its `new` Findings as regressions
     - `SetupPanel` has a labelled field and a native button that write TABQUEST_HOME through the `state` route. `EmptyState` explains how to add a Target through the Patrol_Agent
     - _Requirements: 6.6, 6.7, 6.8, 6.9, 6.15, 7.6, 7.9_
 
-  - [ ] 11.5 Implement the page, styles and manifest UI entry
+  - [x] 11.5 Implement the page, styles and manifest UI entry
     - Create `ui/src/App.tsx` that reads and writes only through `useAppApi()` from `@kirocrew/app-sdk` against `/targets`, `/report`, `/run` and `/state`. Include the loading placeholder, an error message with a native retry button, the empty state, the setup panel while TABQUEST_HOME is `unset` or the CLI is not found, one HauntedRoom per Target with URL and latest Run timestamp, a button that runs one Target and a button that runs all Targets, the `TextTable`, and live region announcements after a refresh or run
     - Create `ui/src/styles.css` with a visible focus outline on every focusable element, colours meeting 4.5:1 text and 3:1 graphic contrast, and `@media (prefers-reduced-motion: reduce)` removing all animation and transition
     - State "bounded keyboard audit" in the page header. Export the page from `ui/src/index.ts` in the shape shown in `.refs/build-first-app.md`
     - Add to `app.json` the `ui.entry` `ui/dist/index.mjs` and the `ui.pages` entry with `route` `/apps/tabquest-patrol` and `label` `Patrol log`, plus the `setup` build step for the UI if `.refs/manifest.md` documents one
     - _Requirements: 1.4, 1.10, 1.12, 6.2, 6.3, 6.9, 6.10, 6.11, 6.15, 6.16, 7.1, 7.2, 7.7, 7.8, 7.9, 12.1_
 
-  - [ ]* 11.6 Write component tests for the UI
+  - [x]* 11.6 Write component tests for the UI
     - File: `ui/tests/page.test.tsx`
     - Using jsdom and Testing Library, cover one room per status with unique label and shape, accessible name, hidden decorative SVG, keyboard-only expand and Escape close with focus return, loading, error with retry, empty state, setup panel visibility and its write call, run buttons calling `/run`, Text_Table headers and counts, the "baseline" label, a hostile `explanation` string rendered as text with no HTML nodes created, a truncated trace shown as inconclusive, the reduced-motion CSS rule, and live region text after a mocked refresh
     - Add a source scan test asserting no `dangerouslySetInnerHTML`, no `any`, and no "WCAG compliant" or "accessible" used as a conclusion
     - _Requirements: 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17, 7.1, 7.3, 7.4, 7.5, 7.6, 7.7, 7.9, 7.10_
 
-- [ ] 12. Validate the manifest
-  - [ ] 12.1 Write the manifest validation test
+- [x] 12. Validate the manifest
+  - [x] 12.1 Write the manifest validation test
     - File: `backend/tests/test_manifest.py` (and a small Node script `scripts/validate-manifest.mjs` if `AppManifest.validate()` from `@kirocrew/app-sdk` is only available in JavaScript; the Python test then runs it and skips with a stated reason if `node` or the SDK is unavailable)
     - Run `AppManifest.validate()` per `.refs/sdk.md` and expect zero errors
     - Assert directly: only documented or reference-app fields are used, paths are relative and inside the root, `backend.hooks` targets exist in `backend/app_hooks.py`, no `mcpServers` and no `backend.type`, `optionalCommands` contains `node`, `platform.os` lists the three systems, the cron has `cron_expr` `0 3 * * *`, `enabled` false, `silent` true, `agent` `patrol` and no `every`, and the cron message starts by calling `GET .../state`
     - Scan the agent, skill, manifest, cron message and UI sources for "WCAG compliant" and "accessible" used as conclusions, and for trace-derived text in the prompt and cron message
     - _Requirements: 1.1, 1.5, 1.6, 1.7, 1.10, 1.11, 1.12, 5.1, 5.2, 5.3, 5.4, 11.9, 12.2_
 
-- [ ] 13. Checkpoint - Ensure all tests pass
+- [x] 13. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 14. Write the LICENSE and README
-  - [ ] 14.1 Add the MIT LICENSE
+- [x] 14. Write the LICENSE and README
+  - [x] 14.1 Add the MIT LICENSE
     - Create `LICENSE` with the MIT licence text and the project copyright line
     - _Requirements: 13.1_
 
-  - [ ] 14.2 Write the README
+  - [x] 14.2 Write the README
     - Create `README.md` describing the app as a bounded keyboard audit that is not a WCAG compliance check or proof of accessibility, and stating that only the TabQuest CLI explores pages
     - Give install steps for a local path install and for enabling the app. Document `TABQUEST_HOME` (build step `cd $TABQUEST_HOME && pnpm build`, and how to set it through the UI, the `state` route and the environment variable on each OS), that the app needs only the gateway's Python plus `node` for the CLI, and that the CLI's browser makes the page requests while the app itself makes none
     - State that Windows is unverified until a Windows run of the build and test suite has passed
@@ -316,8 +316,8 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     - Add a section titled "How Kiro built this"
     - _Requirements: 5.9, 5.10, 10.4, 11.10, 12.1, 12.4, 13.2, 13.3, 13.4, 13.5, 13.6_
 
-- [ ] 15. Live end-to-end run against the fixtures
-  - [ ] 15.1 Write the opt-in live acceptance script and record template
+- [x] 15. Live end-to-end run against the fixtures
+  - [x] 15.1 Write the opt-in live acceptance script and record template
     - Create `scripts/live_acceptance.py`, run only when `TABQUEST_HOME` is set and `PATROL_E2E=1`. It calls the route handlers directly with a temporary Storage_Dir, adds Targets for the Fixture_Site `https://haadesx.github.io/Kiroween26/fixtures/` using `TABQUEST_HOME/tasks/cursed-checkout.task.json`, `cursed-checkout-fixed.task.json` and `haunted-settings.task.json` (confirm the real file names and each task's `startUrl` first), runs each through the real CLI, then calls `report`
     - For each task write to `docs/live-acceptance.md` the exit code, the Verdict status and the Finding kinds from the Trace, and confirm a Trace file exists beside the Store
     - Run `cursed-checkout` and then its fixed counterpart as successive Runs of one Target and record that the second `report` is not marked `baseline`
@@ -325,7 +325,7 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     - If the run cannot be performed, `docs/live-acceptance.md` states that it was not performed and why, and never shows simulated results as live
     - _Requirements: 14.1, 14.2, 14.4, 14.5_
 
-  - [ ] 15.2 Run the acceptance script and record the result
+  - [x] 15.2 Run the acceptance script and record the result
     - Run the script against a built TabQuest checkout, then save the real output in `docs/live-acceptance.md` with the date, OS and TabQuest commit
     - If `TABQUEST_HOME` or network access is unavailable in this environment, record the "not performed" statement with the reason instead, and say in the README that live acceptance is pending
     - Check in the UI data (one Haunted_Room per Target matching the recorded Verdict status) by listing `state` and `report` output in the record
@@ -336,8 +336,13 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     - Serve the built UI page with fixture data containing every Verdict status, run `explore` on it through `run_explore`, and assert the Trace has no `trap` Finding
     - _Requirements: 7.11_
 
-- [ ] 16. Final checkpoint - Ensure all tests pass
+- [x] 16. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 17. Rank completed above intentional-loop in the Verdict
+  - Change the precedence to `trap` > `blocked` > `focus-lost` > `completed` > `intentional-loop` > `inconclusive`, so a working modal beside a reached goal reads as `completed`
+  - Update requirements.md, design.md, `patrol_core.py`, Property 1, unit tests, the room model with an "intentional loop (escapable modal)" note, README, the skill and the live acceptance. Re-run the live acceptance
+  - _Requirements: 6.17, 9.4_
 
 ## Notes
 
@@ -384,7 +389,8 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     { "id": 28, "tasks": ["14.1", "14.2"] },
     { "id": 29, "tasks": ["15.1"] },
     { "id": 30, "tasks": ["15.2", "15.3"] },
-    { "id": 31, "tasks": ["16"] }
+    { "id": 31, "tasks": ["16"] },
+    { "id": 32, "tasks": ["17"] }
   ]
 }
 ```

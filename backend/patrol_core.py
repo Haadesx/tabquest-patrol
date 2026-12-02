@@ -33,7 +33,7 @@ FindingKind = Literal["trap", "blocked", "intentional-loop", "completed", "focus
 FINDING_KINDS: tuple[str, ...] = ("trap", "blocked", "intentional-loop", "completed", "focus-lost")
 
 # Highest precedence first.
-VERDICT_PRECEDENCE: tuple[str, ...] = ("trap", "blocked", "focus-lost", "intentional-loop", "completed")
+VERDICT_PRECEDENCE: tuple[str, ...] = ("trap", "blocked", "focus-lost", "completed", "intentional-loop")
 
 VERDICT_STATUSES: tuple[str, ...] = (
     "trap",
@@ -488,7 +488,7 @@ def apply_retention(runs: list, max_runs: int = MAX_RUNS_PER_TARGET) -> tuple[li
 def summarise(value: Any) -> Validation:
     """Validate a trace, then return its Verdict as ``Validation.value``. Never raises.
 
-    Precedence: trap > blocked > focus-lost > intentional-loop > completed.
+    Precedence: trap > blocked > focus-lost > completed > intentional-loop.
     A truncated trace, or a trace with no Findings, is ``inconclusive``. The
     ``kind`` of a Finding is copied as given and never synthesised.
     """

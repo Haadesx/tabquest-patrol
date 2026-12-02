@@ -1,0 +1,69 @@
+{
+  "targetId": "t-48464f0eb681",
+  "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+  "verdict": {
+    "findings": [
+      {
+        "container": "Join the Coven",
+        "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.",
+        "kind": "trap",
+        "ordinal": 0,
+        "replay": [
+          "Shift+Tab",
+          "Enter"
+        ]
+      },
+      {
+        "container": null,
+        "explanation": "The goal was never reached in 36 reachable focus positions; the target is likely not keyboard-focusable.",
+        "kind": "blocked",
+        "ordinal": 0,
+        "replay": []
+      }
+    ],
+    "status": "trap"
+  },
+  "latestRunAt": "2026-12-02T08:14:20.978930Z",
+  "runId": "r-f2bcbd0159ec",
+  "diff": {
+    "targetId": "t-48464f0eb681",
+    "hasPreviousRun": false,
+    "baseline": true,
+    "entries": [
+      {
+        "status": "new",
+        "key": "blocked\u0000\u0000\u00000",
+        "finding": {
+          "kind": "blocked",
+          "container": null,
+          "replay": [],
+          "explanation": "The goal was never reached in 36 reachable focus positions; the target is likely not keyboard-focusable.",
+          "ordinal": 0
+        }
+      },
+      {
+        "status": "new",
+        "key": "trap\u0000=Join the Coven\u0000Shift+Tab,Enter\u00000",
+        "finding": {
+          "kind": "trap",
+          "container": "Join the Coven",
+          "replay": [
+            "Shift+Tab",
+            "Enter"
+          ],
+          "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.",
+          "ordinal": 0
+        }
+      }
+    ]
+  },
+  "diffBasis": {
+    "later": "r-f2bcbd0159ec",
+    "earlier": null
+  },
+  "counts": {
+    "new": 2,
+    "fixed": 0,
+    "unchanged": 0
+  }
+}

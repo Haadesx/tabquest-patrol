@@ -1,0 +1,85 @@
+{
+  "targetId": "t-e6fada258063",
+  "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+  "verdict": {
+    "findings": [
+      {
+        "container": "Join the Coven",
+        "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox leaves it \u2014 a focus loop isn't a trap if you can leave.",
+        "kind": "intentional-loop",
+        "ordinal": 0,
+        "replay": [
+          "Shift+Tab",
+          "Enter"
+        ]
+      },
+      {
+        "container": null,
+        "explanation": "Task completed keyboard-only in 7 key presses.",
+        "kind": "completed",
+        "ordinal": 0,
+        "replay": [
+          "Shift+Tab",
+          "Enter",
+          "Escape",
+          "Tab",
+          "Tab",
+          "Tab",
+          "Enter"
+        ]
+      }
+    ],
+    "status": "completed"
+  },
+  "latestRunAt": "2026-12-02T08:14:43.912922Z",
+  "runId": "r-86b3f07fe305",
+  "diff": {
+    "targetId": "t-e6fada258063",
+    "hasPreviousRun": false,
+    "baseline": true,
+    "entries": [
+      {
+        "status": "new",
+        "key": "completed\u0000\u0000Shift+Tab,Enter,Escape,Tab,Tab,Tab,Enter\u00000",
+        "finding": {
+          "kind": "completed",
+          "container": null,
+          "replay": [
+            "Shift+Tab",
+            "Enter",
+            "Escape",
+            "Tab",
+            "Tab",
+            "Tab",
+            "Enter"
+          ],
+          "explanation": "Task completed keyboard-only in 7 key presses.",
+          "ordinal": 0
+        }
+      },
+      {
+        "status": "new",
+        "key": "intentional-loop\u0000=Join the Coven\u0000Shift+Tab,Enter\u00000",
+        "finding": {
+          "kind": "intentional-loop",
+          "container": "Join the Coven",
+          "replay": [
+            "Shift+Tab",
+            "Enter"
+          ],
+          "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox leaves it \u2014 a focus loop isn't a trap if you can leave.",
+          "ordinal": 0
+        }
+      }
+    ]
+  },
+  "diffBasis": {
+    "later": "r-86b3f07fe305",
+    "earlier": null
+  },
+  "counts": {
+    "new": 2,
+    "fixed": 0,
+    "unchanged": 0
+  }
+}

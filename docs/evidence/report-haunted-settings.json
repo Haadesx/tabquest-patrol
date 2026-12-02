@@ -1,0 +1,77 @@
+{
+  "targetId": "t-4a2000ab0014",
+  "url": "https://haadesx.github.io/Kiroween26/fixtures/",
+  "verdict": {
+    "findings": [
+      {
+        "container": "Choose your familiar",
+        "explanation": "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox leaves it \u2014 a focus loop isn't a trap if you can leave.",
+        "kind": "intentional-loop",
+        "ordinal": 0,
+        "replay": [
+          "Shift+Tab",
+          "Shift+Tab",
+          "Enter"
+        ]
+      },
+      {
+        "container": null,
+        "explanation": "Task completed keyboard-only in 2 key presses.",
+        "kind": "completed",
+        "ordinal": 0,
+        "replay": [
+          "Shift+Tab",
+          "Enter"
+        ]
+      }
+    ],
+    "status": "completed"
+  },
+  "latestRunAt": "2026-12-02T08:15:47.184335Z",
+  "runId": "r-0ac11dc9745e",
+  "diff": {
+    "targetId": "t-4a2000ab0014",
+    "hasPreviousRun": false,
+    "baseline": true,
+    "entries": [
+      {
+        "status": "new",
+        "key": "completed\u0000\u0000Shift+Tab,Enter\u00000",
+        "finding": {
+          "kind": "completed",
+          "container": null,
+          "replay": [
+            "Shift+Tab",
+            "Enter"
+          ],
+          "explanation": "Task completed keyboard-only in 2 key presses.",
+          "ordinal": 0
+        }
+      },
+      {
+        "status": "new",
+        "key": "intentional-loop\u0000=Choose your familiar\u0000Shift+Tab,Shift+Tab,Enter\u00000",
+        "finding": {
+          "kind": "intentional-loop",
+          "container": "Choose your familiar",
+          "replay": [
+            "Shift+Tab",
+            "Shift+Tab",
+            "Enter"
+          ],
+          "explanation": "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox leaves it \u2014 a focus loop isn't a trap if you can leave.",
+          "ordinal": 0
+        }
+      }
+    ]
+  },
+  "diffBasis": {
+    "later": "r-0ac11dc9745e",
+    "earlier": null
+  },
+  "counts": {
+    "new": 2,
+    "fixed": 0,
+    "unchanged": 0
+  }
+}

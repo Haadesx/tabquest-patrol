@@ -14,4 +14,6 @@ def test_verdict_is_highest_precedence_kind(trace):
     present = {f["kind"] for f in trace["findings"]}
     expected = next(k for k in pc.VERDICT_PRECEDENCE if k in present)
     assert r.value["status"] == expected
+    if "completed" in present and present <= {"completed", "intentional-loop"}:
+        assert r.value["status"] == "completed"
 

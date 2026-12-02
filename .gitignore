@@ -1,5 +1,4 @@
 node_modules/
-dist/
 .refs/
 *.log
 .env
@@ -9,7 +8,6 @@ __pycache__/
 .hypothesis/
 
 # local data
-ui/dist/
 .data/
 data/
 *.tmp

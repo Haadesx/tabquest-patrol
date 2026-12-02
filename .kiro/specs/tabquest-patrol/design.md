@@ -449,7 +449,7 @@ This gives determinism (Requirement 9.14), identity (`diff(a, a)` has no `new`/`
 
 ### Verdict precedence
 
-Given a valid, non-truncated Trace with ≥1 Finding, the status is chosen by this precedence over the finding kinds present: `trap` > `blocked` > `focus-lost` > `intentional-loop` > `completed` (Requirement 9.4). A truncated trace always yields `inconclusive` regardless of findings (Requirement 9.5, product rule "a truncated trace never yields a trap verdict"), and a non-truncated trace with zero findings also yields `inconclusive` (Requirement 9.6).
+Given a valid, non-truncated Trace with ≥1 Finding, the status is chosen by this precedence over the finding kinds present, with `inconclusive` below all of them (it only applies when the trace is truncated or has no findings): `trap` > `blocked` > `focus-lost` > `completed` > `intentional-loop` (Requirement 9.4). A working modal is not a problem, so a Target whose task completed with only an `intentional-loop` alongside reads as `completed`. The UI still shows an "intentional loop (escapable modal)" note whenever an `intentional-loop` Finding exists (Requirement 6.17). A truncated trace always yields `inconclusive` regardless of findings (Requirement 9.5, product rule "a truncated trace never yields a trap verdict"), and a non-truncated trace with zero findings also yields `inconclusive` (Requirement 9.6).
 
 ## Correctness Properties
 
@@ -459,7 +459,7 @@ All properties below are implemented as Hypothesis-based tests in `backend/tests
 
 ### Property 1: Verdict precedence among present finding kinds
 
-For any valid, non-truncated Trace whose `findings[]` contains at least one Finding, the summarised Verdict status equals the highest-precedence kind present among the Findings, under the order `trap` > `blocked` > `focus-lost` > `intentional-loop` > `completed`.
+For any valid, non-truncated Trace whose `findings[]` contains at least one Finding, the summarised Verdict status equals the highest-precedence kind present among the Findings, +`trap` > `blocked` > `focus-lost` > `intentional-loop` > `completed`+.`trap` > `blocked` > `focus-lost` > `completed` > `intentional-loop`.
 
 **Validates: Requirements 9.4, 9.19**
 
