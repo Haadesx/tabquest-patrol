@@ -81,6 +81,13 @@ export interface Counts {
   unchanged: number
 }
 
+export interface DiffBasis {
+  later: string
+  earlier: string | null
+  laterStatus?: string
+  laterReason?: string | null
+}
+
 export interface Report {
   targetId: string
   url: string
@@ -88,6 +95,7 @@ export interface Report {
   latestRunAt: string | null
   runId: string | null
   diff: Diff | null
+  diffBasis?: DiffBasis | null
   counts: Counts
 }
 
@@ -138,4 +146,25 @@ export function describeVerdict(v: Verdict): string {
 
 export function formatTime(iso: string | null): string {
   return iso ?? 'never'
+}
+
+// ---- v1.1: draft fix --------------------------------------------------------
+
+export const DRAFT_FIX_KINDS: readonly string[] = ['trap', 'blocked']
+
+export interface DraftFixResponse {
+  targetId: string
+  findingKey: string
+  kind: string
+  closeControl: 'native-button' | 'non-native' | 'absent' | 'unknown'
+  markdown: string
+  regressionTest: { path: string; fileName: string } | null
+  regressionTestProblem?: { code: string; message: string }
+}
+
+/** A "Draft fix" button belongs to a trap or blocked finding still present in a diffed run that is not inconclusive. */
+export function canDraftFix(report: Report, entry: DiffEntry): boolean {
+  if (entry.status === 'fixed') return false
+  if (!DRAFT_FIX_KINDS.includes(entry.finding.kind)) return false
+  return report.diffBasis?.laterStatus !== 'inconclusive'
 }

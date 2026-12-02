@@ -1,4 +1,4 @@
-"""Route handlers for ``targets``, ``run``, ``report``, ``codegen`` and ``state``.
+"""Route handlers for ``targets``, ``run``, ``report``, ``codegen``, ``draft-fix`` and ``state``.
 
 The handlers are plain functions that take parsed input and return a
 :class:`Response`. A thin adapter (:func:`build_routes`) turns them into gateway
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import secrets
@@ -32,6 +33,9 @@ CODEGEN_TIMEOUT_S = 60.0
 MAX_TASK_FILE_BYTES = 1024 * 1024
 MAX_SPEC_BYTES = 1024 * 1024
 MESSAGE_TAIL_CHARS = 300
+MAX_FINDING_KEY_CHARS = 4096
+
+logger = logging.getLogger("kirocrew.app.tabquest-patrol")
 
 
 # --------------------------------------------------------------------------
@@ -443,19 +447,77 @@ def _execute_target(target: dict, cli: cli_runner.CliPaths) -> dict:
     }
 
 
-def _record_run(run: dict) -> bool:
-    """Append a Run if its Target still exists. Returns whether it was stored."""
-    stored = {"v": False}
+def _record_run(run: dict) -> tuple[bool, dict | None]:
+    """Append a Run if its Target still exists.
+
+    Returns whether it was stored and the Previous_Usable_Run read under the same
+    store lock, so the notification decision diffs against what the Run followed.
+    """
+    stored: dict[str, Any] = {"v": False, "previous": None}
 
     def apply(store: pc.Store) -> None:
         if _find_target(store, run["targetId"]) is not None:
-            store["runs"].setdefault(run["targetId"], []).append(run)
+            runs = store["runs"].setdefault(run["targetId"], [])
+            stored["previous"] = pc.deep_copy(pc.previous_usable(runs))
+            runs.append(run)
             stored["v"] = True
 
     storage.mutate_store(apply)
     if not stored["v"] and run.get("tracePath"):
         storage.delete_file(run["tracePath"])
-    return stored["v"]
+    return stored["v"], stored["previous"]
+
+
+# --------------------------------------------------------------------------
+# Notifications (v1.1)
+# --------------------------------------------------------------------------
+
+#: ``notifier(title, body, meta) -> delivered``. Built by :func:`gateway_notifier`.
+Notifier = Callable[[str, str, dict], bool]
+
+
+def gateway_notifier(request: Any, ctx: Any) -> Notifier | None:
+    """A notifier over the gateway's ``state.notify``, or ``None`` when there is none.
+
+    The mechanism is the one ``issue-radar`` uses in ``backend/watch.py``:
+    ``state.notify(source, title, body, meta=...)`` on the dashboard state that a
+    route handler reaches as ``request.app["state"]``. ``ctx.http_app`` is the
+    fallback, as in issue-radar's ``on_startup``.
+    """
+    state = None
+    for holder in (getattr(request, "app", None), getattr(ctx, "http_app", None)):
+        if holder is None:
+            continue
+        try:
+            state = holder.get("state")
+        except Exception:  # noqa: BLE001 - an unexpected holder is "no state"
+            state = None
+        if state is not None:
+            break
+    notify = getattr(state, "notify", None) if state is not None else None
+    if not callable(notify):
+        return None
+
+    def send(title: str, body: str, meta: dict) -> bool:
+        try:
+            notify(APP_NAME, title, body, meta=meta)
+            return True
+        except Exception as exc:  # noqa: BLE001 - never fatal to a run
+            logger.warning("tabquest-patrol: notification failed: %s", type(exc).__name__)
+            return False
+
+    return send
+
+
+def _notify_run(target: dict, run: dict, previous: dict | None, notifier: Notifier | None) -> dict:
+    plan = pc.plan_notifications(previous, run)
+    notes = pc.notification_messages(target["url"], run, plan)
+    delivered = 0
+    if notifier is not None:
+        for note in notes:
+            if notifier(note["title"], note["body"], note["meta"]):
+                delivered += 1
+    return {"type": plan["type"], "alerts": len(plan["alerts"]), "delivered": delivered}
 
 
 def _run_summary(run: dict) -> dict:
@@ -475,7 +537,7 @@ def _run_summary(run: dict) -> dict:
     return out
 
 
-def run_targets(body: Any) -> Response:
+def run_targets(body: Any, notifier: Notifier | None = None) -> Response:
     if body is None:
         body = {}
     if not isinstance(body, dict):
@@ -515,12 +577,14 @@ def run_targets(body: Any) -> Response:
         try:
             run = _execute_target(target, cli)
             try:
-                stored = _record_run(run)
+                stored, previous = _record_run(run)
             except storage.StorageError as exc:
                 return storage_failure(exc)
             summary = _run_summary(run)
             if not stored:
                 summary["note"] = "target was removed during the run; result discarded"
+            else:
+                summary["notification"] = _notify_run(target, run, previous, notifier)
             results.append(summary)
         finally:
             _release(tid)
@@ -563,7 +627,12 @@ def _report_for(store: pc.Store, target: dict) -> dict:
         diff = pc.diff_runs(earlier, later)
         diff["targetId"] = tid
         counts = _diff_counts(diff)
-        basis = {"later": later["runId"], "earlier": earlier["runId"] if earlier else None}
+        basis = {
+            "later": later["runId"],
+            "earlier": earlier["runId"] if earlier else None,
+            "laterStatus": later["verdict"]["status"],
+            "laterReason": later["verdict"].get("reason"),
+        }
     return {
         "targetId": tid,
         "url": target["url"],
@@ -594,6 +663,30 @@ def report(target_id: Any = None) -> Response:
 # --------------------------------------------------------------------------
 
 
+def _generate_spec(store: pc.Store, target_id: str, trace_rel: str) -> tuple[Path | None, Response | None]:
+    """Run ``codegen`` on one stored Trace. Returns the newest spec or an error Response."""
+    home, _source = resolve_home(store)
+    try:
+        cli = cli_runner.resolve_cli(home)
+    except cli_runner.CliError as exc:
+        return None, _cli_problem(exc)
+    out_dir = storage.codegen_dir(target_id)
+    for old in out_dir.glob("*.spec.ts"):
+        old.unlink()
+    result = cli_runner.run_codegen(storage.resolve_stored(trace_rel), out_dir, CODEGEN_TIMEOUT_S, cli=cli)
+    if result.timed_out:
+        return None, error(504, "timeout", "the TabQuest CLI codegen timed out and was terminated")
+    if result.exit_code != 0:
+        return None, error(502, "codegen-failed", f"codegen exited with code {result.exit_code}")
+    specs = sorted(out_dir.glob("*.spec.ts"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not specs:
+        return None, error(502, "codegen-failed", "codegen produced no spec file")
+    spec = specs[0]
+    if spec.stat().st_size > MAX_SPEC_BYTES:
+        return None, error(502, "codegen-failed", "the generated spec is too large")
+    return spec, None
+
+
 def codegen(body: Any) -> Response:
     if not isinstance(body, dict):
         return validation_error("body", "must be a JSON object")
@@ -615,27 +708,91 @@ def codegen(body: Any) -> Response:
             break
     if trace_rel is None:
         return error(409, "no-trace", f"no trace exists for target {target_id}; run it first")
-    home, _source = resolve_home(store)
-    try:
-        cli = cli_runner.resolve_cli(home)
-    except cli_runner.CliError as exc:
-        return _cli_problem(exc)
-    out_dir = storage.codegen_dir(target_id)
-    for old in out_dir.glob("*.spec.ts"):
-        old.unlink()
-    result = cli_runner.run_codegen(storage.resolve_stored(trace_rel), out_dir, CODEGEN_TIMEOUT_S, cli=cli)
-    if result.timed_out:
-        return error(504, "timeout", "the TabQuest CLI codegen timed out and was terminated")
-    if result.exit_code != 0:
-        return error(502, "codegen-failed", f"codegen exited with code {result.exit_code}")
-    specs = sorted(out_dir.glob("*.spec.ts"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not specs:
-        return error(502, "codegen-failed", "codegen produced no spec file")
-    spec = specs[0]
-    if spec.stat().st_size > MAX_SPEC_BYTES:
-        return error(502, "codegen-failed", "the generated spec is too large")
+    spec, problem = _generate_spec(store, target_id, trace_rel)
+    if problem is not None or spec is None:
+        return problem or error(502, "codegen-failed", "codegen produced no spec file")
     text = spec.read_text(encoding="utf-8", errors="replace")
     return ok(guard({"targetId": target_id, "fileName": spec.name, "text": text}))
+
+
+# --------------------------------------------------------------------------
+# draft-fix (v1.1)
+# --------------------------------------------------------------------------
+
+
+def draft_fix(body: Any) -> Response:
+    """A Markdown fix suggestion for one trap or blocked Finding of the latest usable Run."""
+    if not isinstance(body, dict):
+        return validation_error("body", "must be a JSON object")
+    target_id = body.get("targetId")
+    if not isinstance(target_id, str) or not target_id:
+        return validation_error("targetId", "is required")
+    key = body.get("findingKey")
+    if not isinstance(key, str) or not key:
+        return validation_error("findingKey", "is required")
+    if len(key) > MAX_FINDING_KEY_CHARS:
+        return validation_error("findingKey", "is too long")
+    try:
+        store = storage.read_store()
+    except storage.StorageError as exc:
+        return storage_failure(exc)
+    target = _find_target(store, target_id)
+    if target is None:
+        return not_found(f"target {target_id}")
+    run = pc.previous_usable(store["runs"].get(target_id) or [])
+    if run is None:
+        return error(409, "no-run", f"no usable run exists for target {target_id}; run it first")
+    if run["verdict"]["status"] == "inconclusive":
+        return error(
+            409,
+            "inconclusive",
+            "the latest usable run is inconclusive (the exploration hit its bounds or found nothing); "
+            "no fix is drafted from it",
+        )
+    finding = pc.find_summary(run, key)
+    if finding is None:
+        return not_found("finding findingKey in the latest usable run")
+    if finding["kind"] not in pc.NOTIFY_KINDS:
+        return validation_error("findingKey", "draft-fix only covers trap and blocked findings")
+
+    trace_rel = run.get("tracePath")
+    trace: Any = None
+    if trace_rel:
+        try:
+            trace = storage.read_trace_json(trace_rel)
+        except storage.StorageError:
+            trace = None
+    presence = pc.close_control_presence(trace, finding)
+
+    test_info: dict | None = None
+    problem: dict | None = None
+    if trace_rel and storage.resolve_stored(trace_rel).is_file():
+        spec, failed = _generate_spec(store, target_id, trace_rel)
+        if spec is not None:
+            test_info = {"path": f"{storage.CODEGEN_DIR}/{target_id}/{spec.name}", "fileName": spec.name}
+        elif failed is not None:
+            problem = failed.body["error"]
+    else:
+        problem = {"code": "no-trace", "message": "the run's trace file is missing"}
+
+    markdown = pc.build_fix_draft(
+        target_url=target["url"],
+        finding=finding,
+        close_control=presence,
+        regression_test=test_info["path"] if test_info else None,
+        regression_problem=problem["message"] if problem else None,
+    )
+    out: dict[str, Any] = {
+        "targetId": target_id,
+        "findingKey": key,
+        "kind": finding["kind"],
+        "closeControl": presence,
+        "markdown": markdown,
+        "regressionTest": test_info,
+    }
+    if problem is not None:
+        out["regressionTestProblem"] = {"code": problem.get("code"), "message": scrub_text(str(problem.get("message", "")))}
+    return ok(guard(out))
 
 
 # --------------------------------------------------------------------------
@@ -691,7 +848,9 @@ def _ensure_storage(ctx: Any) -> None:
         storage.bind(storage.resolve_storage_dir(ctx))
 
 
-def _adapt(fn: Callable[[Any, dict], Response], needs_body: bool) -> Callable[[Any, Any], Any]:
+def _adapt(fn: Callable[..., Response], needs_body: bool, with_notifier: bool = False) -> Callable[[Any, Any], Any]:
+    """Wrap ``fn(body, query)`` (or ``fn(body, query, notifier)``) as a gateway handler."""
+
     async def handler(request: Any, ctx: Any) -> Any:
         try:
             _ensure_storage(ctx)
@@ -702,7 +861,11 @@ def _adapt(fn: Callable[[Any, dict], Response], needs_body: bool) -> Callable[[A
             body = await _read_body(request)
             if body is _BAD_JSON:
                 return _json_response(validation_error("body", "must be valid JSON"))
-        resp = await asyncio.to_thread(fn, body, _query(request))
+        if with_notifier:
+            notifier = gateway_notifier(request, ctx)
+            resp = await asyncio.to_thread(fn, body, _query(request), notifier)
+        else:
+            resp = await asyncio.to_thread(fn, body, _query(request))
         return _json_response(resp)
 
     return handler
@@ -722,14 +885,15 @@ def _with_query_target(body: Any, query: dict) -> Any:
 
 
 def build_routes() -> list[Route]:
-    """The route records for ``targets``, ``run``, ``report``, ``codegen`` and ``state``."""
+    """The route records for ``targets``, ``run``, ``report``, ``codegen``, ``draft-fix`` and ``state``."""
     return [
         Route("GET", "/targets", _adapt(lambda b, q: targets_list(), False)),
         Route("POST", "/targets", _adapt(lambda b, q: targets_add(b), True)),
         Route("DELETE", "/targets", _adapt(lambda b, q: targets_remove(_remove_args(b, q)), True)),
-        Route("POST", "/run", _adapt(lambda b, q: run_targets(_with_query_target(b, q)), True)),
+        Route("POST", "/run", _adapt(lambda b, q, n: run_targets(_with_query_target(b, q), n), True, with_notifier=True)),
         Route("GET", "/report", _adapt(lambda b, q: report(q.get("targetId")), False)),
         Route("POST", "/codegen", _adapt(lambda b, q: codegen(_with_query_target(b, q)), True)),
+        Route("POST", "/draft-fix", _adapt(lambda b, q: draft_fix(b), True)),
         Route("GET", "/state", _adapt(lambda b, q: state_read(), False)),
         Route("POST", "/state", _adapt(lambda b, q: state_write(b), True)),
     ]

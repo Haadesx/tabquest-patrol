@@ -155,9 +155,9 @@ def test_state_write_null_clears(data_dir, home, monkeypatch):
 # ---- hooks and registration ------------------------------------------------
 
 
-def test_register_routes_returns_five_routes():
+def test_register_routes_returns_the_six_routes():
     recs = app_hooks.register_routes(object())
-    assert {r.path for r in recs} == {"/targets", "/run", "/report", "/codegen", "/state"}
+    assert {r.path for r in recs} == {"/targets", "/run", "/report", "/codegen", "/draft-fix", "/state"}
     assert all(callable(r.handler) and isinstance(r.method, str) for r in recs)
 
 

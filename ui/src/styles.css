@@ -152,3 +152,33 @@
 
 .room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }
 .room-note .room-shape { width: 24px; height: 24px; }
+
+.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }
+
+.patrol dialog.draft-fix {
+  color: var(--fg);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  max-width: min(48rem, 92vw);
+  max-height: 85vh;
+  overflow: auto;
+}
+
+.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }
+
+.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.draft-fix-head h2 { overflow-wrap: anywhere; }
+.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }
+.draft-fix-url { overflow-wrap: anywhere; }
+
+.draft-fix-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+}

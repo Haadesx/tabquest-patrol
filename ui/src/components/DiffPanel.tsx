@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { entriesOf } from '../roomModel'
-import type { DiffStatus, Report } from '../roomModel'
+import { canDraftFix, entriesOf } from '../roomModel'
+import type { DiffEntry, DiffStatus, Report } from '../roomModel'
 
 const GROUPS: readonly { status: DiffStatus; title: string }[] = [
   { status: 'new', title: 'New' },
@@ -8,7 +8,12 @@ const GROUPS: readonly { status: DiffStatus; title: string }[] = [
   { status: 'unchanged', title: 'Unchanged' },
 ]
 
-export default function DiffPanel({ report }: { report: Report }): ReactElement | null {
+interface Props {
+  report: Report
+  onDraftFix?: (report: Report, entry: DiffEntry, opener: HTMLButtonElement) => void
+}
+
+export default function DiffPanel({ report, onDraftFix }: Props): ReactElement | null {
   const diff = report.diff
   if (!diff) return null
   return (
@@ -33,6 +38,19 @@ export default function DiffPanel({ report }: { report: Report }): ReactElement 
                   <li key={e.key}>
                     <strong>{e.finding.kind}</strong> in {e.finding.container ?? 'no container'}. Keys:{' '}
                     {e.finding.replay.join(', ') || 'none'}. {e.finding.explanation}
+                    {onDraftFix && canDraftFix(report, e) && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          className="draft-fix-button"
+                          aria-label={`Draft fix: ${e.finding.kind} in ${e.finding.container ?? 'no container'}`}
+                          onClick={(ev) => onDraftFix(report, e, ev.currentTarget)}
+                        >
+                          Draft fix
+                        </button>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>

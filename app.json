@@ -16,7 +16,7 @@
       "agent": "patrol",
       "enabled": false,
       "silent": true,
-      "message": "Call GET /api/apps/tabquest-patrol/state first. If there are no Targets, produce no output and stop. Otherwise call POST /api/apps/tabquest-patrol/run for every Target, then GET /api/apps/tabquest-patrol/report. For every report that is not a baseline, notify me once per new trap or blocked Finding, naming the Target URL, the Finding kind and the replay keys in order. If a report is a baseline, state that it is a baseline without an alarm. If nothing new was found, produce no output. Describe results as a bounded keyboard audit only."
+      "message": "Call GET /api/apps/tabquest-patrol/state first. If there are no Targets, produce no output and stop. Otherwise call POST /api/apps/tabquest-patrol/run for every Target, then GET /api/apps/tabquest-patrol/report. The run route itself sends a Crew notification for each new trap or blocked Finding and an inconclusive notice for a newly truncated run, so do not send them again. For every report that is not a baseline, list each new trap or blocked Finding with the Target URL, the Finding kind and the replay keys in order. If a report is a baseline, state that it is a baseline without an alarm. If nothing new was found, produce no output. Describe results as a bounded keyboard audit only."
     }
   ],
   "ui": {

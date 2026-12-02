@@ -334,3 +334,81 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 3. WHEN the live run completes, THE Patrol_Log_Page SHALL display one Haunted_Room per Target matching the recorded Verdict status.
 4. WHEN a second Run of the same Target completes, THE `report` route SHALL return a Run_Diff that is not marked `baseline`.
 5. IF the live run cannot be performed in the build environment, THEN THE live acceptance record SHALL state that it was not performed and why, and SHALL NOT present simulated results as live results.
+
+## v1.1 (GitHub issue Haadesx/Kiroween26#120)
+
+v1.1 adds regression notifications and a draft-fix action. Requirements 1 to 14 keep their numbers. The terms below extend the Glossary.
+
+- **Previous_Usable_Run**: the latest Run of a Target, before the Run just recorded, whose Verdict status is neither `error` nor `not-run`.
+- **Regression_Alert**: a Crew notification for one Finding of kind `trap` or `blocked` that the Run_Diff of the Run just recorded against its Previous_Usable_Run classifies as `new`.
+- **Inconclusive_Notice**: a Crew notification stating that a Run's Trace was a Truncated_Trace and that its result is inconclusive.
+- **Notification_Plan**: the pure decision, made by Patrol_Core, of which Regression_Alerts and Inconclusive_Notice a Run produces.
+- **Crew_Notification**: a dashboard notification pushed through `state.notify(source, title, body, meta=...)` on the gateway state reached as `request.app["state"]`, the mechanism the `issue-radar` reference app uses in `backend/watch.py`.
+- **Fix_Draft**: a Markdown fix suggestion for one `trap` or `blocked` Finding, built by Patrol_Core from the Finding and its Trace.
+- **Close_Control_Presence**: what the Trace records about a close control in a Finding's container: `native-button`, `non-native`, `absent` or `unknown`.
+
+### Requirement 15: Regression notifications
+
+**User Story:** As a developer, I want a Crew notification when a patrol finds a new keyboard trap or blocked goal, so that I learn about a regression without opening the Patrol log.
+
+#### Acceptance Criteria
+
+1. WHEN the `run` route records a Run, THE Backend SHALL compute a Notification_Plan with Patrol_Core from the Run and its Previous_Usable_Run.
+2. WHERE a Target has no Previous_Usable_Run, THE Notification_Plan SHALL contain no Regression_Alert and no Inconclusive_Notice.
+3. WHEN the recorded Run is not a Truncated_Trace and has a Previous_Usable_Run, THE Notification_Plan SHALL contain exactly one Regression_Alert for each Finding that the Run_Diff classifies `new` and whose kind is `trap` or `blocked`, and no other Regression_Alert.
+4. THE Notification_Plan SHALL NOT contain a Regression_Alert for a Finding of kind `intentional-loop`, `completed` or `focus-lost`.
+5. WHEN the recorded Run is a Truncated_Trace and has a Previous_Usable_Run that is not a Truncated_Trace, THE Notification_Plan SHALL contain one Inconclusive_Notice and no Regression_Alert.
+6. WHEN the recorded Run is a Truncated_Trace and its Previous_Usable_Run is also a Truncated_Trace, THE Notification_Plan SHALL contain nothing.
+7. WHEN the recorded Run has Verdict status `error`, THE Notification_Plan SHALL contain nothing.
+8. WHEN a Run is recorded with the same Findings as its Previous_Usable_Run, in any order, THE Notification_Plan SHALL contain nothing.
+9. THE Backend SHALL send each Regression_Alert as one Crew_Notification whose title names the Finding kind and the Target URL and whose body states the Finding kind, the container, the explanation and the replay keys in order.
+10. THE Backend SHALL send an Inconclusive_Notice as one Crew_Notification stating that the exploration hit its bounds and that the result is inconclusive.
+11. THE Backend SHALL collapse control characters and line breaks in Untrusted_Text to spaces and SHALL clip notification titles to 200 characters and bodies to 2000 characters.
+12. IF the gateway state or its `notify` function is unavailable, or `notify` raises, THEN THE Backend SHALL still record the Run and return the `run` result.
+13. THE `run` route result SHALL report for each Run the Notification_Plan type (`none`, `regression` or `inconclusive`), the number of Regression_Alerts and the number of Crew_Notifications delivered.
+14. THE Nightly_Cron message SHALL state that the `run` route sends the notifications, so that the Patrol_Agent does not send them again.
+
+### Requirement 16: Draft-fix route
+
+**User Story:** As a developer, I want a fix suggestion for a trap or blocked Finding, so that I can start the fix from the known patterns and a regression test.
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL serve `POST /api/apps/tabquest-patrol/draft-fix` with a body of `targetId` and `findingKey`, where `findingKey` is the `key` of a Run_Diff entry from the `report` route.
+2. IF `targetId` or `findingKey` is missing or not a non-empty string, THEN THE Backend SHALL return a validation error naming the field.
+3. IF the Target does not exist, THEN THE Backend SHALL return a not-found error.
+4. IF the Target has no Run whose Verdict status is neither `error` nor `not-run`, THEN THE Backend SHALL return an error stating that no usable Run exists.
+5. IF the latest such Run is `inconclusive`, THEN THE Backend SHALL return an error stating that the result is inconclusive and SHALL NOT draft a fix.
+6. IF `findingKey` matches no Finding of that Run, THEN THE Backend SHALL return a not-found error.
+7. IF the matched Finding's kind is not `trap` or `blocked`, THEN THE Backend SHALL return a validation error naming `findingKey`.
+8. WHEN the Finding is found, THE Backend SHALL return a Fix_Draft built by Patrol_Core from the Finding kind, the container, the Close_Control_Presence read from that Run's Trace, and the replay keys.
+9. THE Fix_Draft SHALL recommend that Escape closes the container and focus returns to the element that opened it, that the close control is a real `<button aria-label="Close">`, that a modal uses the native `dialog.showModal()`, and that no action is bound to a `<div>` click handler.
+10. WHEN the Backend draft-fix request runs, THE Backend SHALL run the TabQuest_CLI `codegen` on that Run's Trace and SHALL include in the response and in the Fix_Draft the path of the generated Playwright spec relative to the Storage_Dir.
+11. IF codegen cannot run or fails, THEN THE Backend SHALL still return the Fix_Draft, with no spec path and the reason codegen failed.
+12. THE Fix_Draft SHALL quote Untrusted_Text as data with Markdown punctuation escaped, and SHALL describe itself as based on a bounded keyboard audit.
+13. THE draft-fix response SHALL contain no absolute file system path.
+
+### Requirement 17: Draft fix in the Patrol log
+
+**User Story:** As a keyboard user of the Patrol log, I want a "Draft fix" button for each trap and blocked Finding that opens the suggestion in a dialog I can leave with Escape, so that the page practises the fix it recommends.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page SHALL show a native `<button>` labelled "Draft fix" for each Run_Diff entry with status `new` or `unchanged` whose Finding kind is `trap` or `blocked`, and SHALL NOT show it when the diffed Run is `inconclusive`.
+2. WHEN the user activates a "Draft fix" button, THE Patrol_Log_Page SHALL call the `draft-fix` route with the Target's `targetId` and the entry's `key`.
+3. THE Patrol_Log_Page SHALL show the Fix_Draft in a native `<dialog>` opened with `showModal()`, labelled by its heading.
+4. WHEN the dialog opens, THE Patrol_Log_Page SHALL move keyboard focus into the dialog.
+5. WHEN the user presses Escape or activates the dialog's close `<button aria-label="Close">`, THE Patrol_Log_Page SHALL close the dialog and return focus to the "Draft fix" button that opened it.
+6. THE Patrol_Log_Page SHALL render the Fix_Draft Markdown as plain text and SHALL NOT render it as HTML or Markdown.
+7. IF the `draft-fix` route fails, THEN THE dialog SHALL show the error in an alert and keep the close button.
+8. THE Patrol_Log_Page SHALL have UI tests for requirements 17.1 to 17.7.
+
+### Requirement 18: v1.1 documentation
+
+**User Story:** As a reviewer, I want the README to list the v1.1 features and how Kiro built them.
+
+#### Acceptance Criteria
+
+1. THE README SHALL list Regression notifications and the draft-fix action in a feature list and SHALL describe the `draft-fix` route in the routes table.
+2. THE README section "How Kiro built this" SHALL describe the v1.1 spec-first work.
+3. THE Patrol_App SHALL NOT change `docs/KIRO_LOG.md`, which a human maintains.

@@ -50,4 +50,10 @@ The first run of a Target is a baseline. Every finding is `new`. Say "baseline",
 2. Focus returns to the element that opened it.
 3. The close control is a real `<button>`, reachable by Tab and operable with Enter and Space.
 
-When reporting a trap, name the container, list the `replay` keys in order, and give these three fixes.
+When reporting a trap, name the container, list the `replay` keys in order, and give these three fixes. Prefer the native `dialog.showModal()` for a modal, give the close control a name (`<button type="button" aria-label="Close">`), and bind no action to a `<div>` click handler.
+
+The `draft-fix` route (`POST /api/apps/tabquest-patrol/draft-fix` with `targetId` and `findingKey`) builds these fixes as Markdown for one trap or blocked Finding, says whether the trace reached a close control, and names the Playwright regression test from codegen. It refuses an inconclusive run.
+
+## Notifications
+
+The `run` route notifies on its own: one Crew notification per `new` trap or blocked Finding against the previous usable run, never on a baseline, never for `intentional-loop`, `completed` or `focus-lost`, and an inconclusive notice (not a trap alert) when a run becomes truncated. An unchanged rerun sends nothing.

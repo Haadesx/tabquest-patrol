@@ -394,3 +394,47 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
   ]
 }
 ```
+
+## v1.1 tasks (GitHub issue Haadesx/Kiroween26#120)
+
+Spec first: requirements 15 to 18 and design Properties 18 to 21 were written before the code below.
+
+- [x] 18. Regression notifications
+  - [x] 18.1 Add `previous_usable`, `plan_notifications` and `notification_messages` to `backend/patrol_core.py` (pure)
+    - _Requirements: 15.1-15.11_
+  - [x] 18.2 Write property test for Property 18: Baseline runs never notify
+    - File: `backend/tests/properties/test_property_18.py`
+    - **Validates: Requirements 15.2**
+  - [x] 18.3 Write property test for Property 19: Alert set equals new trap and blocked findings
+    - File: `backend/tests/properties/test_property_19.py`
+    - **Validates: Requirements 15.3, 15.4**
+  - [x] 18.4 Write property test for Property 20: An unchanged rerun is idempotent
+    - File: `backend/tests/properties/test_property_20.py`
+    - **Validates: Requirements 15.6, 15.8**
+  - [x] 18.5 Write property test for Property 21: A truncated run never alerts
+    - File: `backend/tests/properties/test_property_21.py`
+    - **Validates: Requirements 15.5, 15.6**
+  - [x] 18.6 Wire the plan into the `run` route through `state.notify` (issue-radar `backend/watch.py`), report `notification` per result, update the Nightly_Cron message
+    - _Requirements: 15.9, 15.12, 15.13, 15.14_
+  - [x] 18.7 Route tests with the fake CLI and a recording notifier
+    - _Requirements: 15.2, 15.3, 15.5, 15.8, 15.12, 15.13_
+
+- [x] 19. Draft-fix route
+  - [x] 19.1 Add `find_summary`, `close_control_presence` and `build_fix_draft` to `backend/patrol_core.py` with unit tests
+    - _Requirements: 16.8, 16.9, 16.12_
+  - [x] 19.2 Add `POST draft-fix` to `backend/routes.py`, sharing the codegen CLI path; add `laterStatus`/`laterReason` to the report's `diffBasis`
+    - _Requirements: 16.1-16.7, 16.10, 16.11, 16.13_
+  - [x] 19.3 Route tests for every draft-fix branch
+    - _Requirements: 16.2-16.7, 16.10, 16.11, 16.13_
+
+- [x] 20. Draft fix in the Patrol log
+  - [x] 20.1 Add the "Draft fix" button to `DiffPanel` and `DraftFixDialog` (native `<dialog>`, `showModal()`, focus in, Escape closes, focus returns)
+    - _Requirements: 17.1-17.7_
+  - [x] 20.2 UI tests in `ui/tests/draftFix.test.tsx`; rebuild `ui/dist`
+    - _Requirements: 17.8_
+
+- [x] 21. Documentation
+  - [x] 21.1 README feature list, routes table and "How Kiro built this"; agent prompt and skill mention `draft-fix`. `docs/KIRO_LOG.md` is left to its human maintainer
+    - _Requirements: 18.1-18.3_
+
+- [x] 22. Checkpoint - backend pytest, UI test, typecheck, lint and build green

@@ -15,7 +15,7 @@ logger = logging.getLogger("kirocrew.app.tabquest-patrol")
 
 
 def register_routes(ctx: Any) -> list[routes.Route]:
-    """``hooks.routes``: the ``targets``, ``run``, ``report``, ``codegen`` and ``state`` routes."""
+    """``hooks.routes``: the ``targets``, ``run``, ``report``, ``codegen``, ``draft-fix`` and ``state`` routes."""
     return routes.build_routes()
 
 

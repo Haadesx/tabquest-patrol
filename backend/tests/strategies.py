@@ -162,3 +162,31 @@ json_values = st.recursive(
 _near_keys = st.sampled_from(["schema", "findings", "stats", "kind", "replay", "schemaVersion", "targets"])
 near_miss_values = st.dictionaries(_near_keys, json_values, max_size=5)
 arbitrary_values = st.one_of(json_values, near_miss_values)
+
+
+# ---- v1.1: runs for notification planning ---------------------------------
+
+
+def usable_run_from_findings(fs: list[dict], truncated: bool, run_id: str = "r-1", target_id: str = "t-1") -> dict:
+    """A Run as ``summarise`` would record it, from raw Findings."""
+    trace = {"schema": pc.TRACE_SCHEMA, "findings": fs, "stats": {"truncated": truncated}}
+    verdict = pc.summarise(trace).value
+    return {
+        "runId": run_id,
+        "targetId": target_id,
+        "startedAt": "2026-01-01T00:00:00Z",
+        "exitCode": 1,
+        "verdict": verdict,
+        "tracePath": None,
+    }
+
+
+usable_runs = st.builds(usable_run_from_findings, finding_lists, st.booleans())
+complete_runs = st.builds(usable_run_from_findings, finding_lists, st.just(False))
+truncated_runs = st.builds(usable_run_from_findings, finding_lists, st.just(True))
+_unusable_runs = st.builds(
+    lambda v: {"runId": "r-x", "targetId": "t-1", "startedAt": "2026-01-01T00:00:00Z",
+               "exitCode": 2, "verdict": v, "tracePath": None},
+    st.sampled_from([pc.error_verdict("exit-code", "boom", 2), pc.not_run_verdict()]),
+)
+notify_runs = st.one_of(usable_runs, _unusable_runs)

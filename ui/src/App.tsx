@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { useAppApi } from '@kirocrew/app-sdk'
 import HauntedRoom from './components/HauntedRoom'
@@ -7,8 +7,9 @@ import DiffPanel from './components/DiffPanel'
 import EmptyState from './components/EmptyState'
 import LiveRegion from './components/LiveRegion'
 import SetupPanel from './components/SetupPanel'
+import DraftFixDialog from './components/DraftFixDialog'
 import { STATUS_TABLE } from './roomModel'
-import type { Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
+import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
 import css from './styles.css?inline'
 
 const BASE = '/api/apps/tabquest-patrol'
@@ -20,6 +21,8 @@ export default function App(): ReactElement {
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [announce, setAnnounce] = useState('')
+  const [draft, setDraft] = useState<{ report: Report; entry: DiffEntry } | null>(null)
+  const openerRef = useRef<HTMLButtonElement | null>(null)
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -63,6 +66,16 @@ export default function App(): ReactElement {
       setError(e instanceof Error ? e.message : 'TABQUEST_HOME could not be saved.')
     }
   }
+
+  const openDraft = (report: Report, entry: DiffEntry, opener: HTMLButtonElement): void => {
+    openerRef.current = opener
+    setDraft({ report, entry })
+  }
+
+  const closeDraft = useCallback((): void => {
+    setDraft(null)
+    openerRef.current?.focus()
+  }, [])
 
   const needsSetup = state !== null && (state.tabquestHomeSource === 'unset' || !state.cliFound)
 
@@ -109,10 +122,12 @@ export default function App(): ReactElement {
           </div>
           <TextTable reports={reports} />
           {reports.map((r) => (
-            <DiffPanel key={r.targetId} report={r} />
+            <DiffPanel key={r.targetId} report={r} onDraftFix={openDraft} />
           ))}
         </>
       )}
+
+      {draft !== null && <DraftFixDialog report={draft.report} entry={draft.entry} onClose={closeDraft} />}
 
       <section className="legend">
         <h2>Legend</h2>

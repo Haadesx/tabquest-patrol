@@ -66,6 +66,13 @@ function describeVerdict(v) {
 	if (v.status === "inconclusive" && v.reason === "truncated") return TRUNCATED_MESSAGE;
 	return statusInfo(v.status).description;
 }
+var DRAFT_FIX_KINDS = ["trap", "blocked"];
+/** A "Draft fix" button belongs to a trap or blocked finding still present in a diffed run that is not inconclusive. */
+function canDraftFix(report, entry) {
+	if (entry.status === "fixed") return false;
+	if (!DRAFT_FIX_KINDS.includes(entry.finding.kind)) return false;
+	return report.diffBasis?.laterStatus !== "inconclusive";
+}
 // src/components/HauntedRoom.tsx
 function Shape({ shape }) {
 	const common = {
@@ -298,7 +305,7 @@ var GROUPS = [
 		title: "Unchanged"
 	}
 ];
-function DiffPanel({ report }) {
+function DiffPanel({ report, onDraftFix }) {
 	const diff = report.diff;
 	if (!diff) return null;
 	return /* @__PURE__ */ jsxs("section", {
@@ -325,7 +332,14 @@ function DiffPanel({ report }) {
 					" ",
 					e.finding.replay.join(", ") || "none",
 					". ",
-					e.finding.explanation
+					e.finding.explanation,
+					onDraftFix && canDraftFix(report, e) && /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "draft-fix-button",
+						"aria-label": `Draft fix: ${e.finding.kind} in ${e.finding.container ?? "no container"}`,
+						onClick: (ev) => onDraftFix(report, e, ev.currentTarget),
+						children: "Draft fix"
+					})] })
 				] }, e.key)) })] }, g.status);
 			})
 		]
@@ -390,8 +404,126 @@ function SetupPanel({ state, onSave }) {
 		]
 	});
 }
+// src/components/DraftFixDialog.tsx
+var BASE$1 = "/api/apps/tabquest-patrol";
+function DraftFixDialog({ report, entry, onClose }) {
+	const api = useAppApi();
+	const dialogRef = useRef(null);
+	const closeRef = useRef(null);
+	const onCloseRef = useRef(onClose);
+	const titleId = useId();
+	const [draft, setDraft] = useState(null);
+	const [error, setError] = useState(null);
+	useEffect(() => {
+		onCloseRef.current = onClose;
+	}, [onClose]);
+	useEffect(() => {
+		const d = dialogRef.current;
+		if (!d) return;
+		const handleClose = () => onCloseRef.current();
+		const handleCancel = (e) => {
+			e.preventDefault();
+			d.close();
+		};
+		d.addEventListener("close", handleClose);
+		d.addEventListener("cancel", handleCancel);
+		if (!d.open) d.showModal();
+		closeRef.current?.focus();
+		return () => {
+			d.removeEventListener("close", handleClose);
+			d.removeEventListener("cancel", handleCancel);
+			if (d.open) d.close();
+		};
+	}, []);
+	useEffect(() => {
+		let live = true;
+		api.post(`${BASE$1}/draft-fix`, {
+			targetId: report.targetId,
+			findingKey: entry.key
+		}).then((r) => {
+			if (live) setDraft(r);
+		}).catch((e) => {
+			if (live) setError(e instanceof Error ? e.message : "The fix draft could not be made.");
+		});
+		return () => {
+			live = false;
+		};
+	}, [
+		api,
+		report.targetId,
+		entry.key
+	]);
+	const close = () => {
+		dialogRef.current?.close();
+	};
+	const onKeyDown = (e) => {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			close();
+		}
+	};
+	const where = entry.finding.container ?? "no container";
+	return /* @__PURE__ */ jsxs("dialog", {
+		ref: dialogRef,
+		className: "draft-fix",
+		"aria-labelledby": titleId,
+		onKeyDown,
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "draft-fix-head",
+				children: [/* @__PURE__ */ jsxs("h2", {
+					id: titleId,
+					children: [
+						"Draft fix: ",
+						entry.finding.kind,
+						" in ",
+						where
+					]
+				}), /* @__PURE__ */ jsx("button", {
+					ref: closeRef,
+					type: "button",
+					className: "dialog-close",
+					"aria-label": "Close",
+					onClick: close,
+					children: /* @__PURE__ */ jsx("span", {
+						"aria-hidden": "true",
+						children: "×"
+					})
+				})]
+			}),
+			/* @__PURE__ */ jsx("p", {
+				className: "draft-fix-url",
+				children: report.url
+			}),
+			draft === null && error === null && /* @__PURE__ */ jsx("p", {
+				role: "status",
+				children: "Drafting the fix from the trace."
+			}),
+			error !== null && /* @__PURE__ */ jsx("div", {
+				className: "error",
+				role: "alert",
+				children: /* @__PURE__ */ jsx("p", { children: error })
+			}),
+			draft !== null && /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("p", { children: [
+				"Regression test:",
+				" ",
+				draft.regressionTest ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("code", { children: draft.regressionTest.path }), " (in the app storage directory)"] }) : /* @__PURE__ */ jsxs(Fragment, { children: ["not generated: ", draft.regressionTestProblem?.message ?? "codegen did not run"] })
+			] }), /* @__PURE__ */ jsx("pre", {
+				className: "draft-fix-text",
+				tabIndex: 0,
+				"aria-label": "Fix draft (Markdown)",
+				children: draft.markdown
+			})] }),
+			/* @__PURE__ */ jsx("p", {
+				className: "draft-fix-note",
+				children: "A draft from a bounded keyboard audit. It is not a compliance check."
+			})
+		]
+	});
+}
 // src/styles.css?inline
-var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 2;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n";
+var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 2;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n\n.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }\n\n.patrol dialog.draft-fix {\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 1rem 1.25rem;\n  max-width: min(48rem, 92vw);\n  max-height: 85vh;\n  overflow: auto;\n}\n\n.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }\n\n.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }\n.draft-fix-head h2 { overflow-wrap: anywhere; }\n.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }\n.draft-fix-url { overflow-wrap: anywhere; }\n\n.draft-fix-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  padding: 0.75rem;\n  font-size: 0.9rem;\n}\r\n";
 // src/App.tsx
 var BASE = "/api/apps/tabquest-patrol";
 function App() {
@@ -401,6 +533,8 @@ function App() {
 	const [error, setError] = useState(null);
 	const [running, setRunning] = useState(false);
 	const [announce, setAnnounce] = useState("");
+	const [draft, setDraft] = useState(null);
+	const openerRef = useRef(null);
 	const refresh = useCallback(async () => {
 		try {
 			const [targets, rep, st] = await Promise.all([
@@ -440,6 +574,17 @@ function App() {
 			setError(e instanceof Error ? e.message : "TABQUEST_HOME could not be saved.");
 		}
 	};
+	const openDraft = (report, entry, opener) => {
+		openerRef.current = opener;
+		setDraft({
+			report,
+			entry
+		});
+	};
+	const closeDraft = useCallback(() => {
+		setDraft(null);
+		openerRef.current?.focus();
+	}, []);
 	const needsSetup = state !== null && (state.tabquestHomeSource === "unset" || !state.cliFound);
 	return /* @__PURE__ */ jsxs("main", {
 		className: "patrol",
@@ -485,8 +630,16 @@ function App() {
 					}, r.targetId))
 				}),
 				/* @__PURE__ */ jsx(TextTable, { reports }),
-				reports.map((r) => /* @__PURE__ */ jsx(DiffPanel, { report: r }, r.targetId))
+				reports.map((r) => /* @__PURE__ */ jsx(DiffPanel, {
+					report: r,
+					onDraftFix: openDraft
+				}, r.targetId))
 			] }),
+			draft !== null && /* @__PURE__ */ jsx(DraftFixDialog, {
+				report: draft.report,
+				entry: draft.entry,
+				onClose: closeDraft
+			}),
 			/* @__PURE__ */ jsxs("section", {
 				className: "legend",
 				children: [/* @__PURE__ */ jsx("h2", { children: "Legend" }), /* @__PURE__ */ jsx("ul", { children: STATUS_TABLE.map((s) => /* @__PURE__ */ jsxs("li", { children: [

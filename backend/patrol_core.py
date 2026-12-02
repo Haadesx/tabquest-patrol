@@ -590,3 +590,331 @@ def deep_copy(value: Any) -> Any:
     return copy.deepcopy(value)
 
 
+# --------------------------------------------------------------------------
+# v1.1: regression notifications
+# --------------------------------------------------------------------------
+
+NOTIFY_KINDS: tuple[str, ...] = ("trap", "blocked")
+UNUSABLE_STATUSES: tuple[str, ...] = ("error", "not-run")
+MAX_NOTE_TITLE = 200
+MAX_NOTE_BODY = 2000
+MAX_QUOTED_TEXT = 300
+
+BOUNDED_AUDIT_SENTENCE = (
+    "From a bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). "
+    "It is not a compliance check."
+)
+
+NotificationPlan = dict  # {"type": "none"|"regression"|"inconclusive", "alerts": [...]}
+
+
+def _status(run: Any) -> str | None:
+    verdict = run.get("verdict") if isinstance(run, dict) else None
+    status = verdict.get("status") if isinstance(verdict, dict) else None
+    return status if isinstance(status, str) else None
+
+
+def is_usable(run: Any) -> bool:
+    """A Run whose Verdict is neither ``error`` nor ``not-run``."""
+    status = _status(run)
+    return status is not None and status not in UNUSABLE_STATUSES
+
+
+def is_truncated(run: Any) -> bool:
+    """A Run summarised from a Truncated_Trace."""
+    if _status(run) != "inconclusive":
+        return False
+    return run["verdict"].get("reason") == "truncated"
+
+
+def previous_usable(runs: Any) -> RunRecord | None:
+    """The latest usable Run in ``runs`` (oldest first), or ``None``."""
+    if not isinstance(runs, list):
+        return None
+    for run in reversed(runs):
+        if is_usable(run):
+            return run
+    return None
+
+
+def plan_notifications(previous: RunRecord | None, latest: RunRecord) -> NotificationPlan:
+    """Decide what a just-recorded Run notifies, from it and its Previous_Usable_Run.
+
+    - an unusable latest Run (``error``/``not-run``) or a baseline (no previous): nothing;
+    - a truncated latest Run: one ``inconclusive`` notice, unless the previous Run was
+      truncated too; never a trap or blocked alert;
+    - otherwise one alert per ``new`` Run_Diff entry of kind ``trap`` or ``blocked``.
+    """
+    none: NotificationPlan = {"type": "none", "alerts": []}
+    if previous is not None and not is_usable(previous):
+        previous = None
+    if not is_usable(latest) or previous is None:
+        return none
+    if is_truncated(latest):
+        return none if is_truncated(previous) else {"type": "inconclusive", "alerts": []}
+    diff = diff_runs(previous, latest)
+    alerts = [
+        {**e["finding"], "key": e["key"]}
+        for e in diff["entries"]
+        if e["status"] == "new" and e["finding"]["kind"] in NOTIFY_KINDS
+    ]
+    return {"type": "regression" if alerts else "none", "alerts": alerts}
+
+
+_CONTROL_RUN = re.compile(r"[\x00-\x1f\x7f\u0085\u2028\u2029\s]+")
+
+
+def plain_line(text: Any, limit: int = MAX_QUOTED_TEXT) -> str:
+    """Untrusted text on one line: control characters and line breaks become one space."""
+    s = _CONTROL_RUN.sub(" ", str(text if text is not None else "")).strip()
+    return clip(s, limit)
+
+
+def clip(text: str, limit: int) -> str:
+    if limit <= 0:
+        return ""
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "\u2026"
+
+
+def _keys_text(replay: list[str]) -> str:
+    return ", ".join(replay) if replay else "none recorded"
+
+
+_KIND_TITLE = {"trap": "New keyboard trap", "blocked": "New blocked goal"}
+
+
+def notification_messages(target_url: str, run: RunRecord, plan: NotificationPlan) -> list[dict]:
+    """The Crew notifications for a plan: ``[{"title", "body", "meta"}]``."""
+    url = plain_line(target_url, 120)
+    target_id = run.get("targetId") if isinstance(run, dict) else None
+    run_id = run.get("runId") if isinstance(run, dict) else None
+    base_meta = {"app": "tabquest-patrol", "targetId": target_id, "runId": run_id, "url": target_url}
+    notes: list[dict] = []
+    if plan.get("type") == "inconclusive":
+        body = (
+            "The exploration hit its bounds and the result is inconclusive. "
+            "A truncated trace never yields a trap verdict, so no trap or blocked alert was raised.\n"
+            + BOUNDED_AUDIT_SENTENCE
+        )
+        notes.append(
+            {
+                "title": clip(f"Inconclusive patrol at {url}", MAX_NOTE_TITLE),
+                "body": clip(body, MAX_NOTE_BODY),
+                "meta": {**base_meta, "kind": "inconclusive", "findingKey": None},
+            }
+        )
+        return notes
+    for alert in plan.get("alerts", []):
+        kind = alert["kind"]
+        container = alert["container"]
+        lines = [
+            f"Kind: {kind}",
+            f"Container: {plain_line(container) if container is not None else 'none'}",
+            f"What the CLI saw: {plain_line(alert['explanation'])}",
+            f"Replay keys: {_keys_text(alert['replay'])}",
+            BOUNDED_AUDIT_SENTENCE,
+        ]
+        notes.append(
+            {
+                "title": clip(f"{_KIND_TITLE.get(kind, 'New finding')} at {url}", MAX_NOTE_TITLE),
+                "body": clip("\n".join(lines), MAX_NOTE_BODY),
+                "meta": {**base_meta, "kind": kind, "findingKey": alert["key"]},
+            }
+        )
+    return notes
+
+
+# --------------------------------------------------------------------------
+# v1.1: draft fix
+# --------------------------------------------------------------------------
+
+CLOSE_PRESENCE: tuple[str, ...] = ("native-button", "non-native", "absent", "unknown")
+_CLOSE_NAME = re.compile(r"(\b(close|dismiss|cancel)\b|^\s*[\u00d7\u2715\u2716xX]\s*$)", re.I)
+
+
+def find_summary(run: RunRecord | None, key: Any) -> FindingSummary | None:
+    """The Finding of ``run`` whose Run_Diff key is ``key`` (canonical ordinals)."""
+    if not isinstance(key, str):
+        return None
+    for s in _canonical_summaries(run):
+        if summary_key(s) == key:
+            return s
+    return None
+
+
+def close_control_presence(trace: Any, finding: dict) -> str:
+    """What the Trace's focus positions say about a close control in the Finding's container."""
+    try:
+        if not isinstance(trace, dict) or not isinstance(finding, dict):
+            return "unknown"
+        nodes = trace.get("nodes")
+        if not isinstance(nodes, dict):
+            return "unknown"
+        container = finding.get("container")
+        wanted: set[str] = set()
+        raw = trace.get("findings")
+        for f in raw if isinstance(raw, list) else []:
+            if (
+                isinstance(f, dict)
+                and f.get("kind") == finding.get("kind")
+                and f.get("container") == container
+                and f.get("replay") == finding.get("replay")
+                and isinstance(f.get("nodes"), list)
+            ):
+                wanted.update(n for n in f["nodes"] if isinstance(n, str))
+        focuses: list[dict] = []
+        for node_id, node in nodes.items():
+            focus = node.get("focus") if isinstance(node, dict) else None
+            if not isinstance(focus, dict):
+                continue
+            in_container = container is not None and focus.get("inDialog") == container
+            if node_id in wanted or in_container:
+                focuses.append(focus)
+        if not focuses:
+            return "unknown"
+        found_non_native = False
+        for focus in focuses:
+            name = focus.get("name")
+            if isinstance(name, str) and _CLOSE_NAME.search(name):
+                if focus.get("tag") == "button":
+                    return "native-button"
+                found_non_native = True
+        return "non-native" if found_non_native else "absent"
+    except Exception:  # noqa: BLE001 - trace data is untrusted; never raise
+        return "unknown"
+
+
+_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()<>#!|~])")
+
+
+def md_text(text: Any, limit: int = MAX_QUOTED_TEXT) -> str:
+    """Untrusted text for Markdown: one line, clipped, punctuation escaped."""
+    return _MD_SPECIAL.sub(r"\\\1", plain_line(text, limit))
+
+
+_PRESENCE_SENTENCE = {
+    "native-button": (
+        "The trace reached a close control that is a native `<button>`, yet no key left the "
+        "container, so its keyboard activation does not close it."
+    ),
+    "non-native": (
+        "The trace reached a close control that is not a native `<button>` (its tag is "
+        "something else), and no key left the container."
+    ),
+    "absent": "The trace reached no close control in the container by keyboard.",
+    "unknown": "The trace has no focus data for this finding, so a close control could not be checked.",
+}
+
+_ESCAPE_SNIPPET = """```js
+// Remember the opener, open the modal, and return focus to the opener on close.
+const opener = document.activeElement;
+dialog.showModal();
+dialog.addEventListener('close', () => opener?.focus());
+// A native modal dialog closes on Escape by itself (the 'cancel' event).
+```"""
+
+_BUTTON_SNIPPET = """```html
+<button type="button" aria-label="Close" onclick="this.closest('dialog').close()">
+  <span aria-hidden="true">&times;</span>
+</button>
+```"""
+
+_DIALOG_SNIPPET = """```html
+<dialog id="the-dialog" aria-labelledby="the-dialog-title">
+  <h2 id="the-dialog-title">Dialog title</h2>
+  ...
+</dialog>
+<script>document.getElementById('the-dialog').showModal()</script>
+```"""
+
+_DIV_SNIPPET = """```html
+<!-- Before: no keyboard user can activate this -->
+<div class="btn" onclick="submit()">Place order</div>
+<!-- After -->
+<button type="button" onclick="submit()">Place order</button>
+```"""
+
+
+def build_fix_draft(
+    *,
+    target_url: str,
+    finding: dict,
+    close_control: str,
+    regression_test: str | None,
+    regression_problem: str | None = None,
+) -> str:
+    """Markdown fix suggestion for one ``trap`` or ``blocked`` Finding. Pure."""
+    kind = finding.get("kind")
+    container = finding.get("container")
+    replay = [k for k in finding.get("replay") or [] if k in KEYS]
+    where = f"\u201c{md_text(container)}\u201d" if container is not None else "no named container"
+    keys_md = " \u2192 ".join(f"`{k}`" for k in replay) if replay else "none recorded"
+    presence = close_control if close_control in CLOSE_PRESENCE else "unknown"
+    heading = "keyboard trap" if kind == "trap" else "blocked goal"
+
+    out: list[str] = [
+        f"# Draft fix: {heading} in {where}",
+        "",
+        f"- Target: {md_text(target_url, 200)}",
+        f"- Finding kind: `{kind}`",
+        f"- Container: {where}",
+        f"- Replay keys: {keys_md}",
+        f"- What the CLI saw (quoted as data): {md_text(finding.get('explanation'))}",
+        f"- Close control: {_PRESENCE_SENTENCE[presence]}",
+        "",
+        "## Suggested fix",
+        "",
+    ]
+    steps: list[str] = []
+    if kind == "trap":
+        steps.append("**Escape closes the container and focus returns to the element that opened it.**\n\n" + _ESCAPE_SNIPPET)
+        steps.append(
+            "**The close control is a real button with a name**, reachable by Tab and operable "
+            "with Enter and Space.\n\n" + _BUTTON_SNIPPET
+        )
+        steps.append(
+            "**Use the native modal dialog** (`dialog.showModal()`) instead of a hand-made overlay. "
+            "It keeps focus inside while open and closes on Escape.\n\n" + _DIALOG_SNIPPET
+        )
+        steps.append("**Bind no action to a `<div>` click handler.** Use `<button>` or `<a href>`.\n\n" + _DIV_SNIPPET)
+    else:
+        steps.append(
+            "**Make the control that reaches the goal a real `<button>` or `<a href>`**, so Tab reaches "
+            "it and Enter and Space activate it. Bind no action to a `<div>` click handler.\n\n" + _DIV_SNIPPET
+        )
+        steps.append(
+            "**Do not remove it from the Tab order** (no `tabindex=\"-1\"`, no `inert` or `aria-hidden` "
+            "on a visible control)."
+        )
+        if container is not None:
+            steps.append(
+                "**If the container is a modal**, use the native `dialog.showModal()`, let Escape close it "
+                "and return focus to its opener, and give it a real `<button aria-label=\"Close\">`.\n\n"
+                + _BUTTON_SNIPPET
+            )
+    for i, step in enumerate(steps, 1):
+        out.append(f"{i}. {step}")
+        out.append("")
+    out += ["## Verify", ""]
+    out.append(f"- Replay the keys {keys_md} and check that focus now leaves the container or reaches the goal.")
+    if regression_test:
+        safe_path = plain_line(regression_test, 200).replace("`", "'")
+        out.append(
+            f"- Regression test from TabQuest codegen: `{safe_path}` (relative to the app storage "
+            "directory). Run it with Playwright before and after the fix."
+        )
+    else:
+        reason = md_text(regression_problem) if regression_problem else "codegen did not run"
+        out.append(f"- No regression test was generated: {reason}.")
+    out.append("- Patrol the Target again; the finding should move to `fixed`.")
+    out += [
+        "",
+        "_This draft is based on a bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). "
+        "It is not a compliance check and not proof that the page is accessible._",
+        "",
+    ]
+    return "\n".join(out)
+
+

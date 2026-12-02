@@ -617,3 +617,108 @@ PBT applies to `backend/patrol_core.py` because it is pure, input-varying logic 
 - All paths are built with `pathlib`/`os.path`; no hard-coded path separators (Requirement 10.2).
 - `node` is located through the system `PATH`, and the TabQuest CLI's `bin.js` is started as an argument of `node` (Requirement 10.3).
 - The app itself needs only the gateway's Python; only the TabQuest CLI needs `node`, declared as an optional, non-blocking command (Requirement 10.5).
+
+## v1.1: Regression notifications and draft fix
+
+Covers Requirements 15 to 18 (GitHub issue Haadesx/Kiroween26#120). Properties 1 to 17 above are unchanged; v1.1 adds Properties 18 to 21.
+
+### Notification mechanism (verified in the reference apps)
+
+The refs list `permissions.events: ["notification"]` and a client-side `sendNotification`, but no in-gateway call. The installed reference apps push from the backend in two ways:
+
+- `issue-radar/backend/watch.py` calls `state.notify("issue-radar", title, body, meta={...})` on the gateway state (`app.get("state")`, the object a route handler reaches as `request.app["state"]`). `code-review-sage/backend/routes_parts/review_runs.py` calls the same function and calls it "the never-raises legacy adapter over the notification bus".
+- `issue-radar/backend/ci_watch.py` and `ops-mission-control/backend/notify_out.py` build a `NotificationPayload` from `kiro_crew.notifications.bus` and push it on `state.notification_bus`, which needs a `notifications.channels` block in `app.json`.
+
+v1.1 uses `state.notify`. It needs no gateway import and no new manifest field (the manifest tests allow only the fields this app already uses), and the manifest already declares `permissions.events: ["notification"]`. The Backend reaches the state through `request.app["state"]`, falling back to `ctx.http_app["state"]`, and treats a missing state or `notify` as "no notifier".
+
+### Notification flow
+
+```
+run route -> _record_run (store lock): previous = pc.previous_usable(runs before append); append run
+          -> plan = pc.plan_notifications(previous, run)          # pure
+          -> notes = pc.notification_messages(target url, run, plan)  # pure
+          -> notifier(title, body, meta) for each note             # state.notify, never raises
+          -> result["notification"] = {"type", "alerts", "delivered"}
+```
+
+`plan_notifications(previous, latest)` returns `{"type": "none" | "regression" | "inconclusive", "alerts": [FindingSummary + key]}`:
+
+1. `latest` status `error` or `not-run`: `none`.
+2. `previous` is `None` (baseline): `none`.
+3. `latest` is truncated (`inconclusive`, reason `truncated`): `inconclusive` unless `previous` is also truncated, then `none`. Never alerts.
+4. Otherwise alerts are the `new` entries of `diff_runs(previous, latest)` whose kind is `trap` or `blocked`, in diff order. Type `regression` if any, else `none`.
+
+`notification_messages` makes one note per alert (title `New keyboard trap at <url>` or `New blocked goal at <url>`; body lines `Kind`, `Container`, `What the CLI saw`, `Replay keys`, and the bounded-audit sentence) or one inconclusive note. Untrusted_Text has control characters and line breaks collapsed to spaces, so a trace cannot forge extra body lines. Titles clip at 200 characters and bodies at 2000, the caps `ops-mission-control` uses under the bus limits. `meta` carries `app`, `targetId`, `runId`, `kind` and `findingKey`.
+
+### Draft-fix flow
+
+```
+POST draft-fix {targetId, findingKey}
+  -> latest usable run (pc.previous_usable over all runs); inconclusive -> 409
+  -> summary = pc.find_summary(run, findingKey); kind must be trap|blocked
+  -> presence = pc.close_control_presence(trace json or None, summary)   # pure
+  -> codegen on that run's trace (existing CLI path) -> spec path relative to Storage_Dir, or a problem
+  -> markdown = pc.build_fix_draft(url, summary, presence, spec path, problem)  # pure
+```
+
+`close_control_presence` looks at the Trace `nodes` referenced by raw Findings with the same kind, container and replay, plus nodes whose `focus.inDialog` equals the container. A node whose accessible name matches close, dismiss, cancel or a lone ×/x is a close control: `native-button` if its tag is `button`, else `non-native`. If nodes exist but none matches, `absent`; if the Trace has no node data for the Finding, `unknown`. The Trace records only focus positions, so `absent` means no close control was reached by keyboard.
+
+`build_fix_draft` writes Markdown with: heading, Target URL, kind, container, the explanation quoted as data, replay keys, the close-control sentence, then the fix patterns (Escape closes and focus returns to the opener; `<button type="button" aria-label="Close">`; native `dialog.showModal()`; no `<div onclick>` actions; for `blocked`, a real `<button>` or `<a href>` goal control), a verify section (replay the keys; the regression spec path or why it is missing), and the bounded-audit caveat. Untrusted_Text is whitespace-collapsed, clipped to 300 characters and Markdown-escaped.
+
+Response: `{"targetId", "findingKey", "kind", "closeControl", "markdown", "regressionTest": {"path", "fileName"} | null, "regressionTestProblem"?: {"code", "message"}}`.
+
+`report` adds `laterStatus` and `laterReason` to `diffBasis` so the UI can hide "Draft fix" for an inconclusive diffed Run.
+
+### UI
+
+- `DiffPanel` shows `<button>Draft fix</button>` (accessible name `Draft fix: <kind> in <container>`) per `new`/`unchanged` trap or blocked entry when `diffBasis.laterStatus` is not `inconclusive`.
+- `DraftFixDialog` is a native `<dialog aria-labelledby>`. On mount it calls `showModal()` and focuses its close button (`<button type="button" aria-label="Close">`). A keydown Escape calls `preventDefault()` and `close()`; a `cancel` event does the same. The `close` event calls `onClose`, and `App` focuses the opener button it saved. The Markdown shows in a `<pre>` as a text node.
+- jsdom has no `showModal`; `tests/setup.ts` adds a minimal stand-in that sets `open` and dispatches `close`.
+
+### Properties 18 to 21
+
+#### Property 18: Baseline runs never notify
+
+For any Run, `plan_notifications(None, run)` has type `none` and no alerts.
+
+**Validates: Requirements 15.2**
+
+#### Property 19: Alert set equals new trap and blocked findings
+
+For any two Runs whose later Run is not truncated, the set of alert keys equals the set of keys of `new` Run_Diff entries whose kind is `trap` or `blocked`, and every alert's kind is `trap` or `blocked`.
+
+**Validates: Requirements 15.3, 15.4**
+
+#### Property 20: An unchanged rerun is idempotent
+
+For any previous usable Run and any rerun with the same Findings in any order (truncated or not, matching the previous), the plan has type `none` and no alerts; and planning the same pair twice gives the same plan.
+
+**Validates: Requirements 15.6, 15.8**
+
+#### Property 21: A truncated run never alerts
+
+For any previous Run and any truncated later Run, the plan has no alerts and its type is `inconclusive` or `none`.
+
+**Validates: Requirements 15.5, 15.6**
+
+### v1.1 error handling
+
+| Condition | Behavior |
+|---|---|
+| No gateway state or no `notify` | Run recorded, `notification.delivered` 0 |
+| `notify` raises | Logged, Run recorded, counted as not delivered |
+| draft-fix: missing field | 400 naming `targetId` or `findingKey` |
+| draft-fix: unknown Target | 404 |
+| draft-fix: no usable Run | 409 `no-run` |
+| draft-fix: latest usable Run inconclusive | 409 `inconclusive` |
+| draft-fix: key not in that Run | 404 |
+| draft-fix: kind not trap/blocked | 400 naming `findingKey` |
+| draft-fix: Trace unreadable | `closeControl: unknown`, draft still returned |
+| draft-fix: CLI missing or codegen fails | Draft returned, `regressionTest: null`, `regressionTestProblem` set |
+
+### v1.1 testing
+
+- Properties 18 to 21: `backend/tests/properties/test_property_18.py` to `test_property_21.py`, 200 examples each.
+- Unit tests: `backend/tests/test_v11_core.py` (message text, collapsing, clipping, close-control presence, fix-draft content and escaping, `previous_usable`, `find_summary`).
+- Route tests: `backend/tests/test_routes_v11.py` with the fake CLI and a recording notifier (baseline silent, regression alert, rerun silent, truncated notice, notifier failure, draft-fix branches, no absolute paths).
+- UI tests: `ui/tests/draftFix.test.tsx`.
