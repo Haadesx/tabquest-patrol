@@ -7,3 +7,10 @@ dist/
 __pycache__/
 .pytest_cache/
 .hypothesis/
+
+# local data
+ui/dist/
+.data/
+data/
+*.tmp
+docs/.live-tmp/

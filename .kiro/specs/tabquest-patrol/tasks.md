@@ -12,216 +12,216 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
 
 ## Tasks
 
-- [ ] 1. Scaffold the repository
-  - [ ] 1.1 Create the Python backend package and test configuration
+- [x] 1. Scaffold the repository
+  - [x] 1.1 Create the Python backend package and test configuration
     - Create `backend/__init__.py`, empty `backend/app_hooks.py`, `backend/patrol_core.py`, `backend/storage.py`, `backend/cli_runner.py`, `backend/routes.py` and `backend/tests/__init__.py`
     - Create `pyproject.toml` (or `pytest.ini`) with pytest settings, and `requirements-dev.txt` listing `pytest` and `hypothesis`
     - Extend `.gitignore` for `__pycache__`, `.pytest_cache`, `.hypothesis`, `node_modules`, `ui/dist` and local data directories
     - _Requirements: 9.3, 10.2_
 
-  - [ ] 1.2 Add the Hypothesis profile, strategies and a smoke test
+  - [x] 1.2 Add the Hypothesis profile, strategies and a smoke test
     - Create `backend/tests/conftest.py` registering a Hypothesis profile with `max_examples=200` and no deadline
     - Create `backend/tests/strategies.py` with strategies for Key, FindingKind, Finding, valid Trace (truncated and not), RunRecord, Store, Task_File, and arbitrary JSON-like values (including malformed ones)
     - Add `backend/tests/test_smoke.py` asserting the harness runs and that `backend.patrol_core` imports without any gateway module present
     - _Requirements: 9.1, 9.3, 9.21_
 
-- [ ] 2. Implement `patrol_core` and its property tests
-  - [ ] 2.1 Define core types, constants and the Finding identity key
+- [x] 2. Implement `patrol_core` and its property tests
+  - [x] 2.1 Define core types, constants and the Finding identity key
     - In `backend/patrol_core.py` define `Key`, `Predicate`, `ExploreBounds`, `DEFAULT_BOUNDS`, `TaskFile`, `Finding`, `FindingSummary`, `Verdict`, `Target`, `RunRecord`, `Store`, `StoreDiff` and `STORE_SCHEMA_VERSION` as plain dataclasses or TypedDicts
     - Implement `finding_key(kind, container, replay, ordinal)` and `assign_ordinals(findings)` (ordinal is the position among Findings of the same Trace sharing `kind`, `container` and `replay`, in input order)
     - The module imports nothing from the gateway, `app_hooks` or `routes`, and does no file, network, process or clock access
     - _Requirements: 9.1, 9.2, 9.8_
 
-  - [ ] 2.2 Implement Trace and Task_File validation and generation
+  - [x] 2.2 Implement Trace and Task_File validation and generation
     - Add `validate_trace(value)` returning a success or a failure that names the failing field. It rejects a wrong `schema` string, missing `findings`, a wrong `stats.truncated` type, an unknown `kind` and a non-Key entry in `replay`
     - Add `validate_task_file(value)` (checks `id`, `title`, `startUrl`, `goal`, `keys`, `bounds`) and `generate_task_file(id, url, goal_text)` that builds a `textVisible` goal, the five keys and `DEFAULT_BOUNDS`
     - Validate `goal_text` as non-empty and at most 500 characters
     - Neither validator raises on any input
     - _Requirements: 4.9, 4.10, 4.11, 4.12, 9.2, 9.7, 9.20_
 
-  - [ ] 2.3 Implement URL, id, Store validation and retention
+  - [x] 2.3 Implement URL, id, Store validation and retention
     - Add `is_http_url(value)` that accepts only URLs with scheme `http` or `https`
     - Add `generate_target_id(random_hex)` returning only lowercase letters, digits and hyphens, with the randomness source passed in so the module stays pure
     - Add `validate_store(value)` (names the failing field, rejects a schema version newer than `STORE_SCHEMA_VERSION` with a message naming the version), `empty_store()` and `apply_retention(runs, max_runs=20)` returning `(kept, dropped)` with the newest runs kept in original order
     - _Requirements: 4.8, 8.1, 8.5, 8.6, 8.7, 8.9, 8.10, 9.2, 9.20, 11.1, 11.4_
 
-  - [ ] 2.4 Implement trace summarising
+  - [x] 2.4 Implement trace summarising
     - Add `summarise(value)` that validates first, then returns a Verdict or a validation failure, and never raises
     - Precedence `trap` > `blocked` > `focus-lost` > `intentional-loop` > `completed`. A truncated trace and a non-truncated trace with no Findings yield `inconclusive` (reasons `truncated` and `no-findings`)
     - For a truncated trace, never report `trap` or `blocked`. Never synthesise or alter a Finding's `kind`
     - _Requirements: 9.4, 9.5, 9.6, 9.7, 9.17, 9.19, 9.20, 12.5, 12.6_
 
-  - [ ] 2.5 Implement run diffing
+  - [x] 2.5 Implement run diffing
     - Add `diff_runs(earlier, later)` returning a `StoreDiff` with `hasPreviousRun` and a `baseline` flag
     - Classify by identity key as `new`, `fixed` or `unchanged`. With no earlier Run, classify every Finding `new`, none `fixed`, and mark `baseline`
     - Sort entries by `(status, kind, container or '', ','.join(replay), ordinal)` so output does not depend on input order
     - _Requirements: 4.33, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13_
 
-  - [ ] 2.6 Write property test for verdict precedence
+  - [x] 2.6 Write property test for verdict precedence
     - **Property 1: Verdict precedence among present finding kinds**
     - File: `backend/tests/properties/test_property_01.py`
     - **Validates: Requirements 9.4, 9.19**
 
-  - [ ] 2.7 Write property test for empty findings
+  - [x] 2.7 Write property test for empty findings
     - **Property 2: Empty findings summarise as inconclusive**
     - File: `backend/tests/properties/test_property_02.py`
     - **Validates: Requirements 9.6**
 
-  - [ ] 2.8 Write property test for truncation safety
+  - [x] 2.8 Write property test for truncation safety
     - **Property 3: Truncation forces inconclusive**
     - File: `backend/tests/properties/test_property_03.py`
     - **Validates: Requirements 9.5, 9.17, 12.6**
 
-  - [ ] 2.9 Write property test for malformed trace rejection
+  - [x] 2.9 Write property test for malformed trace rejection
     - **Property 4: Malformed trace is rejected, not summarised**
     - File: `backend/tests/properties/test_property_04.py`
     - **Validates: Requirements 9.7**
 
-  - [ ] 2.10 Write property test for validators never raising
+  - [x] 2.10 Write property test for validators never raising
     - **Property 5: Validators never throw and reject malformed input**
     - File: `backend/tests/properties/test_property_05.py`, covering the Store, Trace and Task_File validators and `summarise`
     - **Validates: Requirements 9.20, 8.8**
 
-  - [ ] 2.11 Write property test for diff set difference
+  - [x] 2.11 Write property test for diff set difference
     - **Property 6: Diff classification matches set difference**
     - File: `backend/tests/properties/test_property_06.py`
     - **Validates: Requirements 9.9, 9.10, 9.11**
 
-  - [ ] 2.12 Write property test for diff order independence
+  - [x] 2.12 Write property test for diff order independence
     - **Property 7: Diff order independence**
     - File: `backend/tests/properties/test_property_07.py`
     - **Validates: Requirements 9.13**
 
-  - [ ] 2.13 Write property test for diff determinism
+  - [x] 2.13 Write property test for diff determinism
     - **Property 8: Diff determinism**
     - File: `backend/tests/properties/test_property_08.py`
     - **Validates: Requirements 9.14**
 
-  - [ ] 2.14 Write property test for diff identity
+  - [x] 2.14 Write property test for diff identity
     - **Property 9: Diff identity**
     - File: `backend/tests/properties/test_property_09.py`
     - **Validates: Requirements 9.15**
 
-  - [ ] 2.15 Write property test for diff symmetry
+  - [x] 2.15 Write property test for diff symmetry
     - **Property 10: Diff symmetry**
     - File: `backend/tests/properties/test_property_10.py`
     - **Validates: Requirements 9.16**
 
-  - [ ] 2.16 Write property test for the baseline diff
+  - [x] 2.16 Write property test for the baseline diff
     - **Property 11: No previous run yields an all-new baseline**
     - File: `backend/tests/properties/test_property_11.py`
     - **Validates: Requirements 9.12, 4.33**
 
-  - [ ] 2.17 Write property test for verdict order independence
+  - [x] 2.17 Write property test for verdict order independence
     - **Property 12: Verdict order independence**
     - File: `backend/tests/properties/test_property_12.py`
     - **Validates: Requirements 9.18**
 
-  - [ ] 2.18 Write property test for Task_File round trip
+  - [x] 2.18 Write property test for Task_File round trip
     - **Property 13: Task file round trip**
     - File: `backend/tests/properties/test_property_13.py`
     - **Validates: Requirements 4.9, 9.2**
 
-  - [ ] 2.19 Write property test for Store round trip
+  - [x] 2.19 Write property test for Store round trip
     - **Property 14: Store round trip**
     - File: `backend/tests/properties/test_property_14.py`
     - **Validates: Requirements 8.11**
 
-  - [ ] 2.20 Write property test for store retention
+  - [x] 2.20 Write property test for store retention
     - **Property 15: Store retention keeps the newest runs**
     - File: `backend/tests/properties/test_property_15.py`
     - **Validates: Requirements 8.5**
 
-  - [ ] 2.21 Write property test for the URL validator
+  - [x] 2.21 Write property test for the URL validator
     - **Property 16: URL validator accepts only http/https**
     - File: `backend/tests/properties/test_property_16.py`
     - **Validates: Requirements 4.8, 11.1**
 
-  - [ ] 2.22 Write property test for generated ids
+  - [x] 2.22 Write property test for generated ids
     - **Property 17: Generated target identifiers are safely charset-restricted**
     - File: `backend/tests/properties/test_property_17.py`
     - **Validates: Requirements 11.4**
 
-  - [ ]* 2.23 Write unit tests for `patrol_core` golden examples
+  - [x] 2.23 Write unit tests for `patrol_core` golden examples
     - File: `backend/tests/test_patrol_core.py`
     - One golden Verdict per status, a trace shaped like the real `tabquest.trace/v1` output, `goal_text` lengths 0, 500 and 501, a single-Run diff has no `fixed`, a Store with a newer schema version is rejected naming the version
     - _Requirements: 4.12, 8.10, 9.4, 9.5, 9.6, 9.9, 9.10, 9.11, 9.12_
 
-- [ ] 3. Checkpoint - Ensure all tests pass
+- [x] 3. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Implement storage
-  - [ ] 4.1 Implement Storage_Dir resolution and path guards
+- [x] 4. Implement storage
+  - [x] 4.1 Implement Storage_Dir resolution and path guards
     - In `backend/storage.py` add `resolve_storage_dir(ctx)` that returns `Path(ctx.data_dir)` and creates it if missing, as `issue-radar` does in `backend/_host.py`
     - Define the layout with `pathlib`: `store.json`, `tasks/`, `traces/`, `codegen/`
     - Add `resolve_inside(base, candidate)` that rejects any path escaping `base`, and `safe_segment(id)` that accepts only lowercase letters, digits and hyphens
     - _Requirements: 4.2, 10.2, 11.4, 11.5_
 
-  - [ ] 4.2 Implement the atomic Store reader and writer
+  - [x] 4.2 Implement the atomic Store reader and writer
     - Add `read_store()` (missing file returns an empty Store; invalid content or a newer schema version returns an error naming the field or version and leaves the file untouched)
     - Add `mutate_store(fn)` that holds an in-process lock, validates the current content, applies `fn`, validates the result with `validate_store` before writing, writes a temp file in the same directory and replaces `store.json` with `os.replace`
     - Apply `apply_retention` per Target (maximum 20) and delete the Trace files of dropped Runs after a successful write
     - Add helpers to write Task_Files and Trace-adjacent files only inside the Storage_Dir. This module is the only code that writes the Store, Task_Files and Trace files
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10_
 
-  - [ ]* 4.3 Write unit tests for storage
+  - [x] 4.3 Write unit tests for storage
     - File: `backend/tests/test_storage.py`
     - Cover a simulated failure leaving no partial file, an invalid mutation leaving the file unchanged, two concurrent writers losing no update, a missing file reading as empty, a newer schema version refused without modification, retention deleting old Trace files, and path escape rejection
     - _Requirements: 8.3, 8.4, 8.5, 8.8, 8.9, 8.10, 11.5_
 
-- [ ] 5. Implement the CLI runner
-  - [ ] 5.1 Implement the TabQuest CLI runner
+- [x] 5. Implement the CLI runner
+  - [x] 5.1 Implement the TabQuest CLI runner
     - In `backend/cli_runner.py` add `resolve_cli(tabquest_home)` that checks TABQUEST_HOME is set (error names `TABQUEST_HOME` and how to set it), that `<TABQUEST_HOME>/packages/cli/dist/bin.js` exists (error states the CLI is not built and the build step), and that `node` is found on `PATH` (error states Node is required)
     - Add `run_explore(task_path, base_origin, trace_path, timeout_s)` and `run_codegen(trace_path, out_dir, timeout_s)`. Both start `node` with `subprocess` and an argument list, `shell=False` and a timeout. URLs and paths are separate list elements
     - Return exit code, a timed-out flag and captured output cut to a fixed maximum. Terminate the process on timeout. Expose a way to terminate an in-flight process for `on_shutdown`
     - Start no process other than `node` running the TabQuest CLI
     - _Requirements: 4.3, 4.17, 4.18, 4.21, 4.26, 4.27, 4.28, 4.30, 10.3, 11.2, 11.3_
 
-  - [ ] 5.2 Add a fake CLI and a test for the runner
+  - [x] 5.2 Add a fake CLI and a test for the runner
     - Create `backend/tests/fixtures/fake_bin.js`, a small script that mimics `explore` and `codegen`: it writes a canned trace or spec file and exits with a code chosen by an environment variable (0, 1, 2) or sleeps to trigger a timeout
     - File: `backend/tests/test_cli_runner.py` points a temporary TABQUEST_HOME at the fake script and runs it through `run_explore` and `run_codegen`
     - Assert exit 0, 1 and 2 are returned, a timeout terminates the child and sets the flag, output is truncated at the maximum, a URL containing shell metacharacters reaches the child as one argument, `shell` is `False` (spy on `subprocess`), and the unset, unbuilt and no-`node` errors are raised as specified
     - Skip the process-running cases when `node` is not on `PATH`, and say so in the skip reason
     - _Requirements: 4.17, 4.18, 4.21, 4.26, 4.27, 4.28, 4.30, 11.2, 11.3_
 
-- [ ] 6. Checkpoint - Ensure all tests pass
+- [x] 6. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Implement the routes
-  - [ ] 7.1 Implement the hooks and the route skeleton
+- [x] 7. Implement the routes
+  - [x] 7.1 Implement the hooks and the route skeleton
     - In `backend/app_hooks.py` implement `register_routes(ctx)` returning route records for `targets`, `run`, `report`, `codegen` and `state` under `/api/apps/tabquest-patrol/`, `on_startup(ctx)` (resolve and create the Storage_Dir) and `on_shutdown(ctx)` (terminate any CLI process the Backend started and release locks)
     - In `backend/routes.py` add shared helpers: JSON success and error responses (4xx naming the failing field, not-found, busy), a function that resolves TABQUEST_HOME (Patrol_State first, then the `TABQUEST_HOME` environment variable, reporting source `state`, `environment` or `unset`), and a guard that strips absolute paths from responses except the user-supplied TABQUEST_HOME
     - Untrusted_Text appears in responses only as JSON string values
     - _Requirements: 1.5, 4.1, 4.2, 4.3, 4.4, 4.40, 11.8_
 
-  - [ ] 7.2 Implement the `state` route
+  - [x] 7.2 Implement the `state` route
     - Read: return Target count, TABQUEST_HOME source, whether the CLI is found, and the latest Run timestamp
     - Write: validate the supplied TABQUEST_HOME is an existing directory and persist it in Patrol_State through `mutate_store`. An invalid path returns a validation error and leaves Patrol_State unchanged
     - _Requirements: 4.37, 4.38, 4.39, 4.40_
 
-  - [ ] 7.3 Implement the `targets` route
+  - [x] 7.3 Implement the `targets` route
     - List: each Target with `targetId`, `url`, task reference and the latest Verdict status or `not-run`
     - Add: require `url` and exactly one of `taskPath` or `goalText`. Validate the URL, `goalText` length, and `taskPath` (existing regular file, JSON, required fields). For `goalText` write a generated Task_File into the Storage_Dir. Persist through `mutate_store` and return `targetId`. Any validation failure leaves the Store unchanged and names the failing check
     - Remove: delete the Target, its Runs, its Trace files and any Task_File the Backend wrote. An unknown Target returns not-found with no Store change
     - _Requirements: 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 4.12, 4.13, 4.14, 11.1, 11.4, 11.5_
 
-  - [ ] 7.4 Implement the `run` route
+  - [x] 7.4 Implement the `run` route
     - Run one Target by `targetId`, or every Target one at a time. Unknown `targetId` returns not-found and starts no process. No Targets and no `targetId` returns a result stating no Targets exist
     - Run the preflight checks from `cli_runner`, call `run_explore` with `--base` set to the URL origin and a trace path inside the Storage_Dir
     - Exit 0 or 1: read the Trace under the 10 MiB limit, validate and summarise it, store the Run with the Trace file. Exit 2: record an `error` Run with the exit code. Timeout: terminate, record an `error` Run with a timeout reason and continue with the next Target. Missing, oversized or invalid Trace: record an `error` Run naming the failure
     - A second `run` for the same Target while one is in progress returns a busy error
     - _Requirements: 4.15, 4.16, 4.17, 4.18, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26, 4.27, 4.28, 4.29, 4.30, 11.6, 12.6_
 
-  - [ ] 7.5 Implement the `report` route
+  - [x] 7.5 Implement the `report` route
     - For one Target or all Targets return the latest Verdict and the `diff_runs` result against the previous Run
     - One Run returns a diff marked `baseline` with every Finding `new`. No Run returns `not-run`
     - _Requirements: 4.31, 4.32, 4.33, 4.34, 12.3_
 
-  - [ ] 7.6 Implement the `codegen` route
+  - [x] 7.6 Implement the `codegen` route
     - Run `codegen <trace.json> --out <dir>` against the latest Trace of the Target and return `<task-id>.spec.ts` and its text. Unknown Target returns not-found. A Target with no Trace returns an error stating that no Trace exists
     - _Requirements: 4.35, 4.36, 4.23_
 
-  - [ ]* 7.7 Write route tests
+  - [x] 7.7 Write route tests
     - Files: `backend/tests/test_routes_state_targets.py` and `backend/tests/test_routes_run_report_codegen.py`, using the fake CLI from task 5.2 and a temporary Storage_Dir with no gateway running
     - Cover `targets` add branches (both or neither of `taskPath` and `goalText`, bad URL scheme, `goalText` of 0, 500 and 501 characters, missing file, invalid JSON, missing field, Store unchanged on each), remove and unknown remove
     - Cover `run` with exit 0, 1 and 2, timeout then next Target continues, missing, invalid and oversized Trace, unknown `targetId` starts no process, empty Store, a truncated Trace never yielding a trap, busy second request
@@ -229,7 +229,7 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     - Cover `register_routes` returning the five routes, `on_startup` creating the Storage_Dir and `on_shutdown` terminating a mocked in-flight process
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.12, 4.15, 4.19, 4.20, 4.21, 4.22, 4.23, 4.24, 4.29, 4.33, 4.34, 4.36, 4.38, 4.39, 4.40_
 
-- [ ] 8. Checkpoint - Ensure all tests pass
+- [x] 8. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 9. Add the agent and the skill
