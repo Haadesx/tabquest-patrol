@@ -111,6 +111,10 @@ cd ui && npm install && npm test && npm run build
 
 The app was specified and built with Kiro. Steering files in `.kiro/steering/` set product, tech and structure rules. The requirements, design and task list are in `.kiro/specs/tabquest-patrol/`. `docs/KIRO_LOG.md` lists each Kiro session, what it produced and the commit.
 
+**Kiro hooks.** Two agent hooks in `.kiro/hooks/` run the test suites on save. `backend-tests.json` runs `node scripts/test-backend.mjs` when a file under `backend/` is saved. The script runs `pytest backend/tests -q -x` with the first Python it finds: `.venv/Scripts/python.exe`, then `.venv/bin/python.exe`, then `.venv/bin/python`, then `python3` or `python` on the PATH. `ui-tests.json` runs `npm --prefix ui test --silent` when a file under `ui/src/` is saved. Each has a 300-second timeout. Their matchers accept both `\` and `/` separators, so they work with Windows absolute paths.
+
+The backend hook first called `.venv/bin/python.exe` directly. On Windows, hook commands run through cmd.exe, which cannot run that path and failed with `'.venv' is not recognized as an internal or external command`. The Node script avoids cmd.exe's path rules; it does not use a shell.
+
 ## Licence
 
 MIT. See `LICENSE`.

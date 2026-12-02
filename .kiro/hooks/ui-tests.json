@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "UI tests on save",
+      "description": "Runs the dashboard test suite after a file under ui/src/ is saved. The matcher is separator-agnostic so it matches both Windows and POSIX absolute paths.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])ui[\\\\/]src[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "npm --prefix ui test --silent"
+      },
+      "timeout": 300
+    }
+  ]
+}

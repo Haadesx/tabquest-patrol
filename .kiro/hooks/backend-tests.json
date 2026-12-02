@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Backend tests on save",
+      "description": "Runs the backend pytest suite (stop on first failure) after a file under backend/ is saved. The command is 'node scripts/test-backend.mjs' because hook commands run through cmd.exe on Windows, which cannot run '.venv/bin/python.exe' style commands (it failed with \"'.venv' is not recognized as an internal or external command\"). The script picks the venv Python on every platform. The matcher is separator-agnostic so it matches both Windows and POSIX absolute paths.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])backend[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "node scripts/test-backend.mjs"
+      },
+      "timeout": 300
+    }
+  ]
+}
