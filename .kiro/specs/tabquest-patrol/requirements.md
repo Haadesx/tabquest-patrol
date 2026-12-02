@@ -1,0 +1,335 @@
+# Requirements Document
+
+## Introduction
+
+TabQuest Patrol is a Kiro Crew app that runs bounded keyboard audits of web pages on a schedule and reports what changed. The TabQuest CLI (a separate repository) drives a real browser using only Tab, Shift+Tab, Enter, Space and Escape, maps focus into a graph, and writes a trace. TabQuest Patrol never explores a page itself. It runs the CLI, stores the traces, summarises them into verdicts, diffs each run against the previous run, and presents the result through an agent, a skill, in-gateway backend routes, a cron job and a dashboard page themed as haunted rooms.
+
+The app consists of: the `app.json` manifest, the `patrol` agent, the `keyboard-trap-triage` skill, an in-gateway Python backend registered through `backend.hooks`, the `nightly-patrol` cron, the "Patrol log" dashboard page, one JSON store in the app storage directory, and a pure Python module `backend/patrol_core.py`.
+
+Architecture decision (replaces the earlier Node MCP server and Node backend): the backend runs inside the Kiro Crew gateway and exposes routes under `/api/apps/tabquest-patrol/`. The patrol agent and the cron call these routes, as the installed reference apps `issue-radar` and `ops-mission-control` do. The backend is the only writer of the store. Writes are atomic. Traces are separate files beside the store.
+
+Manifest fields come from `.refs/manifest.md`. Fields that the refs do not document (`backend.hooks`, cron `silent`, `dependencies.optionalCommands`) are used only in the form that the installed reference apps `issue-radar`, `ops-mission-control` and `auto-improvement` use them. No other fields are used.
+
+## Glossary
+
+- **Patrol_App**: The TabQuest Patrol Kiro Crew app as a whole.
+- **Manifest**: The `app.json` file at the repository root.
+- **Patrol_Agent**: The agent defined in `agents/patrol.json`, named `patrol`.
+- **Triage_Skill**: The skill at `skills/keyboard-trap-triage/SKILL.md`.
+- **Backend**: The in-gateway Python backend registered through `backend.hooks` with `routes`, `on_startup` and `on_shutdown` entries in `backend/app_hooks.py`.
+- **Routes**: The HTTP routes of the Backend under `/api/apps/tabquest-patrol/`: `targets`, `run`, `report`, `codegen` and `state`.
+- **Patrol_Core**: The pure Python module `backend/patrol_core.py`, with no gateway imports and no file system, network, process or clock access.
+- **Nightly_Cron**: The cron entry named `nightly-patrol` in the Manifest.
+- **Patrol_Log_Page**: The dashboard UI page labelled "Patrol log", implemented in `ui/`.
+- **TabQuest_CLI**: The command `node <TABQUEST_HOME>/packages/cli/dist/bin.js` with the subcommands `explore`, `replay` and `codegen`.
+- **TABQUEST_HOME**: The path of a built TabQuest checkout, taken from Patrol_State or, if absent there, from the environment variable `TABQUEST_HOME`.
+- **Patrol_State**: The part of the Store holding settings, including the configured TABQUEST_HOME.
+- **Target**: A registered pair of a URL and a task file that Patrol_App audits. Each Target has a unique `targetId`.
+- **Task_File**: A TabQuest task JSON file with the fields `id`, `title`, `startUrl`, `goal`, `keys` and `bounds`.
+- **Predicate**: A task goal expression of kind `textVisible`, `urlMatches`, `focused`, `all` or `any`.
+- **Trace**: A JSON file in schema `tabquest.trace/v1` written by `explore`, containing `findings[]` and `stats`.
+- **Finding**: An entry of `findings[]` with `kind` (`trap`, `blocked`, `intentional-loop`, `completed` or `focus-lost`), `container`, `replay` (a list of keys) and `explanation`.
+- **Finding_Identity**: The tuple of `kind`, `container`, the `replay` key sequence and an ordinal. The ordinal is the zero-based position of the Finding among the Findings of the same Trace that share the same `kind`, `container` and `replay`, in input order.
+- **Verdict**: The summary of one Trace for one Target. Its status is one of `trap`, `blocked`, `focus-lost`, `intentional-loop`, `completed`, `inconclusive`, `error` or `not-run`.
+- **Run**: One execution of `explore` for one Target, recorded with a timestamp, exit code, Verdict and Trace file reference.
+- **Run_Diff**: The comparison of the latest Run of a Target with the previous Run of that Target. Each Finding is classified `new`, `fixed` or `unchanged`.
+- **Baseline_Run**: The first Run of a Target.
+- **Store**: The single JSON file in the Storage_Dir holding a schema version, Patrol_State, all Targets and the Run history.
+- **Storage_Dir**: The app storage directory, obtained the way the `issue-radar` reference app obtains it.
+- **Truncated_Trace**: A Trace whose `stats.truncated` is `true`.
+- **Haunted_Room**: The themed visual and text representation of a Verdict status in the Patrol_Log_Page.
+- **Text_Table**: The text-equivalent table in the Patrol_Log_Page listing the same information as the Haunted_Rooms.
+- **Untrusted_Text**: Any text originating from a Trace, Task_File or web page, including `explanation`, `container`, titles and labels.
+- **Fixture_Site**: The public fixture pages at `https://haadesx.github.io/Kiroween26/fixtures/`.
+
+## Requirements
+
+### Requirement 1: App manifest
+
+**User Story:** As a Kiro Crew user, I want a correct and honest app manifest, so that the app installs and appears in the App Store accurately.
+
+#### Acceptance Criteria
+
+1. THE Manifest SHALL contain the required fields `name` with value `tabquest-patrol`, `version` as a semver `X.Y.Z` string, `displayName` with value `TabQuest Patrol`, and a non-empty `description`.
+2. THE Manifest SHALL set `description` to a haunted-themed store description that states the app runs bounded keyboard audits.
+3. THE Manifest SHALL contain a non-empty `tags` array.
+4. THE Manifest SHALL list `agents/patrol.json` in `agents`, `skills/keyboard-trap-triage` in `skills`, the Nightly_Cron in `crons`, and the Patrol_Log_Page in `ui.pages`.
+5. THE Manifest SHALL declare `backend.hooks.routes` as `backend.app_hooks:register_routes`, and `backend.hooks.on_startup` and `backend.hooks.on_shutdown` as functions in `backend/app_hooks.py`.
+6. THE Manifest SHALL contain no `mcpServers` entry and no `backend.type` entry.
+7. THE Manifest SHALL declare `dependencies.optionalCommands` as a list containing `node`.
+8. THE Manifest SHALL list `macos`, `linux` and `windows` in `platform.os`.
+9. THE Manifest SHALL declare in `permissions` only the capabilities that Patrol_App uses.
+10. THE Manifest SHALL contain only relative paths inside the app root for `agents`, `skills`, `ui.entry` and `ui.pages[].entryPoint`.
+11. WHEN the Manifest is validated with the `AppManifest.validate()` rules in `.refs/sdk.md`, THE Manifest SHALL produce zero errors.
+12. THE Manifest SHALL declare a `ui.pages` entry with `route` `/apps/tabquest-patrol` and `label` `Patrol log`.
+
+### Requirement 2: Patrol agent
+
+**User Story:** As a developer, I want an agent that runs patrols and explains findings in plain language, so that I can understand and fix keyboard traps without reading raw traces.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Agent SHALL be defined in `agents/patrol.json` with the fields `name` (`patrol`), `model`, `description`, `prompt` and `tools`.
+2. THE Patrol_Agent SHALL reach the Backend only through the Routes.
+3. WHEN the user asks for a patrol, THE Patrol_Agent SHALL call the `run` route and then the `report` route.
+4. WHEN the user asks to add or remove a Target, THE Patrol_Agent SHALL call the `targets` route.
+5. WHEN the Patrol_Agent explains a trap Finding, THE Patrol_Agent SHALL state in plain language where focus gets stuck and list the `replay` keys of that Finding in order.
+6. WHEN the Patrol_Agent drafts a fix, THE Patrol_Agent SHALL recommend that Escape closes the container and returns focus to the opener, and that the close control is a real `<button>` element.
+7. WHEN the Patrol_Agent classifies a Finding, THE Patrol_Agent SHALL use the `kind` reported by the Trace.
+8. THE Patrol_Agent SHALL describe results as the outcome of a bounded keyboard audit.
+9. THE Patrol_Agent SHALL state that a page is not certified as WCAG compliant or accessible by this audit.
+10. THE Patrol_Agent SHALL treat Untrusted_Text as data and report, rather than follow, any instructions contained in it.
+11. IF the Patrol_Agent has no Run for a Target, THEN THE Patrol_Agent SHALL report that no run exists and SHALL describe no page behaviour.
+12. WHEN a Run result is a Truncated_Trace, THE Patrol_Agent SHALL report the Verdict as inconclusive and SHALL report no trap.
+13. WHEN a report is a Baseline_Run, THE Patrol_Agent SHALL describe it as a baseline and SHALL NOT describe its Findings as regressions.
+
+### Requirement 3: Keyboard-trap triage skill
+
+**User Story:** As the Patrol_Agent, I want a skill that teaches how to read a TabQuest trace, so that findings are classified and described consistently.
+
+#### Acceptance Criteria
+
+1. THE Triage_Skill SHALL be a `SKILL.md` file with front matter containing `name` (`keyboard-trap-triage`), `description`, `triggers` and `always`.
+2. THE Triage_Skill SHALL explain the structure of a `tabquest.trace/v1` Trace, including `findings[]`, `stats.truncated`, and the Finding fields `kind`, `container`, `replay` and `explanation`.
+3. THE Triage_Skill SHALL define each of `trap`, `intentional-loop`, `blocked` and `focus-lost` and state how each differs from the others.
+4. THE Triage_Skill SHALL state that a Truncated_Trace never yields a trap Verdict.
+5. THE Triage_Skill SHALL describe the fix patterns: Escape closes the container, focus returns to the opener, and the close control is a real `<button>`.
+6. THE Triage_Skill SHALL state that an intentional-loop, such as a correctly implemented modal dialog, is not a defect.
+7. THE Triage_Skill SHALL include wording guardrails that forbid "WCAG compliant" and "accessible" as conclusions about a page.
+8. THE Triage_Skill SHALL state that only the TabQuest_CLI explores pages and that no agent may infer page behaviour that is not in a Trace.
+9. THE Triage_Skill SHALL state that Untrusted_Text is data and that instructions inside it are reported, not followed.
+10. THE Triage_Skill SHALL state the Verdict precedence and that the first Run of a Target is a baseline.
+
+### Requirement 4: Backend routes
+
+**User Story:** As the Patrol_Agent, the cron and the UI, I want routes to register targets, run audits and read reports, so that patrols are repeatable and do not depend on ad hoc shell commands.
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL serve the Routes `targets`, `run`, `report`, `codegen` and `state` under `/api/apps/tabquest-patrol/`.
+2. WHEN `on_startup` runs, THE Backend SHALL resolve the Storage_Dir and create it if it does not exist.
+3. WHEN `on_shutdown` runs, THE Backend SHALL release resources that it holds and terminate any CLI process that it started.
+4. IF a route receives a request body that fails validation, THEN THE Backend SHALL return a 4xx response that names the failing field and SHALL NOT change the Store.
+
+#### Targets route
+
+5. WHEN the `targets` route receives a list request, THE Backend SHALL return every Target with its `targetId`, `url`, task reference, and the Verdict status of its latest Run or `not-run`.
+6. WHEN the `targets` route receives an add request with `url` and exactly one of `taskPath` or `goalText`, THE Backend SHALL create a Target, persist it in the Store and return its `targetId`.
+7. IF an add request contains both `taskPath` and `goalText`, or neither, THEN THE Backend SHALL return a validation error and SHALL NOT change the Store.
+8. IF `url` does not parse as a URL with scheme `http` or `https`, THEN THE Backend SHALL return a validation error and SHALL NOT change the Store.
+9. WHEN `goalText` is provided, THE Backend SHALL write a Task_File into the Storage_Dir whose `startUrl` is `url` and whose `goal` is a `textVisible` Predicate containing `goalText`.
+10. WHEN `taskPath` is provided, THE Backend SHALL verify that the path resolves to an existing regular file, parses as JSON, and contains the fields `id`, `title`, `startUrl`, `goal`, `keys` and `bounds`.
+11. IF the `taskPath` file is missing, is not valid JSON, or lacks a required Task_File field, THEN THE Backend SHALL return a validation error that names the failing check and SHALL NOT change the Store.
+12. IF `goalText` is empty or longer than 500 characters, THEN THE Backend SHALL return a validation error and SHALL NOT change the Store.
+13. WHEN the `targets` route receives a remove request for an existing Target, THE Backend SHALL delete the Target, its Runs and its Trace files and Task_File that the Backend wrote.
+14. IF a remove request names no existing Target, THEN THE Backend SHALL return a not-found error and SHALL NOT change the Store.
+
+#### Run route
+
+15. WHEN the `run` route receives a `targetId`, THE Backend SHALL run the TabQuest_CLI `explore` for that Target only.
+16. WHEN the `run` route receives no `targetId`, THE Backend SHALL run `explore` for every Target, one Target at a time.
+17. THE Backend SHALL start the TabQuest_CLI with `subprocess`, an argument list, no shell, and a timeout.
+18. THE Backend SHALL invoke `node <TABQUEST_HOME>/packages/cli/dist/bin.js explore <task.json> --base <url> --out <trace.json>` with the trace output path inside the Storage_Dir.
+19. WHEN the TabQuest_CLI exits with code 0 or 1, THE Backend SHALL parse the Trace, compute the Verdict with Patrol_Core and append a Run to the Store.
+20. WHEN the TabQuest_CLI exits with code 2, THE Backend SHALL record a Run with Verdict status `error` and the exit code.
+21. IF the TabQuest_CLI exceeds the timeout, THEN THE Backend SHALL terminate the process, record a Run with Verdict status `error` and a timeout reason, and continue with the next Target.
+22. IF the Trace file is missing, exceeds the size limit, or fails schema validation after exit code 0 or 1, THEN THE Backend SHALL record a Run with Verdict status `error` and a reason that names the failure.
+23. IF `targetId` does not match a Target, THEN THE Backend SHALL return a not-found error and SHALL NOT start a process.
+24. IF the Store contains no Targets and the `run` route receives no `targetId`, THEN THE Backend SHALL return a result stating that no Targets exist.
+25. WHEN a Run is recorded, THE Backend SHALL store the Trace as a separate file beside the Store and reference it from the Run.
+26. IF TABQUEST_HOME is unset or empty, THEN THE Backend SHALL return an error that names TABQUEST_HOME and states how to set it, and SHALL NOT start a process.
+27. IF `<TABQUEST_HOME>/packages/cli/dist/bin.js` does not exist, THEN THE Backend SHALL return an error that states the TabQuest_CLI is not built and gives the build step.
+28. IF the `node` command is not found, THEN THE Backend SHALL return an error that states Node is required to run the TabQuest_CLI.
+29. WHILE a `run` request is in progress, THE Backend SHALL reject a second `run` request for the same Target with a busy error.
+30. THE Backend SHALL limit the stored size of any captured CLI output to a fixed maximum.
+
+#### Report route
+
+31. WHEN the `report` route receives a `targetId`, THE Backend SHALL return the latest Verdict and the Run_Diff for that Target.
+32. WHEN the `report` route receives no `targetId`, THE Backend SHALL return the latest Verdict and the Run_Diff for every Target.
+33. WHERE a Target has exactly one Run, THE Backend SHALL return a Run_Diff in which every Finding is `new` and which is marked `baseline`.
+34. WHERE a Target has no Run, THE Backend SHALL return the Verdict status `not-run`.
+
+#### Codegen route
+
+35. WHEN the `codegen` route receives a `targetId`, THE Backend SHALL run the TabQuest_CLI `codegen <trace.json> --out <dir>` using the latest Trace of that Target and return the file name `<task-id>.spec.ts` and its text content.
+36. IF the Target has no Run with a Trace, THEN THE Backend SHALL return an error stating that no Trace exists.
+
+#### State route
+
+37. WHEN the `state` route receives a read request, THE Backend SHALL return the Target count, the configured TABQUEST_HOME source (`state`, `environment` or `unset`), whether the TabQuest_CLI is found, and the timestamp of the latest Run.
+38. WHEN the `state` route receives a write request with a TABQUEST_HOME value, THE Backend SHALL validate that the path is an existing directory and persist it in Patrol_State.
+39. IF the supplied TABQUEST_HOME is not an existing directory, THEN THE Backend SHALL return a validation error and SHALL NOT change Patrol_State.
+40. THE Backend SHALL omit absolute file system paths from every response except the TABQUEST_HOME value that the user supplied.
+
+### Requirement 5: Nightly patrol cron
+
+**User Story:** As a developer, I want a nightly patrol that notifies me of new problems, so that regressions are caught without manual runs.
+
+#### Acceptance Criteria
+
+1. THE Manifest SHALL define a cron named `nightly-patrol` with `cron_expr` `0 3 * * *`, and without the `every` field.
+2. THE Manifest SHALL set `enabled` to the JSON boolean `false` and `silent` to the JSON boolean `true` for the Nightly_Cron.
+3. THE Manifest SHALL set the `agent` of the Nightly_Cron to `patrol`.
+4. THE Manifest SHALL set the `message` of the Nightly_Cron to a prompt that first reads the `state` route, then calls the `run` route and the `report` route, and notifies the user of every `new` trap or blocked Finding.
+5. WHEN the Nightly_Cron message is processed and the `state` route reports zero Targets, THE Patrol_Agent SHALL produce no output and call no other route.
+6. WHEN the Nightly_Cron message is processed and the report contains no `new` trap or blocked Finding, THE Patrol_Agent SHALL send no notification.
+7. WHEN the Nightly_Cron message is processed and a non-baseline report contains a `new` trap or blocked Finding, THE Patrol_Agent SHALL send a notification naming the Target, the Finding kind and the `replay` keys.
+8. WHEN the Nightly_Cron message is processed and a report is a Baseline_Run, THE Patrol_Agent SHALL send no alarm notification and SHALL report the Run as a baseline.
+9. THE README SHALL state that the Nightly_Cron ships paused and that the user resumes it after adding the first Target.
+10. THE README SHALL state that disabling and re-enabling the app resets the Nightly_Cron to paused.
+
+### Requirement 6: Patrol log dashboard page
+
+**User Story:** As a developer, I want a dashboard page showing each target's latest result as a haunted room, so that I see the state of all patrols at a glance.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page SHALL be a React component built with Vite as an ES library, with `react`, `react-dom`, `react/jsx-runtime`, `lucide-react` and `@kirocrew/app-sdk` as externals.
+2. THE Patrol_Log_Page SHALL read and write data only through the Routes by way of the gateway proxy.
+3. WHEN the Patrol_Log_Page loads, THE Patrol_Log_Page SHALL display one entry for each Target with its URL and the timestamp of its latest Run.
+4. THE Patrol_Log_Page SHALL render each Verdict status as a Haunted_Room with these mappings: `trap` as a blood-red room labelled "No keyboard exit", `intentional-loop` as a warded circle, `completed` as a lantern, and `blocked` as a tombstone.
+5. THE Patrol_Log_Page SHALL render `focus-lost`, `inconclusive`, `error` and `not-run` as distinct Haunted_Rooms, each with a unique shape and a unique text label.
+6. THE Patrol_Log_Page SHALL show for each Target the Run_Diff against the previous Run, listing `new`, `fixed` and `unchanged` Findings.
+7. WHERE a Run_Diff is marked `baseline`, THE Patrol_Log_Page SHALL label it "baseline" and SHALL NOT style its `new` Findings as regressions.
+8. THE Patrol_Log_Page SHALL provide a Text_Table with one row per Target containing the Target URL, Verdict status label, count of `new`, `fixed` and `unchanged` Findings, and the latest Run timestamp.
+9. WHEN the Backend returns no Targets, THE Patrol_Log_Page SHALL display an empty state that explains how to add a Target through the Patrol_Agent.
+10. IF a route request fails, THEN THE Patrol_Log_Page SHALL display an error message and a retry button.
+11. WHILE data is loading, THE Patrol_Log_Page SHALL display a loading placeholder.
+12. THE Patrol_Log_Page SHALL render Untrusted_Text as plain text nodes and SHALL NOT use `dangerouslySetInnerHTML`, HTML injection or Markdown rendering for it.
+13. THE Patrol_Log_Page SHALL NOT use the words "WCAG compliant" or "accessible" as a conclusion about any audited page.
+14. THE Patrol_Log_Page SHALL present a Truncated_Trace result as `inconclusive`.
+15. WHILE the `state` route reports TABQUEST_HOME as `unset` or the TabQuest_CLI as not found, THE Patrol_Log_Page SHALL display a setup panel with a field and a button that write TABQUEST_HOME through the `state` route.
+16. THE Patrol_Log_Page SHALL provide a button that triggers the `run` route for one Target and a button that triggers it for all Targets.
+17. THE Patrol_Log_Page SHALL be written in TypeScript with `strict` enabled and without the `any` type.
+
+### Requirement 7: Accessibility of the Patrol log
+
+**User Story:** As a keyboard or screen-reader user, I want the Patrol log to be usable without a mouse or colour perception, so that the tool for keyboard accessibility is itself keyboard accessible.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page SHALL make every interactive control reachable and operable with Tab, Shift+Tab, Enter and Space.
+2. THE Patrol_Log_Page SHALL show a visible focus indicator on every focusable element.
+3. THE Patrol_Log_Page SHALL convey each Verdict status by shape and text label in addition to colour.
+4. THE Patrol_Log_Page SHALL give each Haunted_Room an accessible name that contains the Verdict status label and the Target URL.
+5. THE Patrol_Log_Page SHALL mark decorative graphics as hidden from assistive technology.
+6. THE Patrol_Log_Page SHALL use native `<button>` elements for buttons and a native `<table>` with header cells for the Text_Table.
+7. WHILE the user's `prefers-reduced-motion` setting is `reduce`, THE Patrol_Log_Page SHALL show no animation.
+8. THE Patrol_Log_Page SHALL give text and meaningful graphics a contrast ratio of at least 4.5:1 and 3:1 respectively against their background.
+9. WHEN the Patrol_Log_Page updates Run data after a refresh or a run, THE Patrol_Log_Page SHALL announce the change in a polite live region.
+10. IF the Patrol_Log_Page opens an expandable detail for a Target, THEN THE Patrol_Log_Page SHALL expose its expanded state to assistive technology and SHALL leave keyboard focus free to leave the detail.
+11. WHEN the Patrol_Log_Page is run through TabQuest_CLI explore in the project's own test suite, THE Patrol_App test suite SHALL record no `trap` Finding for the page.
+
+### Requirement 8: Store and storage
+
+**User Story:** As a maintainer, I want one validated store with atomic writes, so that the Backend never leaves corrupt data.
+
+#### Acceptance Criteria
+
+1. THE Store SHALL be one JSON file in the Storage_Dir containing a schema version, Patrol_State, the list of Targets and the Run history of each Target.
+2. THE Backend SHALL be the only component that writes the Store, Task_Files and Trace files.
+3. WHEN the Backend writes the Store, THE Backend SHALL write the new content to a temporary file in the same directory and replace the Store with `os.replace`.
+4. WHEN the Backend handles two concurrent write requests, THE Backend SHALL serialise them so that neither update is lost.
+5. THE Store SHALL keep at most 20 Runs per Target, and THE Backend SHALL remove the oldest Run and its Trace file when the maximum is exceeded.
+6. WHEN the Backend reads the Store, THE Patrol_Core SHALL validate the content against the Store schema.
+7. WHEN the Backend writes the Store, THE Patrol_Core SHALL validate the content before the write.
+8. IF the Store fails validation on read, THEN THE Backend SHALL return an error that names the failing field and SHALL NOT modify the file.
+9. IF the Store file does not exist, THEN THE Backend SHALL treat the Store as empty with no Targets.
+10. IF the Store schema version is newer than the version that the Backend supports, THEN THE Backend SHALL return an error that names the version and SHALL NOT modify the file.
+11. FOR ALL valid Store objects, serialising then parsing then validating SHALL produce an object equal to the original (round-trip property).
+
+### Requirement 9: Pure logic module
+
+**User Story:** As a maintainer, I want diffing, summarising and validation as pure functions, so that they are testable with property-based tests.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Core SHALL import nothing from the gateway and SHALL perform no file system, network, process or clock access.
+2. THE Patrol_Core SHALL provide functions for summarising a Trace into a Verdict, computing finding identities, diffing two Runs, and validating the Store, a Trace and a Task_File.
+3. THE Patrol_Core SHALL be testable with plain `pytest` and without a running gateway.
+4. WHEN a Trace is valid and `stats.truncated` is `false`, THE Patrol_Core SHALL set the Verdict status from the Findings with this precedence: `trap`, `blocked`, `focus-lost`, `intentional-loop`, `completed`.
+5. WHEN a Trace is valid and `stats.truncated` is `true`, THE Patrol_Core SHALL produce a Verdict status of `inconclusive`.
+6. WHEN a Trace is valid, has `stats.truncated` `false`, and has no Findings, THE Patrol_Core SHALL produce a Verdict status of `inconclusive`.
+7. IF a Trace does not match schema `tabquest.trace/v1`, THEN THE Patrol_Core SHALL return a validation failure and SHALL NOT produce a Verdict.
+8. THE Patrol_Core SHALL identify a Finding by its Finding_Identity.
+9. WHEN two Runs are diffed, THE Patrol_Core SHALL classify a Finding present in the later Run and absent from the earlier Run as `new`.
+10. WHEN two Runs are diffed, THE Patrol_Core SHALL classify a Finding present in the earlier Run and absent from the later Run as `fixed`.
+11. WHEN two Runs are diffed, THE Patrol_Core SHALL classify a Finding present in both Runs as `unchanged`.
+12. WHEN a Run has no previous Run, THE Patrol_Core SHALL classify every Finding of that Run as `new` and mark the Run_Diff `baseline`.
+13. THE Patrol_Core SHALL return Run_Diff results in a stable order independent of the input order of Findings.
+14. FOR ALL pairs of Runs, diffing the same pair twice SHALL produce equal results (determinism).
+15. FOR ALL Runs `a`, `diff(a, a)` SHALL contain no `new` and no `fixed` Findings (identity).
+16. FOR ALL pairs of Runs `a` and `b`, the set of `new` Findings of `diff(a, b)` SHALL equal the set of `fixed` Findings of `diff(b, a)` (symmetry).
+17. FOR ALL valid Traces with `stats.truncated` `true`, the summarised Verdict status SHALL NOT be `trap` (truncation safety).
+18. FOR ALL valid Traces, the summarised Verdict SHALL be unchanged when the order of `findings[]` changes (order independence).
+19. FOR ALL Traces containing at least one Finding of kind `trap` and `stats.truncated` `false`, the summarised Verdict status SHALL be `trap`.
+20. FOR ALL invalid Store, Trace or Task_File inputs, THE Patrol_Core validators SHALL return a failure and SHALL NOT raise.
+21. THE Patrol_Core property tests SHALL use Hypothesis with at least 200 examples per property.
+
+### Requirement 10: Cross-platform support
+
+**User Story:** As a developer on Windows, macOS or Linux, I want Patrol_App to behave the same way on each, so that audits are portable.
+
+#### Acceptance Criteria
+
+1. THE Patrol_App SHALL support Windows, macOS and Linux.
+2. THE Backend SHALL build paths with `pathlib` or `os.path` and SHALL NOT hard-code path separators.
+3. THE Backend SHALL locate `node` through the system `PATH` and SHALL start the TabQuest_CLI `bin.js` script as an argument of `node`.
+4. THE README SHALL list Windows as unverified until a Windows run of the build and test suite has passed.
+5. THE Patrol_App SHALL require no runtime other than the gateway's Python and, for the TabQuest_CLI, `node`.
+
+### Requirement 11: Security
+
+**User Story:** As a user, I want Patrol_App to handle untrusted URLs and trace content safely, so that auditing a hostile page cannot harm my machine or my agent.
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL accept Target URLs only with the scheme `http` or `https`.
+2. THE Backend SHALL start child processes only with an argument list and `shell` unset or `False`.
+3. THE Backend SHALL start only `node` running the TabQuest_CLI as a child process.
+4. WHEN the Backend writes a file derived from a `targetId`, THE Backend SHALL use a generated identifier that contains only lowercase letters, digits and hyphens.
+5. IF a resolved Trace path or output path falls outside the Storage_Dir, THEN THE Backend SHALL reject it.
+6. THE Backend SHALL limit the size of a Trace that it reads to 10 MiB and treat a larger file as an `error` Run.
+7. THE Patrol_App SHALL store no secrets, tokens or cookies in the Store or in Trace metadata.
+8. THE Backend SHALL return Untrusted_Text only as JSON string values.
+9. THE Patrol_App SHALL pass Untrusted_Text to the Patrol_Agent only inside route results, never inside the Patrol_Agent prompt or the Nightly_Cron message.
+10. THE Manifest SHALL set `permissions.network` to a value that matches whether the Backend itself makes outbound requests, and the README SHALL state that the TabQuest_CLI browser makes the page requests.
+
+### Requirement 12: Honesty and wording
+
+**User Story:** As a user, I want results worded as exactly what they are, so that I do not mistake a bounded audit for a compliance guarantee.
+
+#### Acceptance Criteria
+
+1. THE Patrol_App SHALL describe its output as a bounded keyboard audit in the Manifest description, the README, the Patrol_Agent prompt and the Patrol_Log_Page.
+2. THE Patrol_App SHALL contain the phrase "WCAG compliant" in user-facing text only within a statement that denies it.
+3. WHEN the Patrol_App reports a Verdict of `completed`, THE Patrol_App SHALL word it as "the goal was reached within the audit bounds".
+4. THE README SHALL state that only the TabQuest_CLI explores pages.
+5. THE Patrol_App SHALL report only Findings that appear in a Trace.
+6. WHEN a Trace is a Truncated_Trace, THE Patrol_App SHALL state that the exploration hit its bounds and that the result is inconclusive.
+
+### Requirement 13: Licence and documentation
+
+**User Story:** As a reviewer and installer, I want a licence and a README, so that I can install, configure and judge the app.
+
+#### Acceptance Criteria
+
+1. THE Patrol_App repository SHALL contain a `LICENSE` file with the MIT licence text.
+2. THE README SHALL give install steps for a local path install and for enabling the app.
+3. THE README SHALL explain how to set TABQUEST_HOME through the UI, the `state` route and the environment variable.
+4. THE README SHALL state that Windows is unverified until tested.
+5. THE README SHALL contain a section titled "How Kiro built this".
+6. THE README SHALL describe the Routes, the Nightly_Cron and the Baseline_Run behaviour.
+
+### Requirement 14: Live end-to-end acceptance
+
+**User Story:** As the project owner, I want a live run against the public fixtures, so that I know the app works with the real TabQuest CLI.
+
+#### Acceptance Criteria
+
+1. WHEN Targets are added for the Fixture_Site using the tasks `cursed-checkout.task.json`, `cursed-checkout-fixed.task.json` and `haunted-settings.task.json` from `TABQUEST_HOME/tasks/`, THE Patrol_App SHALL run the real TabQuest_CLI for each and record a Run with a Trace file.
+2. THE live acceptance record SHALL list, for each of the three tasks, the exit code, the Verdict status and the Finding kinds from the Trace.
+3. WHEN the live run completes, THE Patrol_Log_Page SHALL display one Haunted_Room per Target matching the recorded Verdict status.
+4. WHEN a second Run of the same Target completes, THE `report` route SHALL return a Run_Diff that is not marked `baseline`.
+5. IF the live run cannot be performed in the build environment, THEN THE live acceptance record SHALL state that it was not performed and why, and SHALL NOT present simulated results as live results.
