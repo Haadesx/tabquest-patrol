@@ -13,7 +13,8 @@ MANIFEST = json.loads((ROOT / "app.json").read_text(encoding="utf-8"))
 
 ALLOWED_TOP = {
     "name", "version", "displayName", "description", "author", "license", "minKiroCrewVersion",
-    "tags", "agents", "skills", "crons", "ui", "setup", "backend", "permissions", "dependencies", "platform",
+    "tags", "agents", "skills", "crons", "ui", "setup", "mcpServers", "backend", "permissions", "dependencies",
+    "platform",
 }
 ALLOWED_CRON = {"name", "cron_expr", "agent", "enabled", "silent", "message"}
 
@@ -25,9 +26,17 @@ def test_sdk_validate_zero_errors():
 
 def test_only_known_fields():
     assert set(MANIFEST) <= ALLOWED_TOP
-    assert "mcpServers" not in MANIFEST
     assert "type" not in MANIFEST["backend"]
     assert "entryPoint" not in MANIFEST["backend"]
+
+
+def test_mcp_server_entry():
+    """Requirements 1.6 and 23.1 (v1.3): exactly the Patrol MCP server, started from the app."""
+    assert MANIFEST["mcpServers"] == {
+        "patrol": {"command": "python3", "args": ["backend/mcp_launch.py"], "timeout": 600000}
+    }
+    launch = MANIFEST["mcpServers"]["patrol"]["args"][0]
+    assert _inside_root(launch) and (ROOT / launch).is_file()
 
 
 def _inside_root(rel: str) -> bool:
@@ -80,7 +89,13 @@ def test_cron():
     assert cron["enabled"] is False
     assert cron["silent"] is True
     assert cron["agent"] == "patrol"
-    assert cron["message"].startswith("Call GET /api/apps/tabquest-patrol/state first")
+    message = cron["message"]
+    # Requirements 5.4, 15.14, 24.5 (v1.3): tools in order; the app, not the agent, notifies.
+    order = [message.index(tool) for tool in ("patrol_state", "patrol_run", "patrol_report")]
+    assert order == sorted(order)
+    assert "delivers the Crew notifications" in message and "send no notification" in message
+    assert "send_notification" not in message
+    assert "/api/apps/" not in message and "curl" not in message
 
 
 def _texts() -> dict[str, str]:

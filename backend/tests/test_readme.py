@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from backend import routes
+from backend import mcp_server, routes
 
 ROOT = Path(__file__).resolve().parents[2]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -58,3 +58,13 @@ def test_local_links_exist():
     assert local, "the README should link at least one local file (screenshots, specs)"
     missing = [t for t in local if not (ROOT / t.split("#")[0]).exists()]
     assert missing == []
+
+
+def test_agent_tools_table_matches_the_server():
+    """spec tabquest-patrol Requirement 27.1: the README lists exactly the MCP server's tools."""
+    body = _section("Agent tools")
+    listed = re.findall(r"^\|\s*`(patrol_[a-z_]+)`\s*\|", body, re.M)
+    assert listed == [t["name"] for t in mcp_server.TOOLS]
+    auto = {name for name, yes in re.findall(r"^\|\s*`(patrol_[a-z_]+)`\s*\|[^|]*\|\s*(yes)\b", body, re.M)}
+    agent = json.loads((ROOT / "agents" / "patrol.json").read_text(encoding="utf-8"))
+    assert auto == {a.split("/", 1)[1] for a in agent["allowedTools"]}

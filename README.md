@@ -4,7 +4,7 @@ A haunted sentry for a Kiro Crew gateway. It runs **bounded keyboard audits** of
 
 A result is not a WCAG compliance check and not proof that a page is accessible. A clean audit only says the bounded key sequences found nothing.
 
-Only the TabQuest CLI explores pages. The agent, the skill, the backend routes and the dashboard page report, diff and explain what the CLI produced. Text inside a trace (titles, labels, explanations) is treated as untrusted data.
+Only the TabQuest CLI explores pages. The agent, the skill, the backend routes, the app's MCP tools and the dashboard page report, diff and explain what the CLI produced. Text inside a trace (titles, labels, explanations) is treated as untrusted data.
 
 ![The Patrol log in Kiro Crew 0.14.0: five Targets on the TabQuest fixtures site, each room named by its task, with the text table below](docs/evidence/crew-0140-patrol-log-v12.png)
 
@@ -23,7 +23,8 @@ _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 fr
 
   The draft says whether the trace reached a close control and names the Playwright regression test that TabQuest codegen generated. The dialog itself follows those patterns.
 - **Task labels** (v1.2): every room, button, table row and diff heading names the Target's task, so Targets on one URL can be told apart.
-- **A `nightly-patrol` cron**, which ships **paused**. It has never been observed running (see [Nightly patrol](#nightly-patrol)).
+- **Agent tools** (v1.3): the `patrol` agent reaches the app through the app's own MCP server, `tabquest-patrol:patrol`, and never through `curl`. An agent session holds no dashboard credential, so a plain HTTP call from it gets 403. See [Agent tools](#agent-tools).
+- **A `nightly-patrol` cron**, which ships **paused**. Triggered by hand on a test gateway it ran end to end; it has never been observed running on its schedule (see [Nightly patrol](#nightly-patrol)).
 
 ## Why
 
@@ -95,6 +96,8 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
 9. **Read the result.** Open a room with Enter, close it with Escape. The diff below the table lists `new`, `fixed`, `unchanged` and, after a truncated run, `unseen` Findings. `Draft fix` opens the fix suggestion (covered by the UI tests in jsdom; the dialog was not opened by hand in Crew).
 
+10. **Ask the agent** (verified on Crew 0.14.0, Windows, v1.3). From a terminal: `kirocrew chat --agent tabquest-patrol--patrol -m "<request>"`. Verified with the `nightly-patrol` message as the request: the agent called `patrol_state`, `patrol_targets`, `patrol_run` for each Target and `patrol_report`, with no approval prompt, and reported each verdict. Adding a Target through the agent (`patrol_add_target`) asks for approval each time; that path was not run, because a non-interactive chat cannot approve.
+
 ## What is verified and what is not
 
 | Claim | Status |
@@ -104,10 +107,11 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | Install from GitHub, trust, enable, page loads, routes answer | Verified on Crew 0.14.0, Windows (this walkthrough); page load also seen by Hades on Crew 0.14.1, macOS |
 | Real TabQuest CLI runs: trap, completed, inconclusive (exit 3) verdicts | Verified on the Windows machine above and in `docs/live-acceptance.md` |
 | Inconclusive notification delivered through the gateway | Verified once: `notification.delivered` was 1 and the dashboard bell showed one notification |
-| Regression (trap) notification delivered through the gateway | Route tests only (recording notifier); not seen in a live gateway |
+| Regression (trap) notification delivered through the gateway | Verified for an agent or cron run (v1.3): the bell got "New keyboard trap at https://haadesx.github.io/Kiroween26/fixtures/" with the container and replay keys, sent by the Relay. For a run started on the Patrol log page, route tests only |
 | Dashboard App Store install and trust prompt on 0.14.0, REST `POST /api/apps/install` | Unverified |
-| The `patrol` agent and the `nightly-patrol` cron | Not exercised end to end. The agent prompt calls the routes with plain `curl`, which returns 403 without a session, so the agent may not reach them |
-| Nightly patrols | Never observed: the cron ships paused |
+| The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
+| The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
+| Nightly patrols on the schedule | Never observed: the cron ships paused, and nobody has watched it fire at 03:00 |
 
 ## Requirements
 
@@ -144,6 +148,25 @@ All under `/api/apps/tabquest-patrol/`. They need the dashboard's signed-in sess
 | `POST draft-fix` | Takes `targetId` and `findingKey` (a `key` from the report diff). Returns a Markdown fix draft for a trap or blocked Finding of the latest usable run, plus the codegen spec path relative to the app storage directory. Refuses an inconclusive run. |
 | `GET state` / `POST state` | Target count, TABQUEST_HOME source and whether the CLI was found; set TABQUEST_HOME. |
 
+## Agent tools
+
+Kiro Crew gives an agent session no dashboard credential, and it lists a manifest `agentTools` block only for first-party apps. So Patrol ships its own stdio MCP server (`mcpServers.patrol` in `app.json`: `python3 backend/mcp_launch.py`). Crew registers it as `tabquest-patrol:patrol` inside the `patrol` agent. Each tool calls the same handler function as its route, on the same app data directory:
+
+| Tool | Same handler as | Runs without a prompt |
+| --- | --- | --- |
+| `patrol_state` | `GET state` | yes |
+| `patrol_targets` | `GET targets` | yes |
+| `patrol_add_target` | `POST targets` | no: it asks each time, because it can point the browser at any URL |
+| `patrol_run` | `POST run`, for one `targetId` | yes |
+| `patrol_report` | `GET report` | yes |
+| `patrol_draft_fix` | `POST draft-fix` | yes |
+
+Removing a Target and setting `TABQUEST_HOME` are left to the Patrol log page. The agent's tools are `@tabquest-patrol:patrol`, `fs_read` and `thinking`; it has no shell.
+
+**Notifications from an agent run.** The MCP server runs in its own process and cannot reach the gateway's `notify`. `patrol_run` writes each notification to an outbox in the app's data directory and reports `queued`. A task the app starts in the gateway (the Relay) delivers them every 5 seconds with the same `state.notify` call the `run` route makes, oldest first, and keeps the rest when one fails. The first v1.3 design had the agent send them with `kirocrew-core` `send_notification`. That worked from a terminal chat, but in a cron run Crew refused it with `forbidden for app tokens`.
+
+**One run at a time.** The gateway and the MCP server share the store through an OS file lock, and each Target has a run lock, so a Target never runs in the dashboard and through the agent at once (the second gets `409 busy`).
+
 ## Verdicts and baseline
 
 Verdict precedence: `trap`, then `blocked`, then `focus-lost`, then `completed`, then `intentional-loop`. A working modal is not a problem, so a completed task that also has an intentional loop reads as `completed`. The Patrol log still shows an "intentional loop (escapable modal)" note with the warded circle. A truncated trace is `inconclusive` and never a trap. The CLI's Finding `kind` is copied, never reclassified.
@@ -156,7 +179,7 @@ The backend calls `state.notify("tabquest-patrol", title, body, meta=...)` on th
 
 ## Storage
 
-One JSON store (schema-versioned, atomic writes) in the app storage directory, with traces as separate files beside it. Generated task files and codegen output live in the same directory. Uninstalling the app keeps this data by default (seen on 0.14.0).
+One JSON store (schema-versioned, atomic writes) in the app storage directory, with traces as separate files beside it. Generated task files, codegen output, the notification outbox and the lock files live in the same directory. Uninstalling the app keeps this data by default (seen on 0.14.0).
 
 ## Patrol log legend
 
@@ -175,9 +198,13 @@ Every room has a text label and the page has a text table with the same data.
 
 ## Nightly patrol
 
-The cron `nightly-patrol` (`0 3 * * *`, silent) ships **paused**, and nobody has resumed it and watched it run, so this app has never been seen patrolling on a schedule. Disabling and re-enabling the app resets it to paused.
+The cron `nightly-patrol` (`0 3 * * *`, silent) ships **paused**, and nobody has resumed it and watched it fire at 03:00, so this app has never been seen patrolling on its schedule. Disabling and re-enabling the app resets it to paused.
 
-If you resume it in the gateway's Schedule page, its message tells the `patrol` agent to read `state`, run every Target and report new traps. All of this is **unverified**, and the agent's plain `curl` calls may get 403 (see above). The `run` route sends the notifications itself, so the agent must not send them again.
+Its message tells the `patrol` agent to call `patrol_state`, run every Target with `patrol_run` and report new traps from `patrol_report`. The app delivers the notifications, so the agent sends none. What was run (mate-kiro, Dec 3 2026, Crew 0.14.0 on Windows, a test gateway with its own `KIROCREW_HOME` and `KIRO_HOME`): `kirocrew cron trigger` on the paused job, twice.
+- With the first v1.3 build, the run finished, but the agent's `send_notification` call was refused (`forbidden for app tokens`).
+- With the Outbox and Relay, the run took 99.8 s for three Targets and two notifications reached the bell: a new trap in "Join the Coven" with replay keys Shift+Tab, Enter, and a blocked goal.
+
+A trigger by hand is not the schedule. Resuming the job and seeing it fire at 03:00 is still **unverified**.
 
 ## Platforms
 
@@ -228,6 +255,10 @@ Each hook has a 300-second timeout. Their matchers accept both `\` and `/` separ
 - Property 1 could not catch a wrong precedence order.
 
 Each was specified first (Requirements 19 to 22, Properties 22 to 25), fixed, mutation-checked and re-run live. Kiro also wrote this README against that run (#9, spec `.kiro/specs/patrol-readme/`).
+
+**v1.3, the agent without curl (#11).** Kiro reproduced the agent's failure on a test gateway, read Crew's own source to find the supported path (`apps/app_agent_tools.py`, `apps/bridges_mcp.py`), and checked a prototype before writing the spec: Requirements 23 to 27 and Properties 26 to 31. The live runs changed the spec once: the first design had the agent send notifications with `send_notification`, and the cron run was refused it (`forbidden for app tokens`), which led to the Outbox and the Relay.
+
+Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a reader can take for a line end. 21 mutants of the new code were each caught by a test.
 
 ## Licence
 

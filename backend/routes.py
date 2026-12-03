@@ -141,12 +141,27 @@ def _cli_problem(exc: cli_runner.CliError) -> Response:
 
 _busy: set[str] = set()
 _busy_lock = threading.Lock()
+#: The run lock each claimed Target holds, shared with other processes (v1.3).
+_run_locks: dict[str, storage.ProcessLock] = {}
 
 
 def _claim(target_id: str) -> bool:
+    """Claim a Target for one run or removal, in this process and across processes.
+
+    The in-memory set covers this process; the Target's run lock file covers the
+    other process (the gateway or the Patrol MCP server), Requirement 25.1.
+    """
     with _busy_lock:
         if target_id in _busy:
             return False
+        try:
+            lock: storage.ProcessLock | None = storage.run_lock(target_id)
+        except storage.StorageError:
+            lock = None  # no Storage_Dir or an id that is not a path segment: this process only
+        if lock is not None:
+            if not lock.acquire(0):
+                return False
+            _run_locks[target_id] = lock
         _busy.add(target_id)
         return True
 
@@ -154,11 +169,18 @@ def _claim(target_id: str) -> bool:
 def _release(target_id: str) -> None:
     with _busy_lock:
         _busy.discard(target_id)
+        lock = _run_locks.pop(target_id, None)
+    if lock is not None:
+        lock.release()
 
 
 def reset_busy() -> None:
     with _busy_lock:
         _busy.clear()
+        locks = list(_run_locks.values())
+        _run_locks.clear()
+    for lock in locks:
+        lock.release()
 
 
 def _latest_run(store: pc.Store, target_id: str) -> dict | None:
@@ -515,6 +537,41 @@ def gateway_notifier(request: Any, ctx: Any) -> Notifier | None:
             return False
 
     return send
+
+
+def outbox_notifier() -> Notifier:
+    """A notifier for a process with no gateway state (the Patrol MCP server).
+
+    It queues each message in the Outbox and reports it as not delivered (False),
+    so ``delivered`` stays honest. The Relay in the gateway delivers it later.
+    """
+
+    def queue(title: str, body: str, meta: dict) -> bool:
+        storage.queue_notification({"title": title, "body": body, "meta": meta})
+        return False
+
+    return queue
+
+
+def drain_outbox(notifier: Notifier | None) -> int:
+    """Deliver queued notifications oldest first; returns how many were delivered.
+
+    Stops at the first message that is not delivered and keeps it and every later
+    one, so the order holds and nothing is lost (Requirements 24.2, 24.3). Only one
+    drain runs at a time, across processes.
+    """
+    if notifier is None:
+        return 0
+    delivered = 0
+    with storage.outbox_locked() as got:
+        if not got:
+            return 0
+        for rel, note in storage.outbox_entries():
+            if not notifier(note["title"], note["body"], note["meta"]):
+                break
+            storage.delete_file(rel)
+            delivered += 1
+    return delivered
 
 
 def _notify_run(target: dict, run: dict, previous: dict | None, notifier: Notifier | None) -> dict:
