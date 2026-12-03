@@ -15,9 +15,9 @@
   - [x] 2.1 Add `.github/workflows/ci.yml` with the backend and UI matrix jobs and the Linux bundle freshness check
     - _Requirements: 1.1-1.4, 2.1-2.4, 2.7, 3.1-3.3_
 
-- [ ] 3. Evidence
-  - [ ] 3.1 Push, open the pull request, confirm every job passes on GitHub
+- [x] 3. Evidence
+  - [x] 3.1 Push, open the pull request, confirm every job passes on GitHub
     - _Requirements: 4.1_
   - [x] 3.2 Throwaway pull request with a broken backend and a stale bundle; confirm the backend and UI jobs fail; close it and delete the branch
     - _Requirements: 4.2_
-  - [ ] 3.3 KIRO_LOG row
+  - [x] 3.3 KIRO_LOG row
