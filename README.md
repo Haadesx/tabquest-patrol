@@ -10,6 +10,34 @@ Only the TabQuest CLI explores pages. The agent, the skill, the backend routes, 
 
 _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 from an isolated Kiro Crew 0.14.0 gateway on Windows (headless Chromium, 1400x900), running Patrol `kiro/judge-fixes` at ee3d617 (#8). The dashboard bell shows one notification, sent after the inconclusive run (it was not opened). More captures: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on Dec 2-3 2026, with #1's fix and before v1.2._
 
+## Quick start
+
+Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. You need git, Node 22+ and pnpm.
+
+1. Build TabQuest, which does the exploring:
+
+   ```powershell
+   git clone https://github.com/Haadesx/Kiroween26 tabquest
+   cd tabquest
+   git switch dev
+   pnpm install --frozen-lockfile
+   pnpm build
+   ```
+
+2. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; walkthrough step 3 has the macOS and Linux form.
+
+   ```powershell
+   kirocrew app install https://github.com/MuditxGarg/tabquest-patrol.git
+   kirocrew config set agent.apps_trusted '[\"tabquest-patrol\"]'
+   kirocrew app enable tabquest-patrol
+   ```
+
+3. Open the Patrol log (the ghost icon in the dashboard sidebar) and give the setup panel the path of the `tabquest` checkout.
+4. In the Add a Target form at the bottom, enter `https://haadesx.github.io/Kiroween26/fixtures/`, choose "Task file path", enter `<tabquest>/tasks/cursed-checkout.task.json` (`<tabquest>` is the checkout from step 1) and press Add Target.
+5. Press "Patrol all targets". On the verified machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it.
+
+Who ran each step, and what is still unverified (for example, typing the path into the setup panel by hand and the App Store trust prompt): [the full walkthrough](#try-it-a-judges-walkthrough).
+
 ## Features
 
 - **Patrols** run the TabQuest CLI for each Target, store the trace, and summarise it into a verdict. The Patrol log shows each verdict as a haunted room, with a text table beside it.
@@ -220,11 +248,28 @@ cd ui && npm ci && npm run typecheck && npm run lint && npm test && npm run buil
 With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in live test and the missing `kirocrew_client` SDK. CI sets it, so a runner without `node` cannot pass by skipping the route tests. `backend/tests/test_readme.py` checks this README against the code:
 - the routes table equals the registered routes;
 - the paused cron is described as paused and never observed;
-- every local link exists.
+- every local link exists;
+- the Agent tools table equals the MCP server's tools and the agent's auto-approved list;
+- no Markdown file in the repository holds a control character other than tab and line ends;
+- the control-character scanner finds every inserted character (Hypothesis);
+- the Quick start sits between the screenshot and Features, with 3 to 5 steps;
+- every command in the Quick start appears in the walkthrough;
+- the fenced-code extractor reads exactly the code lines (Hypothesis);
+- "How Kiro built this" links every Kiro artifact and every spec directory;
+- this list has one line per doc test.
 
 ## How Kiro built this
 
-The app was specified and built with Kiro. Steering files in `.kiro/steering/` set the product, tech and structure rules. The requirements, design and task list are in `.kiro/specs/tabquest-patrol/`. `docs/KIRO_LOG.md` lists each Kiro session, what it produced, who ran it and the commit.
+The app was specified and built with Kiro. The Kiro artifacts, with their paths:
+
+- Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules).
+- Specs, each with requirements, design (correctness properties) and tasks:
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 35;
+  - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
+  - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README and its doc tests.
+- Hooks: [`.kiro/hooks/`](.kiro/hooks/) (the test suites on save, below).
+- The Crew agent and skill that Kiro wrote for the app: [`agents/patrol.json`](agents/patrol.json) and [`skills/keyboard-trap-triage/SKILL.md`](skills/keyboard-trap-triage/SKILL.md).
+- Session log: [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) lists each Kiro session, what it produced, who ran it and the commits.
 
 **Kiro hooks.** Two agent hooks in `.kiro/hooks/` run the test suites on save:
 - `backend-tests.json` runs `node scripts/test-backend.mjs` when a file under `backend/` is saved. The script runs `pytest backend/tests -q -x` with the first Python it finds: `.venv/Scripts/python.exe`, then `.venv/bin/python.exe`, then `.venv/bin/python`, then `python3` or `python` on the PATH.

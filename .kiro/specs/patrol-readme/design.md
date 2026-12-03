@@ -2,7 +2,7 @@
 
 ## Overview
 
-The README is rewritten; three doc tests guard it. No runtime code changes.
+The README is rewritten; doc tests guard it. No runtime code changes.
 
 ## README structure
 
@@ -30,6 +30,13 @@ The README is rewritten; three doc tests guard it. No runtime code changes.
 - `test_local_links_exist`: every Markdown link or image target that is not a URL (`http`, `https`, `mailto`, or `#anchor`) resolves to an existing file under the repository root.
 - `test_markdown_has_no_control_characters`: `control_characters(text)` returns `(line, column, codepoint)` for each C0 character other than tab, LF and CR. The test runs it over every `*.md` file under the repository root (skipping `node_modules`, `.git`, `.venv`, `.hypothesis` and `.pytest_cache`) and fails with the file, line and code point of each hit.
 - `test_control_characters_finds_every_insertion` (Hypothesis, 200 examples): the scanner itself is checked, because a scanner that finds nothing would pass the file test.
+- `test_quick_start_is_near_the_top` (Requirement 5.1, 5.2): the section order is image, "Quick start", "Features"; the section has 3 to 5 lines that start with a step number `1.` to `5.` at column 0, numbered from 1 without gaps, and a link to `#try-it-a-judges-walkthrough`.
+- `test_quick_start_commands_are_in_the_walkthrough` (Requirement 5.3): `code_lines(section)` returns the stripped non-empty lines inside fenced code blocks; each quick-start line is in the set of walkthrough lines.
+- `test_code_lines_reads_exactly_the_fenced_lines` (Hypothesis, 200 examples): the extractor is checked on generated Markdown, for the same reason as the scanner.
+- `test_kiro_section_links_every_artifact` (Requirement 6.1, 6.2): the "How Kiro built this" section links `.kiro/steering/`, `.kiro/hooks/`, `agents/patrol.json`, `skills/keyboard-trap-triage/SKILL.md`, `docs/KIRO_LOG.md` and `.kiro/specs/<name>/` for every directory under `.kiro/specs/` (listed from disk, so a new spec fails the test until it is linked).
+- `test_development_lists_every_doc_test` (Requirement 6.3): the bullet list after "checks this README against the code" in "Development" has one bullet per `test_` function in this file.
+
+The quick start sits right under the screenshot as a short numbered list. Step 2 holds the three gateway commands (install, trust on Windows, enable) because the trust step is the one a judge is most likely to miss; the macOS and Linux quoting stays in walkthrough step 3, which the quick start points to.
 
 The first three are example tests over one document, not properties: a README is a single fixed input. The scanner is a function of any text, so it gets a property.
 
@@ -58,6 +65,24 @@ Every local link and image target in the README exists.
 For any text made of printable characters, tab, LF and CR, `control_characters` returns nothing; after inserting one to three C0 characters other than tab, LF and CR together at any position, it returns exactly those hits, in order, at their line and columns, with their code points.
 
 **Validates: Requirements 4.5**
+
+### Property 5: The fenced-line extractor reads exactly the fenced lines
+
+For any Markdown made of prose paragraphs and fenced code blocks (with or without a language tag), `code_lines` returns the stripped non-empty lines of the code blocks, in order, and no prose line.
+
+**Validates: Requirements 5.3**
+
+### Property 6: The quick start adds no command
+
+Every line `code_lines` returns for the "Quick start" section is in `code_lines` of the walkthrough section.
+
+**Validates: Requirements 5.3**
+
+### Property 7: Every Kiro artifact kind is linked
+
+The "How Kiro built this" section links each fixed artifact path and every spec directory found on disk, and each link exists (Property 3).
+
+**Validates: Requirements 6.1, 6.2**
 
 ## Testing strategy
 

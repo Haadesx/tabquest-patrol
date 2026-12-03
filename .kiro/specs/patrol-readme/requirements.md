@@ -56,3 +56,24 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 3. THE Doc_Tests SHALL check that every relative link and image path in the README exists in the repository.
 4. THE Doc_Tests SHALL fail on the README as it was on `main` at 4af0e57 for at least one of 4.1 to 4.3, or for the nightly wording of Requirement 1.1.
 5. THE Doc_Tests SHALL check that no Markdown file in the repository contains a C0 control character other than tab, line feed and carriage return, and SHALL name the file, line and character of each one found. (A PowerShell backtick before `a` writes U+0007; f98f866 put one in the README, and GitHub showed "report ria-disabled".)
+
+### Requirement 5: A quick start near the top (issue #18)
+
+**User Story:** As a judge with one minute, I want the shortest path to a patrolled Target right under the screenshot, so that I do not have to read the full walkthrough first.
+
+#### Acceptance Criteria
+
+1. THE README SHALL have a section headed "Quick start" after the first Evidence_Image and before the "Features" section.
+2. THE Quick start SHALL have between 3 and 5 numbered steps, and SHALL end with a pointer to the walkthrough for each step's details and verified status.
+3. Every non-empty line inside a code block of the Quick start SHALL appear verbatim in the "Try it" walkthrough, so the quick start adds no command that the walkthrough does not mark as verified or unverified.
+4. THE Quick start SHALL say which platform and Crew version its path was verified on.
+
+### Requirement 6: Kiro artifacts with paths
+
+**User Story:** As a judge scoring Kiro use, I want each kind of Kiro artifact named with its path, so that I can open each one.
+
+#### Acceptance Criteria
+
+1. THE "How Kiro built this" section SHALL link the steering directory, each spec directory, the hooks directory, the custom agent file, the skill file and `docs/KIRO_LOG.md`.
+2. WHEN a spec directory is added under `.kiro/specs/`, THE Doc_Tests SHALL fail until the section links it.
+3. THE "Development" section SHALL list every check that `backend/tests/test_readme.py` makes.
