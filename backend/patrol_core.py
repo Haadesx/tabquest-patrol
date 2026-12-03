@@ -899,7 +899,7 @@ def build_fix_draft(
     heading = "keyboard trap" if kind == "trap" else "blocked goal"
 
     out: list[str] = [
-        f"# Draft fix: {heading} in {where}",
+        f"# Draft fix: {heading} in {where}" if container is not None else f"# Draft fix: {heading}",
         "",
         f"- Target: {md_text(target_url, 200)}",
         f"- Finding kind: `{kind}`",
@@ -942,7 +942,17 @@ def build_fix_draft(
         out.append(f"{i}. {step}")
         out.append("")
     out += ["## Verify", ""]
-    out.append(f"- Replay the keys {keys_md} and check that focus now leaves the container or reaches the goal.")
+    if replay and container is not None:
+        check = f"Replay the keys {keys_md} and check that focus now leaves the container or reaches the goal."
+    elif replay:
+        check = f"Replay the keys {keys_md} and check that focus now reaches the goal."
+    else:
+        goal = "leave the container and reach the goal" if container is not None else "reach the goal"
+        check = (
+            "The trace recorded no replay keys for this finding. From the start of the page, use "
+            f"Tab, Shift+Tab, Enter, Space and Escape, and check that focus can {goal}."
+        )
+    out.append(f"- {check}")
     if regression_test:
         safe_path = plain_line(regression_test, 200).replace("`", "'")
         out.append(

@@ -171,12 +171,27 @@ def test_trap_draft_contains_the_fix_patterns():
 
 def test_blocked_draft_focuses_on_the_goal_control():
     md = _draft(BLOCKED, presence="unknown", test=None, problem="the TabQuest CLI is not built")
-    assert md.startswith("# Draft fix: blocked goal in no named container")
+    assert md.split("\n")[0] == "# Draft fix: blocked goal"
     assert "real `<button>` or `<a href>`" in md
     assert "No regression test was generated: the TabQuest CLI is not built" in md
     assert "Replay keys: none recorded" in md
     assert "could not be checked" in md
 
+
+def test_verify_bullet_for_each_container_and_replay_case():
+    """Requirement 36 / design v1.6 table: the first Verify bullet for the four cases."""
+    def first_verify(finding):
+        lines = _draft(finding).split("\n")
+        return next(x for x in lines[lines.index("## Verify") + 1:] if x.startswith("- "))
+
+    keys = "`Shift+Tab` \u2192 `Enter`"
+    assert first_verify(TRAP) == f"- Replay the keys {keys} and check that focus now leaves the container or reaches the goal."
+    assert first_verify({**TRAP, "container": None}) == f"- Replay the keys {keys} and check that focus now reaches the goal."
+    no_keys = ("- The trace recorded no replay keys for this finding. From the start of the page, use "
+               "Tab, Shift+Tab, Enter, Space and Escape, and check that focus can ")
+    assert first_verify({**TRAP, "replay": []}) == no_keys + "leave the container and reach the goal."
+    assert first_verify(BLOCKED) == no_keys + "reach the goal."
+    assert _draft({**TRAP, "container": None}).split("\n")[0] == "# Draft fix: keyboard trap"
 
 def test_presence_sentences_differ():
     texts = {p: _draft(TRAP, presence=p) for p in pc.CLOSE_PRESENCE}
