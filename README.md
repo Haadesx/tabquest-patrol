@@ -22,7 +22,7 @@ _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 fr
   - no `<div onclick>` actions.
 
   The draft says whether the trace reached a close control and names the Playwright regression test that TabQuest codegen generated. The dialog itself follows those patterns.
-- **Manage Targets on the page** (v1.5): an Add a Target form (URL plus goal text or a task file path) and a Remove button with a confirmation per Target. While a patrol runs, its buttons stay focused and report ria-disabled instead of dropping focus to the page.
+- **Manage Targets on the page** (v1.5): an Add a Target form (URL plus goal text or a task file path) and a Remove button with a confirmation per Target. While a patrol runs, its buttons stay focused and report `aria-disabled` instead of dropping focus to the page.
 - **Task labels** (v1.2): every room, button, table row and diff heading names the Target's task, so Targets on one URL can be told apart.
 - **Agent tools** (v1.3): the `patrol` agent reaches the app through the app's own MCP server, `tabquest-patrol:patrol`, and never through `curl`. An agent session holds no dashboard credential, so a plain HTTP call from it gets 403. See [Agent tools](#agent-tools).
 - **A `nightly-patrol` cron**, which ships **paused**. Triggered by hand on a test gateway it ran end to end; it has never been observed running on its schedule (see [Nightly patrol](#nightly-patrol)).
