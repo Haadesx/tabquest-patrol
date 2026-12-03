@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { canDraftFix, entriesOf } from '../roomModel'
+import { canDraftFix, entriesOf, targetName } from '../roomModel'
 import type { DiffEntry, DiffStatus, Report } from '../roomModel'
 
 const GROUPS: readonly { status: DiffStatus; title: string }[] = [
@@ -17,9 +17,9 @@ export default function DiffPanel({ report, onDraftFix }: Props): ReactElement |
   const diff = report.diff
   if (!diff) return null
   return (
-    <section className="diff-panel" aria-label={`Changes for ${report.url}`}>
+    <section className="diff-panel" aria-label={`Changes for ${targetName(report)}`}>
       <h3>
-        {report.url}
+        {targetName(report)}
         {diff.baseline && <span className="baseline-label"> (baseline)</span>}
       </h3>
       {diff.baseline && <p>baseline: this is the first run, so every finding is listed as new.</p>}

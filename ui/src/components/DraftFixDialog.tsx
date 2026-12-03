@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import { useAppApi } from '@kirocrew/app-sdk'
+import { targetName } from '../roomModel'
 import type { DiffEntry, DraftFixResponse, Report } from '../roomModel'
 
 const BASE = '/api/apps/tabquest-patrol'
@@ -86,7 +87,7 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <p className="draft-fix-url">{report.url}</p>
+      <p className="draft-fix-url">{targetName(report)}</p>
       {draft === null && error === null && <p role="status">Drafting the fix from the trace.</p>}
       {error !== null && (
         <div className="error" role="alert">

@@ -73,6 +73,12 @@ function canDraftFix(report, entry) {
 	if (!DRAFT_FIX_KINDS.includes(entry.finding.kind)) return false;
 	return report.diffBasis?.laterStatus !== "inconclusive";
 }
+function targetName(r) {
+	return r.taskLabel ? `${r.url} (${r.taskLabel})` : r.url;
+}
+function runButtonText(r) {
+	return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`;
+}
 // src/components/HauntedRoom.tsx
 function Shape({ shape }) {
 	const common = {
@@ -203,7 +209,7 @@ function HauntedRoom({ report }) {
 				className: "room-button",
 				"aria-expanded": open,
 				"aria-controls": detailId,
-				"aria-label": `${info.label}: ${report.url}`,
+				"aria-label": `${info.label}: ${targetName(report)}`,
 				onClick: () => setOpen((v) => !v),
 				children: [
 					/* @__PURE__ */ jsx(Shape, { shape: info.shape }),
@@ -214,6 +220,10 @@ function HauntedRoom({ report }) {
 					/* @__PURE__ */ jsx("span", {
 						className: "room-url",
 						children: report.url
+					}),
+					report.taskLabel && /* @__PURE__ */ jsx("span", {
+						className: "room-task",
+						children: report.taskLabel
 					})
 				]
 			}),
@@ -257,6 +267,10 @@ function TextTable({ reports }) {
 				}),
 				/* @__PURE__ */ jsx("th", {
 					scope: "col",
+					children: "Task"
+				}),
+				/* @__PURE__ */ jsx("th", {
+					scope: "col",
 					children: "Status"
 				}),
 				/* @__PURE__ */ jsx("th", {
@@ -281,6 +295,7 @@ function TextTable({ reports }) {
 					scope: "row",
 					children: r.url
 				}),
+				/* @__PURE__ */ jsx("td", { children: r.taskLabel ?? "" }),
 				/* @__PURE__ */ jsx("td", { children: statusInfo(r.verdict.status).label }),
 				/* @__PURE__ */ jsx("td", { children: r.counts.new }),
 				/* @__PURE__ */ jsx("td", { children: r.counts.fixed }),
@@ -310,9 +325,9 @@ function DiffPanel({ report, onDraftFix }) {
 	if (!diff) return null;
 	return /* @__PURE__ */ jsxs("section", {
 		className: "diff-panel",
-		"aria-label": `Changes for ${report.url}`,
+		"aria-label": `Changes for ${targetName(report)}`,
 		children: [
-			/* @__PURE__ */ jsxs("h3", { children: [report.url, diff.baseline && /* @__PURE__ */ jsx("span", {
+			/* @__PURE__ */ jsxs("h3", { children: [targetName(report), diff.baseline && /* @__PURE__ */ jsx("span", {
 				className: "baseline-label",
 				children: " (baseline)"
 			})] }),
@@ -494,7 +509,7 @@ function DraftFixDialog({ report, entry, onClose }) {
 			}),
 			/* @__PURE__ */ jsx("p", {
 				className: "draft-fix-url",
-				children: report.url
+				children: targetName(report)
 			}),
 			draft === null && error === null && /* @__PURE__ */ jsx("p", {
 				role: "status",
@@ -523,7 +538,7 @@ function DraftFixDialog({ report, entry, onClose }) {
 	});
 }
 // src/styles.css?inline
-var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 2;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n\n.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }\n\n.patrol dialog.draft-fix {\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 1rem 1.25rem;\n  max-width: min(48rem, 92vw);\n  max-height: 85vh;\n  overflow: auto;\n}\n\n.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }\n\n.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }\n.draft-fix-head h2 { overflow-wrap: anywhere; }\n.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }\n.draft-fix-url { overflow-wrap: anywhere; }\n\n.draft-fix-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  padding: 0.75rem;\n  font-size: 0.9rem;\n}\r\n";
+var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 3;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-task {\n  grid-column: 2;\n  font-style: italic;\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n\n.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }\n\n.patrol dialog.draft-fix {\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 1rem 1.25rem;\n  max-width: min(48rem, 92vw);\n  max-height: 85vh;\n  overflow: auto;\n}\n\n.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }\n\n.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }\n.draft-fix-head h2 { overflow-wrap: anywhere; }\n.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }\n.draft-fix-url { overflow-wrap: anywhere; }\n\n.draft-fix-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  padding: 0.75rem;\n  font-size: 0.9rem;\n}\r\n";
 // src/App.tsx
 var BASE = "/api/apps/tabquest-patrol";
 function App() {
@@ -621,11 +636,11 @@ function App() {
 					className: "rooms",
 					children: reports.map((r) => /* @__PURE__ */ jsxs("div", {
 						className: "room-wrap",
-						children: [/* @__PURE__ */ jsx(HauntedRoom, { report: r }), /* @__PURE__ */ jsxs("button", {
+						children: [/* @__PURE__ */ jsx(HauntedRoom, { report: r }), /* @__PURE__ */ jsx("button", {
 							type: "button",
 							onClick: () => void run(r.targetId),
 							disabled: running,
-							children: ["Patrol ", r.url]
+							children: runButtonText(r)
 						})]
 					}, r.targetId))
 				}),

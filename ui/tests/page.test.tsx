@@ -144,7 +144,7 @@ describe('page', () => {
     serve([report('trap', { diff, counts: { new: 1, fixed: 0, unchanged: 0 } })])
     render(<App />)
     const table = await screen.findByRole('table')
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Target URL', 'Status', 'New', 'Fixed', 'Unchanged', 'Latest run'])
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Target URL', 'Task', 'Status', 'New', 'Fixed', 'Unchanged', 'Latest run'])
     expect(within(table).getByText('No keyboard exit')).toBeInTheDocument()
     expect(screen.getAllByText(/baseline/).length).toBeGreaterThan(0)
   })

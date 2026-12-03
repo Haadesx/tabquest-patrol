@@ -454,13 +454,13 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - [x] 24.3 Route tests: exit 3 truncated is inconclusive and notifies; exit 3 without a trace is `trace-missing`
     - _Requirements: 19.2, 19.3, 19.4_
 
-- [ ] 25. Target labels
+- [x] 25. Target labels
   - [x] 25.1 Add `task_label` to `backend/patrol_core.py`; store `goalText`; add `taskLabel` to `targets` and `report`
     - _Requirements: 20.1-20.4_
   - [x] 25.2 Property 23 (Hypothesis, 200 examples) and route tests
     - **Property 23**
     - **Validates: Requirements 20.2, 20.3, 20.4, 20.6**
-  - [ ] 25.3 UI: label in the room, run button, table and diff heading; UI tests; rebuild `ui/dist`
+  - [x] 25.3 UI: label in the room, run button, table and diff heading; UI tests; rebuild `ui/dist`
     - _Requirements: 20.5, 20.6_
 
 - [x] 26. Pin the verdict precedence

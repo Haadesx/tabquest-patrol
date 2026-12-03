@@ -9,6 +9,7 @@ export default function TextTable({ reports }: { reports: Report[] }): ReactElem
       <thead>
         <tr>
           <th scope="col">Target URL</th>
+          <th scope="col">Task</th>
           <th scope="col">Status</th>
           <th scope="col">New</th>
           <th scope="col">Fixed</th>
@@ -20,6 +21,7 @@ export default function TextTable({ reports }: { reports: Report[] }): ReactElem
         {reports.map((r) => (
           <tr key={r.targetId}>
             <th scope="row">{r.url}</th>
+            <td>{r.taskLabel ?? ''}</td>
             <td>{statusInfo(r.verdict.status).label}</td>
             <td>{r.counts.new}</td>
             <td>{r.counts.fixed}</td>

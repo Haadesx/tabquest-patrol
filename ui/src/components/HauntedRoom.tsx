@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
-import { statusInfo, describeVerdict, hasIntentionalLoop, INTENTIONAL_LOOP_NOTE } from '../roomModel'
+import { statusInfo, describeVerdict, hasIntentionalLoop, INTENTIONAL_LOOP_NOTE, targetName } from '../roomModel'
 import type { Report, ShapeId } from '../roomModel'
 
 function Shape({ shape }: { shape: ShapeId }): ReactElement {
@@ -67,12 +67,13 @@ export default function HauntedRoom({ report }: Props): ReactElement {
         className="room-button"
         aria-expanded={open}
         aria-controls={detailId}
-        aria-label={`${info.label}: ${report.url}`}
+        aria-label={`${info.label}: ${targetName(report)}`}
         onClick={() => setOpen((v) => !v)}
       >
         <Shape shape={info.shape} />
         <span className="room-label">{info.label}</span>
         <span className="room-url">{report.url}</span>
+        {report.taskLabel && <span className="room-task">{report.taskLabel}</span>}
       </button>
       {warded && (
         <p className="room-note" data-note="intentional-loop">
