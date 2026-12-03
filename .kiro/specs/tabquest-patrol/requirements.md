@@ -613,3 +613,14 @@ Found in the same live check: the Crew 0.14.0 page shell puts the app's `<main>`
 #### Acceptance Criteria
 
 1. THE Patrol_Log_Page root SHALL NOT shrink below its content height inside a flex container, so that its background is behind all of its content at any scroll position.
+
+### Requirement 36: Fix_Draft sentences never contain a placeholder
+
+Found in a live check on the isolated Crew 0.14.0 gateway (MuditxGarg/tabquest-patrol#22): the Draft fix for a `blocked` Finding with no container and no replay keys began `# Draft fix: blocked goal in no named container` and told the reader to "Replay the keys none recorded and check that focus now leaves the container or reaches the goal". The placeholder values were pasted into sentences written for a Finding that has both.
+
+#### Acceptance Criteria
+
+1. IF the Finding has no container, THEN THE Fix_Draft heading SHALL name only the kind of problem (`keyboard trap` or `blocked goal`) and SHALL NOT contain a container phrase.
+2. IF the Finding has no replay keys, THEN THE Fix_Draft Verify section SHALL state that the Trace recorded no replay keys for the Finding and SHALL tell the reader to check the page from its start with Tab, Shift+Tab, Enter, Space and Escape, and SHALL NOT tell the reader to replay keys.
+3. IF the Finding has no container, THEN THE Fix_Draft Verify section SHALL NOT mention a container.
+4. THE texts "none recorded" and "no named container" SHALL appear in the Fix_Draft only as the values of its `Replay keys` and `Container` lines.
