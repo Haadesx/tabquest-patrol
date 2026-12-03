@@ -29,6 +29,7 @@ export default function AddTargetForm({ onAdd, disabled }: Props): ReactElement 
 
   const submit = (e: FormEvent): void => {
     e.preventDefault()
+    if (busy || disabled) return
     const req = targetRequest(url, mode, value)
     if (!req.ok) {
       setProblem({ field: req.field, message: req.message })
@@ -99,7 +100,7 @@ export default function AddTargetForm({ onAdd, disabled }: Props): ReactElement 
             {problem.message}
           </p>
         )}
-        <button type="submit" disabled={busy || disabled}>
+        <button type="submit" aria-disabled={busy || disabled || undefined}>
           Add Target
         </button>
       </form>

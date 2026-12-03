@@ -48,7 +48,11 @@ export default function App(): ReactElement {
     void refresh()
   }, [refresh])
 
+  // Requirement 34: busy buttons keep focus (aria-disabled) and ignore activation here.
+  const busy = running || removing
+
   const run = async (targetId?: string): Promise<void> => {
+    if (busy) return
     setRunning(true)
     setAnnounce('Patrol started.')
     try {
@@ -137,7 +141,7 @@ export default function App(): ReactElement {
       {reports !== null && reports.length > 0 && (
         <>
           <div className="actions">
-            <button type="button" onClick={() => void run()} disabled={running || removing}>
+            <button type="button" onClick={() => void run()} aria-disabled={busy || undefined}>
               Patrol all targets
             </button>
           </div>
@@ -145,10 +149,10 @@ export default function App(): ReactElement {
             {reports.map((r) => (
               <div key={r.targetId} className="room-wrap">
                 <HauntedRoom report={r} />
-                <button type="button" onClick={() => void run(r.targetId)} disabled={running || removing}>
+                <button type="button" onClick={() => void run(r.targetId)} aria-disabled={busy || undefined}>
                   {runButtonText(r)}
                 </button>
-                <RemoveTarget report={r} disabled={running || removing} onRemove={removeTarget} />
+                <RemoveTarget report={r} disabled={busy} onRemove={removeTarget} />
               </div>
             ))}
           </div>
@@ -159,7 +163,7 @@ export default function App(): ReactElement {
         </>
       )}
 
-      {reports !== null && <AddTargetForm onAdd={addTarget} disabled={running || removing} />}
+      {reports !== null && <AddTargetForm onAdd={addTarget} disabled={busy} />}
 
       {draft !== null && <DraftFixDialog report={draft.report} entry={draft.entry} onClose={closeDraft} />}
 

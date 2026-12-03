@@ -27,9 +27,14 @@ export default function RemoveTarget({ report, disabled, onRemove }: Props): Rea
     }
   }, [confirming])
 
-  const keep = (): void => {
+  const close = (): void => {
     returnFocus.current = true
     setConfirming(false)
+  }
+
+  // Requirement 34: while the removal runs, the buttons keep focus but do nothing.
+  const keep = (): void => {
+    if (!busy) close()
   }
 
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -40,26 +45,33 @@ export default function RemoveTarget({ report, disabled, onRemove }: Props): Rea
   }
 
   const remove = (): void => {
+    if (busy || disabled) return
     setBusy(true)
     void onRemove(report).then((removed) => {
       if (removed) return
       setBusy(false)
-      keep()
+      close()
     })
   }
-
   return (
     <>
-      <button type="button" ref={openerRef} onClick={() => setConfirming(true)} disabled={disabled || busy || confirming}>
+      <button
+        type="button"
+        ref={openerRef}
+        onClick={() => {
+          if (!disabled && !busy) setConfirming(true)
+        }}
+        aria-disabled={disabled || busy || undefined}
+      >
         {removeButtonText(report)}
       </button>
       {confirming && (
         <div className="confirm-remove" role="group" aria-labelledby={`${id}-q`} onKeyDown={onKeyDown}>
           <p id={`${id}-q`}>Remove {targetName(report)} and its runs?</p>
-          <button type="button" className="danger" onClick={remove} disabled={busy}>
+          <button type="button" className="danger" onClick={remove} aria-disabled={busy || disabled || undefined}>
             Remove
           </button>
-          <button type="button" ref={keepRef} onClick={keep} disabled={busy}>
+          <button type="button" ref={keepRef} onClick={keep} aria-disabled={busy || undefined}>
             Keep
           </button>
         </div>

@@ -215,9 +215,9 @@ describe('Add a Target form (Requirement 31)', () => {
     mockApi.post.mockImplementation(() => new Promise((resolve) => (finish = () => resolve({ results: [] }))))
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Patrol all targets' }))
-    expect(within(await form()).getByRole('button', { name: 'Add Target' })).toBeDisabled()
+    expect(within(await form()).getByRole('button', { name: 'Add Target' })).toHaveAttribute('aria-disabled', 'true')
     finish()
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Add a Target' })).getByRole('button', { name: 'Add Target' })).toBeEnabled())
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Add a Target' })).getByRole('button', { name: 'Add Target' })).not.toHaveAttribute('aria-disabled'))
   })
 })
 
@@ -290,6 +290,96 @@ describe('Remove a Target (Requirement 32)', () => {
     mockApi.post.mockImplementation(() => new Promise(() => {}))
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Patrol all targets' }))
-    expect(screen.getByRole('button', { name: 'Remove https://x.test/ (t-a)' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove https://x.test/ (t-a)' })).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+describe('Requirement 34: a busy button keeps focus', () => {
+  function pending(): { finish: () => void } {
+    const ctl = { finish: () => {} }
+    mockApi.post.mockImplementation(() => new Promise((resolve) => (ctl.finish = () => resolve({ results: [] }))))
+    return ctl
+  }
+
+  it.each([['Patrol all targets'], ['Patrol t-a on https://x.test/']])(
+    '%s stays focused and inert while the patrol runs, and no button gets disabled',
+    async (name) => {
+      const user = userEvent.setup()
+      serve([report('t-a')])
+      const ctl = pending()
+      render(<App />)
+      const button = await screen.findByRole('button', { name })
+      button.focus()
+      await user.keyboard('{Enter}')
+      expect(button).toHaveFocus()
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).not.toBeDisabled()
+      expect(screen.getAllByRole('button').filter((b) => (b as HTMLButtonElement).disabled)).toEqual([])
+      await user.keyboard('{Enter}')
+      expect(mockApi.post).toHaveBeenCalledTimes(1)
+      ctl.finish()
+      await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+      expect(button).toHaveFocus()
+    },
+  )
+
+  it('Add Target stays focused and sends once while the add runs', async () => {
+    const user = userEvent.setup()
+    serve([])
+    const ctl = { finish: () => {} }
+    mockApi.post.mockImplementation(() => new Promise((resolve) => (ctl.finish = () => resolve({ targetId: 't-1' }))))
+    render(<App />)
+    const f = await form()
+    await user.type(within(f).getByLabelText('Page URL (http or https)'), 'https://x.test/')
+    await user.type(within(f).getByLabelText('Goal text the page must show'), 'Done')
+    const add = within(f).getByRole('button', { name: 'Add Target' })
+    add.focus()
+    await user.keyboard('{Enter}')
+    expect(add).toHaveFocus()
+    expect(add).toHaveAttribute('aria-disabled', 'true')
+    expect(add).not.toBeDisabled()
+    await user.keyboard('{Enter}')
+    expect(mockApi.post).toHaveBeenCalledTimes(1)
+    ctl.finish()
+    await waitFor(() => expect(add).not.toHaveAttribute('aria-disabled'))
+    expect(add).toHaveFocus()
+  })
+
+  it('the confirmation Remove stays focused and sends once while the removal runs', async () => {
+    const user = userEvent.setup()
+    serve([report('t-a')])
+    mockApi.del.mockImplementation(() => new Promise(() => {}))
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Remove https://x.test/ (t-a)' }))
+    const confirm = within(confirmation()).getByRole('button', { name: 'Remove' })
+    confirm.focus()
+    await user.keyboard('{Enter}')
+    expect(confirm).toHaveFocus()
+    expect(confirm).toHaveAttribute('aria-disabled', 'true')
+    expect(confirm).not.toBeDisabled()
+    expect(within(confirmation()).getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Enter}')
+    expect(mockApi.del).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Patrol all targets' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('Save TABQUEST_HOME stays focusable and sends once while saving', async () => {
+    const user = userEvent.setup()
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path.endsWith('/targets')) return { targets: [] }
+      if (path.endsWith('/report')) return { reports: [] }
+      return { targetCount: 0, tabquestHomeSource: 'unset', cliFound: false, latestRunAt: null }
+    })
+    mockApi.post.mockImplementation(() => new Promise(() => {}))
+    render(<App />)
+    await user.type(await screen.findByLabelText('Path to a built TabQuest checkout (TABQUEST_HOME)'), 'C:/tq')
+    const save = screen.getByRole('button', { name: 'Save TABQUEST_HOME' })
+    save.focus()
+    await user.keyboard('{Enter}')
+    expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    expect(save).not.toBeDisabled()
+    await user.keyboard('{Enter}')
+    expect(mockApi.post).toHaveBeenCalledTimes(1)
   })
 })

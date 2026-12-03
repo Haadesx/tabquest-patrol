@@ -79,6 +79,49 @@ function targetName(r) {
 function runButtonText(r) {
 	return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`;
 }
+/**
+* The `POST targets` body for the Add a Target form (Requirement 31.2, 31.3, Property 34).
+* Only emptiness is checked here; the route judges URLs, goals and task files.
+*/
+function targetRequest(url, mode, value) {
+	const u = url.trim();
+	const v = value.trim();
+	if (!u) return {
+		ok: false,
+		field: "url",
+		message: "URL is required."
+	};
+	if (!v) return {
+		ok: false,
+		field: "value",
+		message: mode === "goal" ? "Goal text is required." : "Task file path is required."
+	};
+	return {
+		ok: true,
+		body: mode === "goal" ? {
+			url: u,
+			goalText: v
+		} : {
+			url: u,
+			taskPath: v
+		}
+	};
+}
+/** The form field a refused `POST targets` points at (Requirement 31.4): `url`, else the value field. */
+function errorField(e) {
+	const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+	const m = /^API \d{3}:\s*([\s\S]*)$/.exec(text.trim());
+	if (!m) return "value";
+	try {
+		return JSON.parse(m[1])?.error?.field === "url" ? "url" : "value";
+	} catch {
+		return "value";
+	}
+}
+/** The Remove button's name, unique per Target like the run button (Requirement 32.1). */
+function removeButtonText(r) {
+	return `Remove ${targetName(r)}`;
+}
 /** "<kind> in <container>", or "<kind>, no container" (Requirement 30.2). */
 function findingText(f) {
 	return f.container !== null ? `${f.kind} in ${f.container}` : `${f.kind}, no container`;
@@ -414,7 +457,7 @@ function DiffPanel({ report, onDraftFix }) {
 function EmptyState() {
 	return /* @__PURE__ */ jsxs("section", {
 		className: "empty-state",
-		children: [/* @__PURE__ */ jsx("h2", { children: "The halls are empty" }), /* @__PURE__ */ jsx("p", { children: "No Targets yet. To add one, ask the Patrol agent in chat, for example: add https://example.com with the goal \"reach the checkout confirmation\". Its patrol_add_target tool asks for your approval first. You can also add one through the targets route from this page's developer console, as the README shows. The TabQuest CLI does the exploring." })]
+		children: [/* @__PURE__ */ jsx("h2", { children: "The halls are empty" }), /* @__PURE__ */ jsx("p", { children: "No Targets yet. Add one with the Add a Target form below: a page URL and either the text the page must show when the task is done, or a TabQuest task file. You can also ask the Patrol agent in chat; its patrol_add_target tool asks for your approval first. The TabQuest CLI does the exploring." })]
 	});
 }
 // src/components/LiveRegion.tsx
@@ -433,7 +476,7 @@ function SetupPanel({ state, onSave }) {
 	const [busy, setBusy] = useState(false);
 	const submit = (e) => {
 		e.preventDefault();
-		if (!value.trim()) return;
+		if (busy || !value.trim()) return;
 		setBusy(true);
 		onSave(value.trim()).finally(() => setBusy(false));
 	};
@@ -457,7 +500,7 @@ function SetupPanel({ state, onSave }) {
 					}),
 					/* @__PURE__ */ jsx("button", {
 						type: "submit",
-						disabled: busy,
+						"aria-disabled": busy || void 0,
 						children: "Save TABQUEST_HOME"
 					})
 				]
@@ -577,8 +620,199 @@ function DraftFixDialog({ report, entry, onClose }) {
 		]
 	});
 }
+// src/components/AddTargetForm.tsx
+function AddTargetForm({ onAdd, disabled }) {
+	const id = useId();
+	const [url, setUrl] = useState("");
+	const [mode, setMode] = useState("goal");
+	const [value, setValue] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [problem, setProblem] = useState(null);
+	const urlRef = useRef(null);
+	const valueRef = useRef(null);
+	const focusField = (field) => {
+		(field === "url" ? urlRef : valueRef).current?.focus();
+	};
+	const submit = (e) => {
+		e.preventDefault();
+		if (busy || disabled) return;
+		const req = targetRequest(url, mode, value);
+		if (!req.ok) {
+			setProblem({
+				field: req.field,
+				message: req.message
+			});
+			focusField(req.field);
+			return;
+		}
+		setProblem(null);
+		setBusy(true);
+		onAdd(req.body).then(() => {
+			setUrl("");
+			setValue("");
+		}).catch((err) => {
+			const field = errorField(err);
+			setProblem({
+				field,
+				message: readableError(err, "The Target could not be added.")
+			});
+			focusField(field);
+		}).finally(() => setBusy(false));
+	};
+	const errorId = `${id}-error`;
+	const valueLabel = mode === "goal" ? "Goal text the page must show" : "Path to a .task.json file on the gateway machine";
+	return /* @__PURE__ */ jsxs("section", {
+		className: "add-target",
+		"aria-labelledby": `${id}-title`,
+		children: [/* @__PURE__ */ jsx("h2", {
+			id: `${id}-title`,
+			children: "Add a Target"
+		}), /* @__PURE__ */ jsxs("form", {
+			onSubmit: submit,
+			noValidate: true,
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "field",
+					children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: `${id}-url`,
+						children: "Page URL (http or https)"
+					}), /* @__PURE__ */ jsx("input", {
+						ref: urlRef,
+						id: `${id}-url`,
+						type: "text",
+						inputMode: "url",
+						autoComplete: "url",
+						value: url,
+						onChange: (e) => setUrl(e.target.value),
+						"aria-invalid": problem?.field === "url" ? true : void 0,
+						"aria-describedby": problem?.field === "url" ? errorId : void 0
+					})]
+				}),
+				/* @__PURE__ */ jsxs("fieldset", { children: [
+					/* @__PURE__ */ jsx("legend", { children: "Task" }),
+					/* @__PURE__ */ jsxs("label", { children: [/* @__PURE__ */ jsx("input", {
+						type: "radio",
+						name: `${id}-mode`,
+						value: "goal",
+						checked: mode === "goal",
+						onChange: () => setMode("goal")
+					}), "Goal text (Patrol writes the task)"] }),
+					/* @__PURE__ */ jsxs("label", { children: [/* @__PURE__ */ jsx("input", {
+						type: "radio",
+						name: `${id}-mode`,
+						value: "path",
+						checked: mode === "path",
+						onChange: () => setMode("path")
+					}), "Task file path"] })
+				] }),
+				/* @__PURE__ */ jsxs("div", {
+					className: "field",
+					children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: `${id}-value`,
+						children: valueLabel
+					}), /* @__PURE__ */ jsx("input", {
+						ref: valueRef,
+						id: `${id}-value`,
+						type: "text",
+						value,
+						onChange: (e) => setValue(e.target.value),
+						"aria-invalid": problem?.field === "value" ? true : void 0,
+						"aria-describedby": problem?.field === "value" ? errorId : void 0
+					})]
+				}),
+				problem !== null && /* @__PURE__ */ jsx("p", {
+					id: errorId,
+					className: "field-error",
+					role: "alert",
+					children: problem.message
+				}),
+				/* @__PURE__ */ jsx("button", {
+					type: "submit",
+					"aria-disabled": busy || disabled || void 0,
+					children: "Add Target"
+				})
+			]
+		})]
+	});
+}
+// src/components/RemoveTarget.tsx
+function RemoveTarget({ report, disabled, onRemove }) {
+	const id = useId();
+	const [confirming, setConfirming] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const openerRef = useRef(null);
+	const keepRef = useRef(null);
+	const returnFocus = useRef(false);
+	useEffect(() => {
+		if (confirming) keepRef.current?.focus();
+		else if (returnFocus.current) {
+			returnFocus.current = false;
+			openerRef.current?.focus();
+		}
+	}, [confirming]);
+	const close = () => {
+		returnFocus.current = true;
+		setConfirming(false);
+	};
+	const keep = () => {
+		if (!busy) close();
+	};
+	const onKeyDown = (e) => {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			keep();
+		}
+	};
+	const remove = () => {
+		if (busy || disabled) return;
+		setBusy(true);
+		onRemove(report).then((removed) => {
+			if (removed) return;
+			setBusy(false);
+			close();
+		});
+	};
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("button", {
+		type: "button",
+		ref: openerRef,
+		onClick: () => {
+			if (!disabled && !busy) setConfirming(true);
+		},
+		"aria-disabled": disabled || busy || void 0,
+		children: removeButtonText(report)
+	}), confirming && /* @__PURE__ */ jsxs("div", {
+		className: "confirm-remove",
+		role: "group",
+		"aria-labelledby": `${id}-q`,
+		onKeyDown,
+		children: [
+			/* @__PURE__ */ jsxs("p", {
+				id: `${id}-q`,
+				children: [
+					"Remove ",
+					targetName(report),
+					" and its runs?"
+				]
+			}),
+			/* @__PURE__ */ jsx("button", {
+				type: "button",
+				className: "danger",
+				onClick: remove,
+				"aria-disabled": busy || disabled || void 0,
+				children: "Remove"
+			}),
+			/* @__PURE__ */ jsx("button", {
+				type: "button",
+				ref: keepRef,
+				onClick: keep,
+				"aria-disabled": busy || void 0,
+				children: "Keep"
+			})
+		]
+	})] });
+}
 // src/styles.css?inline
-var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 3;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-task {\n  grid-column: 2;\n  font-style: italic;\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n\n.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }\n\n.patrol dialog.draft-fix {\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 1rem 1.25rem;\n  max-width: min(48rem, 92vw);\n  max-height: 85vh;\n  overflow: auto;\n}\n\n.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }\n\n.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }\n.draft-fix-head h2 { overflow-wrap: anywhere; }\n.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }\n.draft-fix-url { overflow-wrap: anywhere; }\n\n.draft-fix-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  padding: 0.75rem;\n  font-size: 0.9rem;\n}\r\n";
+var styles_default = ".patrol {\n  --fg: #e8e6f0;\n  --bg: #17141f;\n  --panel: #231f2e;\n  --accent: #b9a6ff;\n  --border: #8f86a8;\n  color: var(--fg);\n  background: var(--bg);\n  padding: 1.5rem;\n  min-height: 100%;\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n}\n\n.patrol h1,\n.patrol h2,\n.patrol h3,\n.patrol h4 {\n  margin: 0.5rem 0;\n}\n\n.patrol button,\n.patrol input {\n  font: inherit;\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  padding: 0.4rem 0.8rem;\n}\n\n.patrol button {\n  cursor: pointer;\n}\n\n.patrol button:disabled,\n.patrol button[aria-disabled='true'] {\n  cursor: not-allowed;\n  opacity: 0.8;\n}\n\n.patrol :focus-visible,\n.patrol button:focus-visible,\n.patrol input:focus-visible {\n  outline: 3px solid #ffd166;\n  outline-offset: 2px;\n}\n\n.rooms {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));\n  gap: 1rem;\n  margin: 1rem 0;\n}\n\n.room-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n\n.room {\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 0.75rem;\n}\n\n.room-button {\n  display: grid;\n  grid-template-columns: 56px 1fr;\n  gap: 0 0.75rem;\n  text-align: left;\n  width: 100%;\n}\n\n.room-shape {\n  grid-row: span 3;\n  color: var(--accent);\n  transition: transform 0.2s ease;\n}\n\n.room-button:hover .room-shape {\n  transform: scale(1.05);\n}\n\n.room-label {\n  font-weight: 700;\n}\n\n.room-url {\n  overflow-wrap: anywhere;\n}\n\n.room-task {\n  grid-column: 2;\n  font-style: italic;\n  overflow-wrap: anywhere;\n}\n\n.room-trap,\n.room-blocked {\n  border-style: double;\n  border-width: 5px;\n}\n\n.room-detail {\n  margin-top: 0.5rem;\n  overflow-wrap: anywhere;\n}\n\n.text-table {\n  border-collapse: collapse;\n  width: 100%;\n  margin: 1rem 0;\n}\n\n.text-table th,\n.text-table td {\n  border: 1px solid var(--border);\n  padding: 0.4rem 0.6rem;\n  text-align: left;\n}\n\n.error {\n  border: 2px solid #ff9e9e;\n  padding: 0.75rem;\n  border-radius: 6px;\n  margin: 1rem 0;\n}\n\n.setup-panel form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  max-width: 40rem;\n}\n\n.visually-hidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .patrol *,\n  .patrol *::before,\n  .patrol *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n.room-note { display: flex; align-items: center; gap: 0.4rem; margin: 0.25rem 0; font-size: 0.9rem; }\n.room-note .room-shape { width: 24px; height: 24px; }\n\n.draft-fix-button { margin-left: 0.25rem; padding: 0.15rem 0.6rem; }\n\n.patrol dialog.draft-fix {\n  color: var(--fg);\n  background: var(--panel);\n  border: 2px solid var(--border);\n  border-radius: 8px;\n  padding: 1rem 1.25rem;\n  max-width: min(48rem, 92vw);\n  max-height: 85vh;\n  overflow: auto;\n}\n\n.patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }\n\n.draft-fix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }\n.draft-fix-head h2 { overflow-wrap: anywhere; }\n.dialog-close { min-width: 2.25rem; font-size: 1.2rem; line-height: 1; }\n.draft-fix-url { overflow-wrap: anywhere; }\n\n.draft-fix-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--bg);\n  border: 1px solid var(--border);\n  border-radius: 6px;\n  padding: 0.75rem;\n  font-size: 0.9rem;\n}\r\n\n/* v1.5 (issue #16): add and remove Targets */\n.add-target form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.6rem;\n  max-width: 40rem;\n}\n\n.add-target .field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n\n.add-target fieldset {\n  border: 2px solid var(--border);\n  border-radius: 6px;\n  display: flex;\n  gap: 1.25rem;\n  flex-wrap: wrap;\n}\n\n.add-target fieldset label {\n  display: inline-flex;\n  align-items: center;\n  gap: 0.4rem;\n}\n\n.add-target input[type='radio'] {\n  width: 1.1rem;\n  height: 1.1rem;\n  margin: 0;\n}\n\n.add-target input[aria-invalid='true'] {\n  border-color: #ff9e9e;\n}\n\n.field-error {\n  color: #ffd0d0;\n  margin: 0;\n}\n\n.room-wrap > button {\n  margin: 0.35rem 0.35rem 0 0;\n}\n\n.confirm-remove {\n  border: 2px solid #ff9e9e;\n  border-radius: 6px;\n  padding: 0.5rem;\n  margin-top: 0.5rem;\n}\n\n.confirm-remove p {\n  margin: 0 0 0.5rem;\n}\n\n.confirm-remove button {\n  margin-right: 0.5rem;\n}\n\n.patrol button.danger {\n  border-color: #ff9e9e;\n}";
 // src/App.tsx
 var BASE = "/api/apps/tabquest-patrol";
 function App() {
@@ -589,7 +823,9 @@ function App() {
 	const [running, setRunning] = useState(false);
 	const [announce, setAnnounce] = useState("");
 	const [draft, setDraft] = useState(null);
+	const [removing, setRemoving] = useState(false);
 	const openerRef = useRef(null);
+	const headingRef = useRef(null);
 	const refresh = useCallback(async () => {
 		try {
 			const [targets, rep, st] = await Promise.all([
@@ -608,7 +844,9 @@ function App() {
 	useEffect(() => {
 		refresh();
 	}, [refresh]);
+	const busy = running || removing;
 	const run = async (targetId) => {
+		if (busy) return;
 		setRunning(true);
 		setAnnounce("Patrol started.");
 		try {
@@ -630,6 +868,27 @@ function App() {
 			setError(readableError(e, "TABQUEST_HOME could not be saved."));
 		}
 	};
+	const addTarget = async (body) => {
+		await api.post(`${BASE}/targets`, body);
+		await refresh();
+		setAnnounce(`Target added: ${body.url}.`);
+	};
+	const removeTarget = async (report) => {
+		setRemoving(true);
+		try {
+			await api.del(`${BASE}/targets?targetId=${encodeURIComponent(report.targetId)}`);
+		} catch (e) {
+			const names = Object.fromEntries((reports ?? []).map((r) => [r.targetId, targetName(r)]));
+			setError(readableError(e, "The Target could not be removed.", names));
+			setRemoving(false);
+			return false;
+		}
+		setRemoving(false);
+		await refresh();
+		setAnnounce(`Removed ${targetName(report)}.`);
+		headingRef.current?.focus();
+		return true;
+	};
 	const openDraft = (report, entry, opener) => {
 		openerRef.current = opener;
 		setDraft({
@@ -646,7 +905,11 @@ function App() {
 		className: "patrol",
 		children: [
 			/* @__PURE__ */ jsx("style", { children: styles_default }),
-			/* @__PURE__ */ jsxs("header", { children: [/* @__PURE__ */ jsx("h1", { children: "Patrol log" }), /* @__PURE__ */ jsx("p", { children: "A bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). It is not a compliance check." })] }),
+			/* @__PURE__ */ jsxs("header", { children: [/* @__PURE__ */ jsx("h1", {
+				ref: headingRef,
+				tabIndex: -1,
+				children: "Patrol log"
+			}), /* @__PURE__ */ jsx("p", { children: "A bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). It is not a compliance check." })] }),
 			/* @__PURE__ */ jsx(LiveRegion, { message: announce }),
 			error !== null && /* @__PURE__ */ jsxs("div", {
 				className: "error",
@@ -669,7 +932,7 @@ function App() {
 					children: /* @__PURE__ */ jsx("button", {
 						type: "button",
 						onClick: () => void run(),
-						disabled: running,
+						"aria-disabled": busy || void 0,
 						children: "Patrol all targets"
 					})
 				}),
@@ -677,12 +940,20 @@ function App() {
 					className: "rooms",
 					children: reports.map((r) => /* @__PURE__ */ jsxs("div", {
 						className: "room-wrap",
-						children: [/* @__PURE__ */ jsx(HauntedRoom, { report: r }), /* @__PURE__ */ jsx("button", {
-							type: "button",
-							onClick: () => void run(r.targetId),
-							disabled: running,
-							children: runButtonText(r)
-						})]
+						children: [
+							/* @__PURE__ */ jsx(HauntedRoom, { report: r }),
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => void run(r.targetId),
+								"aria-disabled": busy || void 0,
+								children: runButtonText(r)
+							}),
+							/* @__PURE__ */ jsx(RemoveTarget, {
+								report: r,
+								disabled: busy,
+								onRemove: removeTarget
+							})
+						]
 					}, r.targetId))
 				}),
 				/* @__PURE__ */ jsx(TextTable, { reports }),
@@ -691,6 +962,10 @@ function App() {
 					onDraftFix: openDraft
 				}, r.targetId))
 			] }),
+			reports !== null && /* @__PURE__ */ jsx(AddTargetForm, {
+				onAdd: addTarget,
+				disabled: busy
+			}),
 			draft !== null && /* @__PURE__ */ jsx(DraftFixDialog, {
 				report: draft.report,
 				entry: draft.entry,
