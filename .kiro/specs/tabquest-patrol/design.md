@@ -918,7 +918,7 @@ For any sequence of batches of queued messages and any sequence of `notify` outc
 ### UI: `readableError(e, fallback, names)` in `ui/src/roomModel.ts`
 
 One pure function turns a thrown value into the sentence the page shows. The SDK throws `Error("API <status>: <body>")` (seen live on 0.14.0, for 400, 409 and 500). The function:
-1. matches `^API (\d{3}): ([\s\S]*)$`; without a match it returns the text, or `fallback` when the text is empty;
+1. matches `^API (\d{3}):\s*([\s\S]*)$` on the trimmed text; without a match it returns the text, or `fallback` when the text is empty;
 2. parses `<body>` as JSON. `{"error": {"message": m}}` gives `m`; with code `busy` and a known `targetId` in the message, it gives "A patrol of <Target name> is already running. Wait for it to finish." `{"error": "<text>"}` gives `<text> (HTTP <status>)`. Anything else gives `<body>` trimmed, or `HTTP <status>` when it is empty.
 
 `App` uses it for `refresh`, `run` and `saveHome`, and `DraftFixDialog` for its draft call.

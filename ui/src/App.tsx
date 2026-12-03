@@ -8,7 +8,7 @@ import EmptyState from './components/EmptyState'
 import LiveRegion from './components/LiveRegion'
 import SetupPanel from './components/SetupPanel'
 import DraftFixDialog from './components/DraftFixDialog'
-import { STATUS_TABLE, runButtonText } from './roomModel'
+import { STATUS_TABLE, readableError, runButtonText, targetName } from './roomModel'
 import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
 import css from './styles.css?inline'
 
@@ -36,7 +36,7 @@ export default function App(): ReactElement {
       setError(null)
       setAnnounce(`Patrol log refreshed: ${targets.targets.length} targets.`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The patrol log could not be loaded.')
+      setError(readableError(e, 'The patrol log could not be loaded.'))
     }
   }, [api])
 
@@ -52,7 +52,8 @@ export default function App(): ReactElement {
       await refresh()
       setAnnounce('Patrol finished and the log was refreshed.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The patrol failed.')
+      const names = Object.fromEntries((reports ?? []).map((r) => [r.targetId, targetName(r)]))
+      setError(readableError(e, 'The patrol failed.', names))
     } finally {
       setRunning(false)
     }
@@ -63,7 +64,7 @@ export default function App(): ReactElement {
       await api.post(`${BASE}/state`, { tabquestHome: home })
       await refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'TABQUEST_HOME could not be saved.')
+      setError(readableError(e, 'TABQUEST_HOME could not be saved.'))
     }
   }
 

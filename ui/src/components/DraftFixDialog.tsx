@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import { useAppApi } from '@kirocrew/app-sdk'
-import { targetName } from '../roomModel'
+import { findingText, readableError, targetName } from '../roomModel'
 import type { DiffEntry, DraftFixResponse, Report } from '../roomModel'
 
 const BASE = '/api/apps/tabquest-patrol'
@@ -56,7 +56,7 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
         if (live) setDraft(r as DraftFixResponse)
       })
       .catch((e: unknown) => {
-        if (live) setError(e instanceof Error ? e.message : 'The fix draft could not be made.')
+        if (live) setError(readableError(e, 'The fix draft could not be made.'))
       })
     return () => {
       live = false
@@ -75,13 +75,11 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
     }
   }
 
-  const where = entry.finding.container ?? 'no container'
-
   return (
     <dialog ref={dialogRef} className="draft-fix" aria-labelledby={titleId} onKeyDown={onKeyDown}>
       <div className="draft-fix-head">
         <h2 id={titleId}>
-          Draft fix: {entry.finding.kind} in {where}
+          Draft fix: {findingText(entry.finding)}
         </h2>
         <button ref={closeRef} type="button" className="dialog-close" aria-label="Close" onClick={close}>
           <span aria-hidden="true">×</span>

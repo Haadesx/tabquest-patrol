@@ -181,3 +181,50 @@ export function targetName(r: { url: string; taskLabel?: string }): string {
 export function runButtonText(r: { url: string; taskLabel?: string }): string {
   return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`
 }
+
+// ---- v1.4: readable failure messages (issue #13) ---------------------------
+
+/** "<kind> in <container>", or "<kind>, no container" (Requirement 30.2). */
+export function findingText(f: { kind: string; container: string | null }): string {
+  return f.container !== null ? `${f.kind} in ${f.container}` : `${f.kind}, no container`
+}
+
+/** The Draft fix button's accessible name, unique per Target (Requirement 30.3). */
+export function draftFixName(report: { url: string; taskLabel?: string }, f: { kind: string; container: string | null }): string {
+  return `Draft fix: ${findingText(f)} (${targetName(report)})`
+}
+
+const API_ERROR = /^API (\d{3}):\s*([\s\S]*)$/
+
+/**
+ * The sentence the page shows for a failed call (Requirement 28).
+ *
+ * The SDK throws `Error("API <status>: <body>")` (seen on Kiro Crew 0.14.0). A route
+ * body `{"error": {"code", "message"}}` gives its message; a gateway body
+ * `{"error": "<text>"}` gives "<text> (HTTP <status>)". `names` maps a targetId to the
+ * Target's name, for the busy message.
+ */
+export function readableError(e: unknown, fallback: string, names: Readonly<Record<string, string>> = {}): string {
+  const text = (e instanceof Error ? e.message : typeof e === 'string' ? e : '').trim()
+  const m = API_ERROR.exec(text)
+  if (!m) return text || fallback
+  const status = m[1]
+  const body = m[2].trim()
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(body)
+  } catch {
+    return body || `HTTP ${status}`
+  }
+  const err = (parsed as { error?: unknown } | null)?.error
+  if (typeof err === 'string' && err.trim()) return `${err.trim()} (HTTP ${status})`
+  if (err && typeof err === 'object') {
+    const { code, message } = err as { code?: unknown; message?: unknown }
+    if (code === 'busy' && typeof message === 'string') {
+      const id = /target (\S+) is already in progress/.exec(message)?.[1]
+      if (id && names[id]) return `A patrol of ${names[id]} is already running. Wait for it to finish.`
+    }
+    if (typeof message === 'string' && message.trim()) return message.trim()
+  }
+  return `The request failed (HTTP ${status}).`
+}
