@@ -19,3 +19,9 @@
     - _Requirements: 4.5_
   - [x] 5.2 Remove the U+0007 from README line 25; Requirements 1.5 and 2.4 brought up to v1.3 and v1.5
     - _Requirements: 1.5, 2.4, 4.5_
+- [ ] 6. Quick start and Kiro artifact links (issue #18)
+  - [ ] 6.1 Doc tests for Requirements 5 and 6 with Properties 5-7; red on the README of #17 (f510642)
+    - _Requirements: 5.1-5.3, 6.1-6.3_
+  - [ ] 6.2 README: Quick start under the screenshot; Kiro artifact links; Development list of doc tests
+    - _Requirements: 5.1-5.4, 6.1, 6.3_
+  - [ ] 6.3 Mutants of the new tests; backend suite; KIRO_LOG row
