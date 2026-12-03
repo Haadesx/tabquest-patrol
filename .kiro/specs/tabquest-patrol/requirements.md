@@ -527,3 +527,34 @@ Revised after the live check. The first version returned the messages to the age
 
 1. THE README SHALL describe the Patrol_MCP_Server, its tools, the Outbox and the Relay, and SHALL say which of these were run in a live gateway and which were not.
 2. THE README SHALL keep saying that the Nightly_Cron ships paused, and SHALL NOT say it has run on its schedule unless that was observed.
+
+## v1.4: readable failure messages (MuditxGarg/tabquest-patrol#13)
+
+Found by driving the Patrol_Log_Page in a signed-in headless Chromium on an isolated Kiro Crew 0.14.0 gateway. A failed call showed the SDK's error string as it is: `API 409: {"error": {"code": "busy", "message": "a run for target t-d72b992649bc is already in progress"}}`. The CLI tail of an unreachable URL held raw ANSI escapes from Playwright's call log. Two Targets on one URL gave two buttons both named "Draft fix: trap in Join the Coven".
+
+### Requirement 28: Route errors in plain words
+
+**User Story:** As a user, I want a failure to read as a sentence, so that I know what went wrong without reading JSON.
+
+#### Acceptance Criteria
+
+1. WHEN a call fails with an SDK error whose text is `API <status>: <body>` and `<body>` is a route error `{"error": {"code": ..., "message": ...}}`, THE Patrol_Log_Page and the Draft fix dialog SHALL show that `message` and SHALL NOT show `<body>` (Property 32).
+2. WHEN `<body>` is a gateway error `{"error": "<text>"}`, THE page SHALL show `<text> (HTTP <status>)`.
+3. WHEN the error is anything else, THE page SHALL show its text without an `API <status>: ` prefix, or the action's own fallback sentence when the text is empty.
+4. WHEN a run is refused with code `busy`, THE page SHALL say that a patrol of that Target is already running and name the Target by its task label and URL, not by its id.
+
+### Requirement 29: CLI output without terminal escapes
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL remove ANSI escape sequences (CSI `ESC [ ... final byte`, OSC `ESC ] ... BEL or ESC \`, and any other `ESC` with its next character) and every other C0 control character except line feed and tab, and DEL, from the TabQuest_CLI output it puts in a Run's error message (Property 33).
+2. Text without such characters SHALL be kept as it is, apart from the path scrub of Requirement 11.
+
+### Requirement 30: Names and wording
+
+#### Acceptance Criteria
+
+1. THE setup panel SHALL show the `state` route's problem message once, and its own sentence only when the route gives no message.
+2. THE Run_Diff list and the Draft fix dialog title SHALL describe a Finding with a container as `<kind> in <container>` and one without as `<kind>, no container`.
+3. THE accessible name of each Draft fix button SHALL be `Draft fix: <finding> (<Target name>)`, so that two Targets with different task labels never share a Draft fix button name.
+4. THE empty state SHALL say how a Target is added since v1.3: the Patrol_Agent's `patrol_add_target` tool, which asks for approval, or the `targets` route from the page's developer console as the README shows.

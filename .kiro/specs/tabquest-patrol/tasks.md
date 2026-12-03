@@ -507,3 +507,15 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 - [x] 33. README and KIRO_LOG
   - _Requirements: 27.1, 27.2_
+
+## v1.4: readable failure messages (MuditxGarg/tabquest-patrol#13)
+
+- [ ] 34. `readableError` in `ui/src/roomModel.ts`; used by `App` and `DraftFixDialog`; Property 32 and busy-name tests
+  - **Property 32**
+  - _Requirements: 28.1-28.4_
+- [ ] 35. `clean_cli_text` in `backend/routes.py`, used for the CLI tail; Property 33 (Hypothesis, 200 examples)
+  - **Property 33**
+  - _Requirements: 29.1, 29.2_
+- [ ] 36. Setup panel message once; `<kind>, no container`; Draft fix names with the Target; empty state text; UI tests; rebuild `ui/dist`
+  - _Requirements: 30.1-30.4_
+- [ ] 37. Live re-check of the failure cases on the isolated gateway; KIRO_LOG row

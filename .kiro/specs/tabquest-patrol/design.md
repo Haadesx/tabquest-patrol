@@ -912,3 +912,31 @@ For any sequence of batches of queued messages and any sequence of `notify` outc
 - `backend/tests/test_manifest.py` and `test_agent_spec.py`: the `mcpServers` entry, the agent's `tools` and `allowedTools`, no `execute_bash`, and no `curl` instruction in the prompt or the cron message.
 - Property 28 failed on the first implementation: a request id holding U+0085 was echoed raw (`ensure_ascii=False`), and a reader that splits on Unicode line ends saw two lines. The server now writes ASCII-only JSON, so no U+0085, U+2028 or U+2029 reaches stdout raw.
 - Live, on the isolated gateway: the agent runs a fixture Target through `patrol_run`, reads `patrol_report`, and sends a pending notification; the cron is triggered once by hand if Crew allows it.
+
+## v1.4: readable failure messages
+
+### UI: `readableError(e, fallback, names)` in `ui/src/roomModel.ts`
+
+One pure function turns a thrown value into the sentence the page shows. The SDK throws `Error("API <status>: <body>")` (seen live on 0.14.0, for 400, 409 and 500). The function:
+1. matches `^API (\d{3}): ([\s\S]*)$`; without a match it returns the text, or `fallback` when the text is empty;
+2. parses `<body>` as JSON. `{"error": {"message": m}}` gives `m`; with code `busy` and a known `targetId` in the message, it gives "A patrol of <Target name> is already running. Wait for it to finish." `{"error": "<text>"}` gives `<text> (HTTP <status>)`. Anything else gives `<body>` trimmed, or `HTTP <status>` when it is empty.
+
+`App` uses it for `refresh`, `run` and `saveHome`, and `DraftFixDialog` for its draft call.
+
+### Backend: `clean_cli_text(text)` in `backend/routes.py`
+
+`_ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[\s\S]?)")` removes the escapes. Then every remaining C0 control except `\n` and `\t`, and DEL, is dropped. `_execute_target` cleans the CLI tail before it scrubs paths.
+
+### Properties
+
+#### Property 32: A route error reads as its message
+
+For any status from 400 to 599, any route error code and any message text (quotes, braces, newlines and non-ASCII included), `readableError(new Error("API " + status + ": " + JSON.stringify({error: {code, message}})))` returns `message` when the code is not `busy`, and never returns text that contains the JSON body. Checked with a seeded generator, 200 cases, in `ui/tests/errors.test.ts`.
+
+**Validates: Requirements 28.1, 28.3**
+
+#### Property 33: Cleaned CLI text has no terminal controls and keeps plain text
+
+For any text, `clean_cli_text` returns text with no ESC, no C0 control other than line feed and tab, and no DEL. For any text built only from printable characters, line feeds and tabs, it returns the text unchanged. For any plain text with ANSI colour sequences inserted between its characters, it returns the plain text.
+
+**Validates: Requirements 29.1, 29.2**
