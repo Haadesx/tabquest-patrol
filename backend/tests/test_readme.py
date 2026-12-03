@@ -168,19 +168,25 @@ def test_quick_start_commands_are_in_the_walkthrough():
 _prose_line = st.text(
     alphabet=st.characters(min_codepoint=32, max_codepoint=126, blacklist_characters="`"), max_size=30
 )
-_block = st.tuples(st.sampled_from(["", "powershell", "bash"]), st.lists(_prose_line, max_size=4))
+_block = st.tuples(
+    st.sampled_from(["", "powershell", "bash"]),
+    st.lists(st.tuples(st.sampled_from(["", "   ", "\t"]), _prose_line).map("".join), max_size=4),
+)
 
 
 @settings(max_examples=200)
-@given(st.lists(st.one_of(st.tuples(st.just("prose"), _prose_line), st.tuples(st.just("code"), _block)), max_size=6))
-def test_code_lines_reads_exactly_the_fenced_lines(parts):
+@given(
+    st.lists(st.one_of(st.tuples(st.just("prose"), _prose_line), st.tuples(st.just("code"), _block)), max_size=6),
+    st.sampled_from(["", "   "]),
+)
+def test_code_lines_reads_exactly_the_fenced_lines(parts, fence_indent):
     lines, expected = [], []
     for kind, value in parts:
         if kind == "prose":
             lines.append(value)
         else:
             lang, body = value
-            lines += ["```" + lang, *body, "```"]
+            lines += [fence_indent + "```" + lang, *body, fence_indent + "```"]
             expected += [b.strip() for b in body if b.strip()]
     assert code_lines("\n".join(lines)) == expected
 
