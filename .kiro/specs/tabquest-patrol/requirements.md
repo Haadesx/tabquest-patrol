@@ -558,3 +558,40 @@ Found by driving the Patrol_Log_Page in a signed-in headless Chromium on an isol
 2. THE Run_Diff list and the Draft fix dialog title SHALL describe a Finding with a container as `<kind> in <container>` and one without as `<kind>, no container`.
 3. THE accessible name of each Draft fix button SHALL be `Draft fix: <finding> (<Target name>)`, so that two Targets with different task labels never share a Draft fix button name.
 4. THE empty state SHALL say how a Target is added since v1.3: the Patrol_Agent's `patrol_add_target` tool, which asks for approval, or the `targets` route from the page's developer console as the README shows.
+
+## v1.5: manage Targets on the Patrol log page (MuditxGarg/tabquest-patrol#16)
+
+Found in a harsh-judge pass of the v1.4 stack. The Patrol_Log_Page had no control to add or remove a Target. A judge had to paste a `fetch` call into the browser's developer console, which the Crew desktop app may not offer, or approve the agent's tool. The README also said that removing a Target is "left to the Patrol log page", which had no such control.
+
+### Requirement 31: Add a Target from the page
+
+**User Story:** As a user, I want to add a Target with a form on the Patrol log, so that I can start patrolling without a developer console or a chat.
+
+#### Acceptance Criteria
+
+1. WHEN the Patrol log has loaded, THE Patrol_Log_Page SHALL show an "Add a Target" form with a URL field, a choice between "Goal text" and "Task file path", one field for the chosen value, and an "Add Target" button. Each field SHALL have a visible label.
+2. WHEN the form is submitted with a URL and a value that are not empty after trimming, THE Patrol_Log_Page SHALL send `POST targets` with the trimmed `url` and exactly one of `goalText` or `taskPath`, the one chosen, holding the trimmed value (Property 34).
+3. IF the URL or the value is empty after trimming, THEN THE Patrol_Log_Page SHALL send no request, SHALL show which field is required in the form, SHALL mark that field `aria-invalid`, and SHALL move focus to it.
+4. IF the route refuses the Target, THEN THE form SHALL show the route's message as Requirement 28 reads it, SHALL keep what the user typed, and SHALL move focus to the field the error names (`url` to the URL field, anything else to the value field).
+5. WHEN the route accepts the Target, THE Patrol_Log_Page SHALL clear the URL and value fields, refresh the Patrol log and announce "Target added: <url>." in the live region.
+6. WHILE a Target is being added or a patrol is running, THE "Add Target" button SHALL be disabled.
+
+### Requirement 32: Remove a Target from the page
+
+**User Story:** As a user, I want to remove a Target I no longer need, with a confirmation, so that a mistaken key press does not delete its runs.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page SHALL show a "Remove <Target name>" button for each Target, where <Target name> is the URL and task label of Requirement 20, so that two Targets on one URL never share a Remove button name.
+2. WHEN a Remove button is pressed, THE Patrol_Log_Page SHALL send no request and SHALL show a confirmation for that Target only, with a "Remove" button and a "Keep" button, and SHALL move focus to "Keep".
+3. WHEN "Keep" is pressed or Escape is pressed inside the confirmation, THE Patrol_Log_Page SHALL close the confirmation and return focus to that Target's Remove button.
+4. WHEN "Remove" in the confirmation is pressed, THE Patrol_Log_Page SHALL send `DELETE targets?targetId=<id>` with the id URL-encoded, refresh the Patrol log, announce "Removed <Target name>." and move focus to the page heading.
+5. IF the route refuses the removal, THEN THE Patrol_Log_Page SHALL show the error as Requirement 28 reads it (a busy Target named by Requirement 28.4) and return focus to that Target's Remove button.
+6. WHILE a patrol or a removal is running, THE Remove buttons SHALL be disabled.
+
+### Requirement 33: v1.5 wording
+
+#### Acceptance Criteria
+
+1. THE empty state SHALL point to the "Add a Target" form and SHALL still name the Patrol_Agent's `patrol_add_target` tool.
+2. THE README walkthrough SHALL add Targets with the form, SHALL say which parts of it were run by hand and which only in tests, and SHALL NOT say that the page can do something it cannot.

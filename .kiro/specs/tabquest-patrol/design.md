@@ -940,3 +940,29 @@ For any status from 400 to 599, any route error code and any message text (quote
 For any text, `clean_cli_text` returns text with no ESC, no C0 control other than line feed and tab, and no DEL. For any text built only from printable characters, line feeds and tabs, it returns the text unchanged. For any plain text with ANSI colour sequences inserted between its characters, it returns the plain text.
 
 **Validates: Requirements 29.1, 29.2**
+
+## v1.5: manage Targets on the page
+
+No backend change: `POST targets` and `DELETE targets?targetId=` exist since v1.0, and the SDK's `AppApi` has `del(path)` (read from Crew 0.14.0's `vendor/kirocrew-app-sdk.d.ts`).
+
+### UI: `targetRequest(url, mode, value)` in `ui/src/roomModel.ts`
+
+A pure function turns the form's fields into either `{ ok: true, body }` or `{ ok: false, field, message }`. It trims both strings. An empty URL gives field `url` ("URL is required."), then an empty value gives field `value` ("Goal text is required." or "Task file path is required."). Otherwise `body` is `{ url, goalText }` for mode `goal` and `{ url, taskPath }` for mode `path`. Client-side checking stops at emptiness: the route stays the only judge of what a valid URL, goal or task file is, so the two cannot disagree.
+
+`errorField(e)` reads the `field` of a route error body (`url` stays `url`; anything else becomes `value`), for the focus move of Requirement 31.4.
+
+### UI: `AddTargetForm` component
+
+A `<form>` with a text input for the URL, a `<fieldset>` with two native radio buttons, and one text input whose label follows the choice. Native radios give arrow-key movement inside the group and one Tab stop, so the form adds no custom key handling. The inline error is a `<p role="alert">` tied to the field with `aria-describedby`.
+
+### UI: Remove and its confirmation in `App`
+
+Each room has a "Remove <name>" button after its run button. Pressing it sets `confirming = targetId`; the room then shows a `role="group"` labelled "Remove <name>?" with "Remove" and "Keep". An effect focuses "Keep" when the group appears. `onKeyDown` on the group handles Escape. The confirmation is inline, not a modal: it traps nothing and Tab leaves it as from any other control. After a removal, focus moves to the `<h1>` (`tabIndex={-1}`), because the removed room's buttons are gone.
+
+### Properties
+
+#### Property 34: The form sends exactly the chosen field, trimmed
+
+For any URL and value strings (spaces, tabs, newlines, quotes and non-ASCII included) and either mode, `targetRequest(url, mode, value)` is refused with field `url` when the trimmed URL is empty, else with field `value` when the trimmed value is empty. Otherwise its body has exactly two keys, `url` equal to the trimmed URL and `goalText` (mode `goal`) or `taskPath` (mode `path`) equal to the trimmed value. Checked with a seeded generator, 200 cases, in `ui/tests/manage.test.tsx`.
+
+**Validates: Requirements 31.2, 31.3**
