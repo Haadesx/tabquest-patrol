@@ -42,7 +42,8 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 - **Untrusted_Text**: Any text originating from a Trace, Task_File or web page, including `explanation`, `container`, titles and labels.
 - **Fixture_Site**: The public fixture pages at `https://haadesx.github.io/Kiroween26/fixtures/`.
 - **Patrol_MCP_Server**: The stdio MCP server `backend/mcp_server.py`, started by `python3 backend/mcp_launch.py` and registered by Kiro Crew as `tabquest-patrol:patrol` (v1.3).
-- **Pending_Notification**: A Crew_Notification that `patrol_run` computed but could not deliver, returned with its `title` and `body` (v1.3).
+- **Outbox**: The directory `<Storage_Dir>/outbox/`, one JSON file per Crew_Notification that `patrol_run` planned but could not deliver from its own process (v1.3).
+- **Relay**: The Backend task, started by `on_startup` in the gateway process, that delivers Outbox messages (v1.3).
 
 ## Requirements
 
@@ -174,7 +175,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 1. THE Manifest SHALL define a cron named `nightly-patrol` with `cron_expr` `0 3 * * *`, and without the `every` field.
 2. THE Manifest SHALL set `enabled` to the JSON boolean `false` and `silent` to the JSON boolean `true` for the Nightly_Cron.
 3. THE Manifest SHALL set the `agent` of the Nightly_Cron to `patrol`.
-4. THE Manifest SHALL set the `message` of the Nightly_Cron to a prompt that first calls `patrol_state`, then `patrol_run` for each Target and `patrol_report`, and sends the `pendingNotifications` of each run (amended in v1.3; Requirement 24).
+4. THE Manifest SHALL set the `message` of the Nightly_Cron to a prompt that first calls `patrol_state`, then `patrol_run` for each Target and `patrol_report`, and says that the app delivers the notifications (amended in v1.3; Requirement 24.5).
 5. WHEN the Nightly_Cron message is processed and the `state` route reports zero Targets, THE Patrol_Agent SHALL produce no output and call no other route.
 6. WHEN the Nightly_Cron message is processed and the report contains no `new` trap or blocked Finding, THE Patrol_Agent SHALL send no notification.
 7. WHEN the Nightly_Cron message is processed and a non-baseline report contains a `new` trap or blocked Finding, THE Patrol_Agent SHALL send a notification naming the Target, the Finding kind and the `replay` keys.
@@ -369,7 +370,7 @@ v1.1 adds regression notifications and a draft-fix action. Requirements 1 to 14 
 11. THE Backend SHALL collapse control characters and line breaks in Untrusted_Text to spaces and SHALL clip notification titles to 200 characters and bodies to 2000 characters.
 12. IF the gateway state or its `notify` function is unavailable, or `notify` raises, THEN THE Backend SHALL still record the Run and return the `run` result.
 13. THE `run` route result SHALL report for each Run the Notification_Plan type (`none`, `regression` or `inconclusive`), the number of Regression_Alerts and the number of Crew_Notifications delivered.
-14. THE Nightly_Cron message SHALL state that `patrol_run` returns the notifications under `pendingNotifications` and that the Patrol_Agent sends each one once and no others (amended in v1.3; Requirement 24.3).
+14. THE Nightly_Cron message SHALL state that the app delivers the notifications of each run, so that the Patrol_Agent sends none (amended in v1.3; Requirement 24.5).
 
 ### Requirement 16: Draft-fix route
 
@@ -490,11 +491,15 @@ Found on an isolated Kiro Crew 0.14.0 gateway (Windows) with `main` installed. T
 
 **User Story:** As a user, I want a patrol run by the agent or the cron to notify me of new traps as a dashboard run does, so that the nightly patrol is worth resuming.
 
+Revised after the live check. The first version returned the messages to the agent to send with `kirocrew-core` `send_notification`. That worked from a terminal chat, but the cron run's call failed with `403 forbidden for app tokens`: Crew refuses that tool for a session that belongs to an app (`kiro_crew/dashboard/messaging_api/agent_push.py`), and says apps publish under their own source. The gateway process can: the `run` route already does through `state.notify`.
+
 #### Acceptance Criteria
 
-1. WHEN `patrol_run` records a Run, THE Patrol_MCP_Server SHALL compute the same Notification_Plan and messages as the `run` route (Requirement 15), SHALL report `delivered` 0, and SHALL return each message, in plan order, as a Pending_Notification with only its `title` and `body`.
-2. THE Patrol_Agent prompt SHALL tell the agent to send each Pending_Notification unchanged with the `kirocrew-core` `send_notification` tool and to send no other notification.
-3. THE Nightly_Cron message SHALL say the same as 24.2.
+1. WHEN `patrol_run` records a Run, THE Patrol_MCP_Server SHALL compute the same Notification_Plan and messages as the `run` route (Requirement 15), SHALL report `delivered` 0, SHALL write each message (`title`, `body`, `meta`) to the Outbox in plan order, and SHALL report the number written as `queued`.
+2. WHILE the Backend runs in the gateway and the gateway state has a `notify` function, THE Relay SHALL deliver every Outbox message with the same `state.notify("tabquest-patrol", title, body, meta=...)` call the `run` route makes, oldest first, within 10 seconds of it being written, and SHALL remove each message after `notify` returns.
+3. IF `notify` is unavailable or raises, THEN THE Relay SHALL keep that message and every later one in the Outbox and try again on its next pass, so that the order is kept and no message is lost (Property 31).
+4. WHEN `on_shutdown` runs, THE Relay SHALL stop.
+5. THE Patrol_Agent prompt and the Nightly_Cron message SHALL say that the app delivers the notifications itself and that the agent sends none.
 
 ### Requirement 25: One run per Target across processes
 
@@ -512,13 +517,13 @@ Found on an isolated Kiro Crew 0.14.0 gateway (Windows) with `main` installed. T
 
 #### Acceptance Criteria
 
-1. THE Patrol_Agent `tools` SHALL be `@tabquest-patrol:patrol`, `@kirocrew-core`, `fs_read` and `thinking`, and SHALL NOT include `execute_bash`.
-2. THE Patrol_Agent `allowedTools` SHALL list `patrol_state`, `patrol_targets`, `patrol_run`, `patrol_report` and `patrol_draft_fix` of `@tabquest-patrol:patrol` and `send_notification` of `@kirocrew-core`, and nothing else; it SHALL NOT list `patrol_add_target`. (Seen live: without `send_notification` in the list, a non-interactive run could not send its Pending_Notifications: `needs approval, and this invocation cannot ask`.)
+1. THE Patrol_Agent `tools` SHALL be `@tabquest-patrol:patrol`, `fs_read` and `thinking`, and SHALL NOT include `execute_bash` or `@kirocrew-core`.
+2. THE Patrol_Agent `allowedTools` SHALL list `patrol_state`, `patrol_targets`, `patrol_run`, `patrol_report` and `patrol_draft_fix` of `@tabquest-patrol:patrol` and nothing else; it SHALL NOT list `patrol_add_target`.
 3. THE Patrol_Agent prompt SHALL say that the app's HTTP routes are never called with `curl` or another HTTP client, and that the agent does not look for a credential.
 
 ### Requirement 27: v1.3 documentation
 
 #### Acceptance Criteria
 
-1. THE README SHALL describe the Patrol_MCP_Server, its tools and the Pending_Notification hand-off, and SHALL say which of these were run in a live gateway and which were not.
+1. THE README SHALL describe the Patrol_MCP_Server, its tools, the Outbox and the Relay, and SHALL say which of these were run in a live gateway and which were not.
 2. THE README SHALL keep saying that the Nightly_Cron ships paused, and SHALL NOT say it has run on its schedule unless that was observed.

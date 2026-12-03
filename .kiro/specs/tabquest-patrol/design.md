@@ -831,12 +831,19 @@ flowchart LR
   Routes --> Handlers
   Handlers --> Store[("data/patrol-store.json + traces")]
   Handlers -. "file locks: data/locks/" .- Store
-  Agent -- "send_notification(title, body)" --> Core["kirocrew-core"]
+  MCP -- "outbox/*.json" --> Outbox[("data/outbox")]
+  Relay["Relay task (gateway process)"] -- "drain every 5 s" --> Outbox
+  Relay -- "state.notify" --> Bell["Crew notifications"]
 ```
 
 - `backend/mcp_launch.py` registers the app root as a private package and imports `backend.mcp_server`, the pattern of the installed `auto-improvement` app.
 - `backend/mcp_server.py`: `TOOLS` (the declared schemas), `check_arguments`, `HANDLERS` (one route function per tool), `tool_result`, `handle_message` and `serve`. `main` binds storage to `<app dir>/data` (`TABQUEST_PATROL_DATA_DIR` overrides it for tests only) and serves stdin.
-- `patrol_run` passes a collecting notifier to `routes.run_targets`. The notifier records `(title, body, meta)` and returns `False`, so the route's own `delivered` count stays 0 and the result is honest. The tool adds `pendingNotifications: [{title, body}]`, passed through `routes.guard` like every route body.
+- `patrol_run` passes an Outbox notifier to `routes.run_targets`. The notifier writes `(title, body, meta)` to `data/outbox/` and returns `False`, so the route's own `delivered` count stays 0 and the result is honest. The tool adds `queued`, the number of messages written.
+- The Relay (`app_hooks.on_startup`): an asyncio task in the gateway process that every 5 seconds calls `routes.drain_outbox(notifier)` in a worker thread, with the notifier `gateway_notifier` builds from `ctx.http_app["state"]`, the way issue-radar's `on_startup` reaches the state for its watcher. `drain_outbox` takes the Outbox files oldest first and stops at the first one that `notify` does not deliver. `on_shutdown` cancels the task.
+
+#### Why not `send_notification` (seen live)
+
+The first version returned the messages as `pendingNotifications` for the agent to send with `kirocrew-core` `send_notification`. From a terminal chat that worked: the bell got "New keyboard trap at https://haadesx.github.io/Kiroween26/fixtures/" with the trap's container and replay keys. From `kirocrew cron trigger` the same call failed: the cron session's transcript says `forbidden for app tokens`, and `security_events.jsonl` has `send_notification ... outcome failed` for `caller_identity cron:86e2d3e0`. `kiro_crew/dashboard/messaging_api/agent_push.py` refuses that publish path for any session that resolves to an app and says apps publish under their own source. So the app delivers from the gateway process, where `state.notify` already works for the `run` route.
 
 ### Locks (Requirement 25)
 
@@ -856,7 +863,7 @@ flowchart LR
 | `patrol_report` | `report(targetId)` | optional `targetId` | yes |
 | `patrol_draft_fix` | `draft_fix(args)` | `targetId`, `findingKey` | yes |
 
-The agent's `allowedTools` also lists `@kirocrew-core/send_notification`, and no other `kirocrew-core` tool: the first live run returned two Pending_Notifications and could not send them (`needs approval, and this invocation cannot ask`).
+The agent has no `kirocrew-core` tools: it needs none now that the app delivers its own notifications.
 
 Removing a Target and setting TABQUEST_HOME stay on the Patrol log page. "Run every Target" is left out so that one call stays inside the 600 s tool timeout (one explore is capped at 180 s).
 
@@ -880,9 +887,9 @@ For any sequence of lines (valid requests, notifications, invalid JSON, non-obje
 
 **Validates: Requirements 23.2, 23.3, 23.7**
 
-#### Property 29: Pending notifications are the route's messages
+#### Property 29: Queued notifications are the route's messages
 
-For any Previous_Usable_Run (or none) and any recorded Run, the `pendingNotifications` of `patrol_run` equal the `title` and `body` of `notification_messages(url, run, plan_notifications(previous, run))` in order, and `notification.delivered` is 0.
+For any Previous_Usable_Run (or none) and any recorded Run, the messages the Outbox notifier writes equal `notification_messages(url, run, plan_notifications(previous, run))` (title, body and meta) in order, and `notification.delivered` is 0.
 
 **Validates: Requirements 24.1**
 
@@ -892,9 +899,15 @@ For any sequence of acquire and release operations by up to three independent lo
 
 **Validates: Requirements 25.1, 25.3**
 
+#### Property 31: The Relay delivers each queued message once, in order
+
+For any sequence of batches of queued messages and any sequence of `notify` outcomes (delivered or raised), interleaved with drain passes: the messages delivered are a prefix of the queued sequence, in queue order, with no message delivered twice, and every message not yet delivered is still in the Outbox. After a pass in which every call succeeds, the Outbox is empty.
+
+**Validates: Requirements 24.2, 24.3**
+
 ### v1.3 testing
 
-- Properties 26 to 30: `backend/tests/properties/test_property_26.py` to `test_property_30.py`, 200 examples each.
+- Properties 26 to 31: `backend/tests/properties/test_property_26.py` to `test_property_31.py`, 200 examples each.
 - `backend/tests/test_mcp_server.py`: the launcher run as a real subprocess over stdio (initialize, tools/list, a call, a malformed line); a second process holding a run lock makes `run` answer `409 busy`; two processes appending to the Store concurrently lose no write; a lock is free after its holder is killed.
 - `backend/tests/test_manifest.py` and `test_agent_spec.py`: the `mcpServers` entry, the agent's `tools` and `allowedTools`, no `execute_bash`, and no `curl` instruction in the prompt or the cron message.
 - Property 28 failed on the first implementation: a request id holding U+0085 was echoed raw (`ensure_ascii=False`), and a reader that splits on Unicode line ends saw two lines. The server now writes ASCII-only JSON, so no U+0085, U+2028 or U+2029 reaches stdout raw.
