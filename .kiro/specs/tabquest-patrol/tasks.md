@@ -555,9 +555,9 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.8: shell-neutral CLI-not-built message (MuditxGarg/tabquest-patrol#26)
 
-- [ ] 51. Spec first: Requirement 38, the v1.8 design note and Property 36
+- [x] 51. Spec first: Requirement 38, the v1.8 design note and Property 36
   - _Requirements: 38.1-38.3_
-- [ ] 52. `resolve_cli`: shell-neutral `cli-not-built` text; unit test and Property 36 (Hypothesis, 200 examples) red on the old text; mutation check
+- [x] 52. `resolve_cli`: shell-neutral `cli-not-built` text; unit test and Property 36 (Hypothesis, 200 examples) red on the old text; mutation check
   - **Property 36**
   - _Requirements: 38.1-38.3_
-- [ ] 53. Live check on the isolated gateway: point the setup panel at an unbuilt folder and read the message; KIRO_LOG row
+- [x] 53. Live check on the isolated gateway: point the setup panel at an unbuilt folder and read the message; KIRO_LOG row
