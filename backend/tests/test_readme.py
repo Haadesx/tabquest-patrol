@@ -117,8 +117,9 @@ _bad_control = st.sampled_from([chr(c) for c in [*range(0, 9), 11, 12, *range(14
 def test_control_characters_finds_every_insertion(text, data):
     assert control_characters(text) == []
     pos = data.draw(st.integers(0, len(text)), label="pos")
-    bad = data.draw(_bad_control, label="bad")
+    bad = data.draw(st.lists(_bad_control, min_size=1, max_size=3), label="bad")
     before = text[:pos]
     line = before.count("\n") + 1
     col = len(before) - (before.rfind("\n") + 1) + 1
-    assert control_characters(before + bad + text[pos:]) == [(line, col, ord(bad))]
+    expected = [(line, col + i, ord(ch)) for i, ch in enumerate(bad)]
+    assert control_characters(before + "".join(bad) + text[pos:]) == expected

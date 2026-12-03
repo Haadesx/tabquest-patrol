@@ -55,7 +55,7 @@ Every local link and image target in the README exists.
 
 ### Property 4: The control-character scanner finds exactly the inserted characters
 
-For any text made of printable characters, tab, LF and CR, `control_characters` returns nothing; after inserting one C0 character other than tab, LF and CR at any position, it returns exactly one hit, at that character's line and column, with its code point.
+For any text made of printable characters, tab, LF and CR, `control_characters` returns nothing; after inserting one to three C0 characters other than tab, LF and CR together at any position, it returns exactly those hits, in order, at their line and columns, with their code points.
 
 **Validates: Requirements 4.5**
 
