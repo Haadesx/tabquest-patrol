@@ -175,7 +175,8 @@ def test_blocked_draft_focuses_on_the_goal_control():
     assert "real `<button>` or `<a href>`" in md
     assert "No regression test was generated: the TabQuest CLI is not built" in md
     assert "Replay keys: none recorded" in md
-    assert "could not be checked" in md
+    assert "Not looked for: the finding has no container." in md  # Requirement 36.5
+    assert "could not be checked" in _draft({**BLOCKED, "container": "Checkout"}, presence="unknown")
 
 
 def test_verify_bullet_for_each_container_and_replay_case():
@@ -192,6 +193,7 @@ def test_verify_bullet_for_each_container_and_replay_case():
     assert first_verify({**TRAP, "replay": []}) == no_keys + "leave the container and reach the goal."
     assert first_verify(BLOCKED) == no_keys + "reach the goal."
     assert _draft({**TRAP, "container": None}).split("\n")[0] == "# Draft fix: keyboard trap"
+    assert "- Close control: Not looked for: the finding has no container." in _draft(BLOCKED, presence="absent")
 
 def test_presence_sentences_differ():
     texts = {p: _draft(TRAP, presence=p) for p in pc.CLOSE_PRESENCE}

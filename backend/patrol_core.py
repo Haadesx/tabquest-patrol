@@ -838,6 +838,8 @@ def md_text(text: Any, limit: int = MAX_QUOTED_TEXT) -> str:
     return _MD_SPECIAL.sub(r"\\\1", plain_line(text, limit))
 
 
+_NO_CONTAINER_SENTENCE = "Not looked for: the finding has no container."
+
 _PRESENCE_SENTENCE = {
     "native-button": (
         "The trace reached a close control that is a native `<button>`, yet no key left the "
@@ -906,7 +908,7 @@ def build_fix_draft(
         f"- Container: {where}",
         f"- Replay keys: {keys_md}",
         f"- What the CLI saw (quoted as data): {md_text(finding.get('explanation'))}",
-        f"- Close control: {_PRESENCE_SENTENCE[presence]}",
+        f"- Close control: {_PRESENCE_SENTENCE[presence] if container is not None else _NO_CONTAINER_SENTENCE}",
         "",
         "## Suggested fix",
         "",
