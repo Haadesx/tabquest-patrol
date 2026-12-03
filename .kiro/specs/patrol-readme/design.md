@@ -28,8 +28,10 @@ The README is rewritten; three doc tests guard it. No runtime code changes.
 - `test_routes_table_matches_registered_routes`: parse the rows of the "Routes" table whose first cell is `` `METHOD path...` ``, take the method and the path up to `?` or `[`, and compare the set with `{(r.method, r.path) for r in routes.build_routes()}` with the leading `/` removed.
 - `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" says the cron "ships paused" (bold allowed) and contains "never" (never observed). The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
 - `test_local_links_exist`: every Markdown link or image target that is not a URL (`http`, `https`, `mailto`, or `#anchor`) resolves to an existing file under the repository root.
+- `test_markdown_has_no_control_characters`: `control_characters(text)` returns `(line, column, codepoint)` for each C0 character other than tab, LF and CR. The test runs it over every `*.md` file under the repository root (skipping `node_modules`, `.git`, `.venv`, `.hypothesis` and `.pytest_cache`) and fails with the file, line and code point of each hit.
+- `test_control_characters_finds_every_insertion` (Hypothesis, 200 examples): the scanner itself is checked, because a scanner that finds nothing would pass the file test.
 
-These are example tests over one document, not properties: a README is a single fixed input.
+The first three are example tests over one document, not properties: a README is a single fixed input. The scanner is a function of any text, so it gets a property.
 
 ## Correctness properties
 
@@ -51,6 +53,12 @@ Every local link and image target in the README exists.
 
 **Validates: Requirements 3.1, 4.3**
 
+### Property 4: The control-character scanner finds exactly the inserted characters
+
+For any text made of printable characters, tab, LF and CR, `control_characters` returns nothing; after inserting one C0 character other than tab, LF and CR at any position, it returns exactly one hit, at that character's line and column, with its code point.
+
+**Validates: Requirements 4.5**
+
 ## Testing strategy
 
-Run the doc tests against the old README (from `main` at 4af0e57) to confirm at least one fails (Requirement 4.4), then against the new README.
+Run the doc tests against the old README (from `main` at 4af0e57) to confirm at least one fails (Requirement 4.4), then against the new README. Run the control-character test against f98f866's README (it must fail on line 25), then against the fixed one.

@@ -23,7 +23,7 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 2. WHEN `app.json` sets the `nightly-patrol` cron `enabled` to `false`, THE README SHALL contain the word "paused" in the section that describes the cron.
 3. THE README SHALL label as unverified every install path that nobody has run: the REST `curl` install, the dashboard "Install from local path" on Crew 0.14.0, and the `onInstall` build step.
 4. THE README SHALL state what CI (#5) proves on Ubuntu, Windows and macOS (backend tests, UI tests, typecheck, lint and build), and SHALL say that the live TabQuest CLI run was checked only on the Windows development machine.
-5. THE README SHALL state that the patrol agent and the cron were not exercised end to end, and that an unauthenticated request to the routes returns 403 in Crew 0.14.0.
+5. THE README SHALL state how far the patrol agent and the cron were exercised (since v1.3, #12: the agent in a non-interactive chat and the cron by a hand trigger, never on its schedule), and that an unauthenticated request to the routes returns 403 in Crew 0.14.0.
 
 ### Requirement 2: A walkthrough a judge can follow
 
@@ -34,7 +34,7 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 1. THE README SHALL give, in order: building a TabQuest checkout, installing the app with `kirocrew app install <git URL>`, trusting it, enabling it, opening the Patrol log, setting TABQUEST_HOME, adding Targets, running a patrol and reading the result.
 2. Each step SHALL be a Verified_Step, or SHALL be marked unverified.
 3. THE README SHALL give the trust step for both the dashboard and the CLI, including the PowerShell quoting that `kirocrew config set` needs on Windows.
-4. THE README SHALL say that the Patrol log has no form for adding Targets, and SHALL give a working way to add one from the signed-in dashboard.
+4. THE README SHALL give a working way to add a Target from the signed-in dashboard. Since v1.5 (#16, #17) this is the Patrol log's Add a Target form; before v1.5 the page had no form and the README said so.
 
 ### Requirement 3: Screenshots
 
@@ -55,3 +55,4 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 2. THE Doc_Tests SHALL check Requirement 1.2 against `app.json`.
 3. THE Doc_Tests SHALL check that every relative link and image path in the README exists in the repository.
 4. THE Doc_Tests SHALL fail on the README as it was on `main` at 4af0e57 for at least one of 4.1 to 4.3, or for the nightly wording of Requirement 1.1.
+5. THE Doc_Tests SHALL check that no Markdown file in the repository contains a C0 control character other than tab, line feed and carriage return, and SHALL name the file, line and character of each one found. (A PowerShell backtick before `a` writes U+0007; f98f866 put one in the README, and GitHub showed "report ria-disabled".)
