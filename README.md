@@ -101,7 +101,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
 6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel. Paste the checkout path there. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`; that route call was verified, and typing into the panel by hand was not.
 
-7. **Add Targets** with the "Add a Target" form at the bottom of the Patrol log (v1.5, verified keyboard-only in a signed-in headless Chromium on Crew 0.14.0, Windows). Enter the page URL, pick "Task file path" and enter a task file on the gateway machine, for example `C:/path/to/tabquest/tasks/cursed-checkout.task.json`, then press Add Target. An empty field or a refused URL is named in the form and gets focus. Each Target has a "Remove <Target>" button that asks first (Remove or Keep; Escape keeps).
+7. **Add Targets** with the "Add a Target" form at the bottom of the Patrol log (v1.5, verified keyboard-only in a signed-in headless Chromium on Crew 0.14.0, Windows). Enter the page URL, pick "Task file path" and enter a task file on the gateway machine, for example `C:/path/to/tabquest/tasks/cursed-checkout.task.json`, then press Add Target. An empty field, a refused URL, or a task file that is missing, is not JSON or is not a valid task is named in the form, and the field gets focus. Each Target has a "Remove <Target>" button that asks first (Remove or Keep; Escape keeps).
 
    "Goal text" instead has Patrol write the task from the text the page must show, for example `Order placed`. A goal-text Target on the fixtures index took 91 s and came back inconclusive (exit 3) on one run, and hit Patrol's 180 s limit on another. The provided task files are the quick path. The form calls the `targets` route; plain `curl` to the routes returns **403** `Token required`, because requests need the dashboard's signed-in session.
 8. **Patrol** (verified): press "Patrol all targets", or a Target's own "Patrol <task> on <url>" button. Real timings on the verified machine with the three fixture tasks:
@@ -111,7 +111,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
    The first run of each Target is a baseline.
 
-9. **Read the result.** Open a room with Enter, close it with Escape. The diff below the table lists `new`, `fixed`, `unchanged` and, after a truncated run, `unseen` Findings. `Draft fix` opens the fix suggestion (covered by the UI tests in jsdom; the dialog was not opened by hand in Crew).
+9. **Read the result.** Open a room with Enter, close it with Escape. The diff below the table lists `new`, `fixed`, `unchanged` and, after a truncated run, `unseen` Findings. `Draft fix` opens the fix suggestion (opened keyboard-only on Crew 0.14.0, Windows, in a signed-in headless Chromium, for a trap and a blocked Finding: Enter opens it with focus on Close, Escape closes it and focus goes back to the button).
 
 10. **Ask the agent** (verified on Crew 0.14.0, Windows, v1.3). From a terminal: `kirocrew chat --agent tabquest-patrol--patrol -m "<request>"`. Verified with the `nightly-patrol` message as the request: the agent called `patrol_state`, `patrol_targets`, `patrol_run` for each Target and `patrol_report`, with no approval prompt, and reported each verdict. Adding a Target through the agent (`patrol_add_target`) asks for approval each time; that path was not run, because a non-interactive chat cannot approve.
 
@@ -125,7 +125,8 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | Real TabQuest CLI runs: trap, completed, inconclusive (exit 3) verdicts | Verified on the Windows machine above and in `docs/live-acceptance.md` |
 | Inconclusive notification delivered through the gateway | Verified once: `notification.delivered` was 1 and the dashboard bell showed one notification |
 | Regression (trap) notification delivered through the gateway | Verified for an agent or cron run (v1.3): the bell got "New keyboard trap at https://haadesx.github.io/Kiroween26/fixtures/" with the container and replay keys, sent by the Relay. For a run started on the Patrol log page, route tests only |
-| Add and remove a Target with the page's form and Remove button | Verified keyboard-only on Crew 0.14.0, Windows (v1.5, headless Chromium): required-field and refused-URL messages with focus on the field, add, run (focus stayed on the run button), Remove with Keep, Escape and confirm |
+| Add and remove a Target with the page's form and Remove button | Verified keyboard-only on Crew 0.14.0, Windows (v1.5, headless Chromium): required-field and refused-URL messages with focus on the field, add, run (focus stayed on the run button), Remove with Keep, Escape and confirm. A missing, non-JSON and schema-invalid task file each showed the route's message with focus on the field (v1.6 check) |
+| Draft fix dialog | Verified keyboard-only on Crew 0.14.0, Windows (v1.6, headless Chromium) after a live patrol of the fixtures: the trap and the blocked drafts opened with Enter, focus on Close, Escape closed the dialog and focus returned to the Draft fix button. The codegen spec path in the draft was not run with Playwright |
 | Dashboard App Store install and trust prompt on 0.14.0, REST `POST /api/apps/install` | Unverified |
 | The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
 | The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
@@ -299,6 +300,8 @@ Each was specified first (Requirements 19 to 22, Properties 22 to 25), fixed, mu
 Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a reader can take for a line end. 21 mutants of the new code were each caught by a test.
 
 **v1.5, from a harsh-judge pass (#16).** Kiro noticed that the page could neither add nor remove a Target, and that this README said removal was on the page. It specified the form and the Remove confirmation first (Requirements 31 to 33, Property 34), built them, and drove them keyboard-only on the test gateway. That live run found two older bugs, each specified before its fix: a busy run button dropped focus to the page body for the whole 25 s patrol (Requirement 34), and the page background stopped at the first screen inside Crew's scrolling column (Requirement 35). Of 27 mutants of the v1.5 code, 26 were caught; the survivor is equivalent (it swaps two functions that behave the same at that call).
+
+**v1.6, Draft fix checked in Crew (#22).** The Draft fix dialog had only been tested in jsdom. Kiro opened it on the test gateway after a live patrol, keyboard-only. The trap draft read well; the blocked draft, which has no container and no replay keys, said "Replay the keys none recorded" and spoke of "the container" in two places. Kiro specified the wording first (Requirement 36, Property 35), and Property 35 failed on the old code before the fix. It then re-opened the dialog in Crew. 11 mutants of the change were each caught by a test.
 
 ## Licence
 
