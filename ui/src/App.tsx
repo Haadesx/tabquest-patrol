@@ -16,6 +16,10 @@ import css from './styles.css?inline'
 
 const BASE = '/api/apps/tabquest-patrol'
 
+function needsSetup(st: StateInfo): boolean {
+  return st.tabquestHomeSource === 'unset' || !st.cliFound
+}
+
 export default function App(): ReactElement {
   const api = useAppApi()
   const [reports, setReports] = useState<Report[] | null>(null)
@@ -28,7 +32,8 @@ export default function App(): ReactElement {
   const openerRef = useRef<HTMLButtonElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
-  const refresh = useCallback(async (): Promise<void> => {
+  // Returns the refreshed state, or null when the refresh failed (Requirement 37 needs it).
+  const refresh = useCallback(async (): Promise<StateInfo | null> => {
     try {
       const [targets, rep, st] = await Promise.all([
         api.get(`${BASE}/targets`) as Promise<TargetsResponse>,
@@ -39,8 +44,10 @@ export default function App(): ReactElement {
       setState(st)
       setError(null)
       setAnnounce(`Patrol log refreshed: ${targets.targets.length} targets.`)
+      return st
     } catch (e) {
       setError(readableError(e, 'The patrol log could not be loaded.'))
+      return null
     }
   }, [api])
 
@@ -70,9 +77,20 @@ export default function App(): ReactElement {
   const saveHome = async (home: string): Promise<void> => {
     try {
       await api.post(`${BASE}/state`, { tabquestHome: home })
-      await refresh()
     } catch (e) {
       setError(readableError(e, 'TABQUEST_HOME could not be saved.'))
+      return
+    }
+    // Requirement 37: the panel unmounts when setup is no longer needed, taking the focused
+    // control with it, so focus moves to the heading first. Otherwise the panel and focus stay.
+    const st = await refresh()
+    if (st === null) return
+    if (!needsSetup(st)) {
+      headingRef.current?.focus()
+      setAnnounce('TABQUEST_HOME saved. The TabQuest CLI was found.')
+    } else {
+      const problem = st.cliProblem?.message
+      setAnnounce(`TABQUEST_HOME saved, but the TabQuest CLI was not found.${problem ? ` ${problem}` : ''}`)
     }
   }
 
@@ -110,7 +128,7 @@ export default function App(): ReactElement {
     openerRef.current?.focus()
   }, [])
 
-  const needsSetup = state !== null && (state.tabquestHomeSource === 'unset' || !state.cliFound)
+  const showSetup = state !== null && needsSetup(state)
 
   return (
     <main className="patrol">
@@ -134,7 +152,7 @@ export default function App(): ReactElement {
 
       {reports === null && error === null && <p>Loading the patrol log…</p>}
 
-      {needsSetup && state !== null && <SetupPanel state={state} onSave={saveHome} />}
+      {showSetup && state !== null && <SetupPanel state={state} onSave={saveHome} />}
 
       {reports !== null && reports.length === 0 && <EmptyState />}
 
