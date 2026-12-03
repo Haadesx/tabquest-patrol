@@ -45,6 +45,14 @@ def test_paths_relative_and_inside_root():
         assert (ROOT / rel / "SKILL.md").is_file()
 
 
+def test_ui_entry_resolves_under_ui_dir():
+    """Requirement 1.13: Crew serves the bundle from /apps/<name>/ui/<entry>, so ui.entry is relative to ui/."""
+    entry = MANIFEST["ui"]["entry"]
+    assert Path(entry).parts[0] != "ui", f"ui.entry {entry!r} would resolve to ui/{entry}"
+    assert (ROOT / "ui" / entry).resolve() == (ROOT / "ui" / "dist" / "index.mjs").resolve()
+    assert (ROOT / "ui" / entry).is_file(), f"ui/{entry} is not committed"
+
+
 def test_hooks_exist():
     hooks_src = (ROOT / "backend" / "app_hooks.py").read_text(encoding="utf-8")
     for key in ("routes", "on_startup", "on_shutdown"):

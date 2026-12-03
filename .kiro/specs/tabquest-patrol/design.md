@@ -138,7 +138,7 @@ Only fields documented in `.refs/manifest.md`, or used in that exact shape by th
     }
   ],
   "ui": {
-    "entry": "ui/dist/index.mjs",
+    "entry": "dist/index.mjs",
     "pages": [
       {
         "route": "/apps/tabquest-patrol",
@@ -171,6 +171,7 @@ Only fields documented in `.refs/manifest.md`, or used in that exact shape by th
 ```
 
 Notes:
+- `ui.entry` is `dist/index.mjs`, resolved relative to the app's `ui/` directory (Requirement 1.13). The field table in `.refs/manifest.md` says "relative to app root", but Kiro Crew 0.14.1 serves the bundle from `/apps/<name>/ui/<entry>`: the earlier value `ui/dist/index.mjs` resolved to `ui/ui/dist/index.mjs` and the page failed with "Failed to fetch dynamically imported module" (MuditxGarg/tabquest-patrol#1). Every installed reference app agrees with the gateway, not the table: all 15 in `app-sources/` set `"entry": "dist/index.mjs"` and keep the bundle at `ui/dist/index.mjs`. `backend/tests/test_manifest.py` resolves the entry under `ui/` and checks the file exists, so a regression fails pytest instead of the Crew page.
 - No `mcpServers` entry and no `backend.type`/`backend.entryPoint` (Requirement 1.6): the app has exactly one backend surface, the `backend.hooks` entries.
 - `permissions.network` is `false`: Patrol_App itself makes no outbound network requests. The TabQuest CLI's own browser makes the page requests, and that fact is called out in the README (Requirement 11.10).
 - `permissions.api` is scoped to this app's own route prefix only, matching the shape of issue-radar's `permissions.api` (`["/api/apps/issue-radar", "/api/apps/issue-radar/*"]`).

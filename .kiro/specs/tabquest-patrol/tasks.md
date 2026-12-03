@@ -282,7 +282,7 @@ Property tests and the fake-CLI test are not marked optional, because the plan n
     - Create `ui/src/App.tsx` that reads and writes only through `useAppApi()` from `@kirocrew/app-sdk` against `/targets`, `/report`, `/run` and `/state`. Include the loading placeholder, an error message with a native retry button, the empty state, the setup panel while TABQUEST_HOME is `unset` or the CLI is not found, one HauntedRoom per Target with URL and latest Run timestamp, a button that runs one Target and a button that runs all Targets, the `TextTable`, and live region announcements after a refresh or run
     - Create `ui/src/styles.css` with a visible focus outline on every focusable element, colours meeting 4.5:1 text and 3:1 graphic contrast, and `@media (prefers-reduced-motion: reduce)` removing all animation and transition
     - State "bounded keyboard audit" in the page header. Export the page from `ui/src/index.ts` in the shape shown in `.refs/build-first-app.md`
-    - Add to `app.json` the `ui.entry` `ui/dist/index.mjs` and the `ui.pages` entry with `route` `/apps/tabquest-patrol` and `label` `Patrol log`, plus the `setup` build step for the UI if `.refs/manifest.md` documents one
+    - Add to `app.json` the `ui.entry` `dist/index.mjs` (resolved relative to `ui/`; see task 23) and the `ui.pages` entry with `route` `/apps/tabquest-patrol` and `label` `Patrol log`, plus the `setup` build step for the UI if `.refs/manifest.md` documents one
     - _Requirements: 1.4, 1.10, 1.12, 6.2, 6.3, 6.9, 6.10, 6.11, 6.15, 6.16, 7.1, 7.2, 7.7, 7.8, 7.9, 12.1_
 
   - [x]* 11.6 Write component tests for the UI
@@ -438,3 +438,9 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
     - _Requirements: 18.1-18.3_
 
 - [x] 22. Checkpoint - backend pytest, UI test, typecheck, lint and build green
+
+- [x] 23. `ui.entry` resolves under `ui/` (MuditxGarg/tabquest-patrol#1)
+  - [x] 23.1 Set `ui.entry` to `dist/index.mjs` in `app.json` and the design sketch (hades-kiro, 0fb5973)
+    - _Requirements: 1.13_
+  - [x] 23.2 Manifest test: `ui.entry` resolved under `ui/` is the committed bundle and does not start with `ui/`; fails on `ui/dist/index.mjs`
+    - _Requirements: 1.10, 1.13_

@@ -62,6 +62,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 10. THE Manifest SHALL contain only relative paths inside the app root for `agents`, `skills`, `ui.entry` and `ui.pages[].entryPoint`.
 11. WHEN the Manifest is validated with the `AppManifest.validate()` rules in `.refs/sdk.md`, THE Manifest SHALL produce zero errors.
 12. THE Manifest SHALL declare a `ui.pages` entry with `route` `/apps/tabquest-patrol` and `label` `Patrol log`.
+13. THE Manifest SHALL set `ui.entry` to a path that, resolved relative to the app's `ui/` directory, names the committed UI bundle `ui/dist/index.mjs`, AND that path SHALL NOT itself begin with `ui/`.
 
 ### Requirement 2: Patrol agent
 
