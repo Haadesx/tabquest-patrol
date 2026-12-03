@@ -305,6 +305,8 @@ Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a rea
 
 **v1.7, the setup panel keeps focus (#24).** Kiro re-ran the Quick start on a brand-new gateway, installing from the GitHub URL. Saving the path in the setup panel worked, but the panel disappeared with the focused control in it, and focus fell to the page body: the `focus-lost` Finding this app reports on other pages. Kiro specified the behaviour first (Requirement 37), wrote UI tests (3 of 4 failed on the old code), fixed it and re-checked it in Crew. 8 mutants of the change were each caught by a test.
 
+**v1.8, a setup message for every shell (#26).** The same Quick start re-run showed that the setup panel's "CLI not built" message gave the POSIX command `cd $TABQUEST_HOME && pnpm build`, which goes to the wrong folder in PowerShell. Kiro specified shell-neutral wording first (Requirement 38, Property 36); the unit test and the property failed on the old text. The message now names the two commands from Quick start step 1. Kiro checked it in the setup panel on the test gateway. 7 mutants of the change were each caught by a test.
+
 ## Licence
 
 MIT. See `LICENSE`.
