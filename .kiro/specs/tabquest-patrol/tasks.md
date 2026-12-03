@@ -468,7 +468,7 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
     - **Property 24**
     - **Validates: Requirements 21.1, 21.2**
 
-- [ ] 27. Checkpoint: backend pytest, UI test, typecheck, lint and build green; re-run on the isolated gateway (after task 28)
+- [x] 27. Checkpoint: backend pytest, UI test, typecheck, lint and build green; re-run on the isolated gateway (after task 28)
 
 - [x] 28. A truncated run fixes nothing
   - [x] 28.1 `report_diff` in `backend/patrol_core.py`; `_report_for` and `_diff_counts` use it
