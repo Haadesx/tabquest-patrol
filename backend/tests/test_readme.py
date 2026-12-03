@@ -96,6 +96,7 @@ def _markdown_files() -> list[Path]:
 def test_markdown_has_no_control_characters():
     files = _markdown_files()
     assert ROOT / "README.md" in files
+    assert ROOT / ".kiro" / "specs" / "patrol-readme" / "requirements.md" in files, "nested Markdown must be scanned too"
     found = [
         f"{p.relative_to(ROOT).as_posix()}:{line}:{col} U+{cp:04X}"
         for p in files
