@@ -6,7 +6,7 @@ TabQuest Patrol is a Kiro Crew app that runs bounded keyboard audits of web page
 
 The app consists of: the `app.json` manifest, the `patrol` agent, the `keyboard-trap-triage` skill, an in-gateway Python backend registered through `backend.hooks`, the `nightly-patrol` cron, the "Patrol log" dashboard page, one JSON store in the app storage directory, and a pure Python module `backend/patrol_core.py`.
 
-Architecture decision (replaces the earlier Node MCP server and Node backend): the backend runs inside the Kiro Crew gateway and exposes routes under `/api/apps/tabquest-patrol/`. The patrol agent and the cron call these routes, as the installed reference apps `issue-radar` and `ops-mission-control` do. The backend is the only writer of the store. Writes are atomic. Traces are separate files beside the store.
+Architecture decision (replaces the earlier Node MCP server and Node backend): the backend runs inside the Kiro Crew gateway and exposes routes under `/api/apps/tabquest-patrol/`. The dashboard page calls these routes. The patrol agent and the cron reach the same handlers through the app's own stdio MCP server (v1.3, Requirement 23), because an agent session holds no dashboard credential and a plain HTTP call from it is refused with 403. The backend code is the only writer of the store; the gateway process and the MCP server process share it under a cross-process lock (Requirement 25). Writes are atomic. Traces are separate files beside the store.
 
 Manifest fields come from `.refs/manifest.md`. Fields that the refs do not document (`backend.hooks`, cron `silent`, `dependencies.optionalCommands`) are used only in the form that the installed reference apps `issue-radar`, `ops-mission-control` and `auto-improvement` use them. No other fields are used.
 
@@ -41,6 +41,8 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 - **Text_Table**: The text-equivalent table in the Patrol_Log_Page listing the same information as the Haunted_Rooms.
 - **Untrusted_Text**: Any text originating from a Trace, Task_File or web page, including `explanation`, `container`, titles and labels.
 - **Fixture_Site**: The public fixture pages at `https://haadesx.github.io/Kiroween26/fixtures/`.
+- **Patrol_MCP_Server**: The stdio MCP server `backend/mcp_server.py`, started by `python3 backend/mcp_launch.py` and registered by Kiro Crew as `tabquest-patrol:patrol` (v1.3).
+- **Pending_Notification**: A Crew_Notification that `patrol_run` computed but could not deliver, returned with its `title` and `body` (v1.3).
 
 ## Requirements
 
@@ -55,7 +57,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 3. THE Manifest SHALL contain a non-empty `tags` array.
 4. THE Manifest SHALL list `agents/patrol.json` in `agents`, `skills/keyboard-trap-triage` in `skills`, the Nightly_Cron in `crons`, and the Patrol_Log_Page in `ui.pages`.
 5. THE Manifest SHALL declare `backend.hooks.routes` as `backend.app_hooks:register_routes`, and `backend.hooks.on_startup` and `backend.hooks.on_shutdown` as functions in `backend/app_hooks.py`.
-6. THE Manifest SHALL contain no `mcpServers` entry and no `backend.type` entry.
+6. THE Manifest SHALL contain no `backend.type` entry, and no `mcpServers` entry other than the Patrol_MCP_Server entry of Requirement 23.1 (amended in v1.3).
 7. THE Manifest SHALL declare `dependencies.optionalCommands` as a list containing `node`.
 8. THE Manifest SHALL list `macos`, `linux` and `windows` in `platform.os`.
 9. THE Manifest SHALL declare in `permissions` only the capabilities that Patrol_App uses.
@@ -71,9 +73,9 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 #### Acceptance Criteria
 
 1. THE Patrol_Agent SHALL be defined in `agents/patrol.json` with the fields `name` (`patrol`), `model`, `description`, `prompt` and `tools`.
-2. THE Patrol_Agent SHALL reach the Backend only through the Routes.
-3. WHEN the user asks for a patrol, THE Patrol_Agent SHALL call the `run` route and then the `report` route.
-4. WHEN the user asks to add or remove a Target, THE Patrol_Agent SHALL call the `targets` route.
+2. THE Patrol_Agent SHALL reach the Backend only through the tools of the Patrol_MCP_Server, which call the route handler functions (amended in v1.3; Requirement 26).
+3. WHEN the user asks for a patrol, THE Patrol_Agent SHALL call `patrol_run` for each Target and then `patrol_report` (amended in v1.3).
+4. WHEN the user asks to add a Target, THE Patrol_Agent SHALL call `patrol_add_target`; WHEN the user asks to remove a Target, THE Patrol_Agent SHALL say that Targets are removed on the Patrol_Log_Page (amended in v1.3).
 5. WHEN the Patrol_Agent explains a trap Finding, THE Patrol_Agent SHALL state in plain language where focus gets stuck and list the `replay` keys of that Finding in order.
 6. WHEN the Patrol_Agent drafts a fix, THE Patrol_Agent SHALL recommend that Escape closes the container and returns focus to the opener, and that the close control is a real `<button>` element.
 7. WHEN the Patrol_Agent classifies a Finding, THE Patrol_Agent SHALL use the `kind` reported by the Trace.
@@ -172,7 +174,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 1. THE Manifest SHALL define a cron named `nightly-patrol` with `cron_expr` `0 3 * * *`, and without the `every` field.
 2. THE Manifest SHALL set `enabled` to the JSON boolean `false` and `silent` to the JSON boolean `true` for the Nightly_Cron.
 3. THE Manifest SHALL set the `agent` of the Nightly_Cron to `patrol`.
-4. THE Manifest SHALL set the `message` of the Nightly_Cron to a prompt that first reads the `state` route, then calls the `run` route and the `report` route, and notifies the user of every `new` trap or blocked Finding.
+4. THE Manifest SHALL set the `message` of the Nightly_Cron to a prompt that first calls `patrol_state`, then `patrol_run` for each Target and `patrol_report`, and sends the `pendingNotifications` of each run (amended in v1.3; Requirement 24).
 5. WHEN the Nightly_Cron message is processed and the `state` route reports zero Targets, THE Patrol_Agent SHALL produce no output and call no other route.
 6. WHEN the Nightly_Cron message is processed and the report contains no `new` trap or blocked Finding, THE Patrol_Agent SHALL send no notification.
 7. WHEN the Nightly_Cron message is processed and a non-baseline report contains a `new` trap or blocked Finding, THE Patrol_Agent SHALL send a notification naming the Target, the Finding kind and the `replay` keys.
@@ -367,7 +369,7 @@ v1.1 adds regression notifications and a draft-fix action. Requirements 1 to 14 
 11. THE Backend SHALL collapse control characters and line breaks in Untrusted_Text to spaces and SHALL clip notification titles to 200 characters and bodies to 2000 characters.
 12. IF the gateway state or its `notify` function is unavailable, or `notify` raises, THEN THE Backend SHALL still record the Run and return the `run` result.
 13. THE `run` route result SHALL report for each Run the Notification_Plan type (`none`, `regression` or `inconclusive`), the number of Regression_Alerts and the number of Crew_Notifications delivered.
-14. THE Nightly_Cron message SHALL state that the `run` route sends the notifications, so that the Patrol_Agent does not send them again.
+14. THE Nightly_Cron message SHALL state that `patrol_run` returns the notifications under `pendingNotifications` and that the Patrol_Agent sends each one once and no others (amended in v1.3; Requirement 24.3).
 
 ### Requirement 16: Draft-fix route
 
@@ -463,3 +465,60 @@ Found by installing the app from `main` into an isolated Kiro Crew 0.14.0 gatewa
 3. THE report `counts` SHALL include `unseen`, and `fixed` SHALL count only `fixed` entries.
 4. THE Patrol_Log_Page SHALL list `unseen` entries under the heading "Not seen (truncated run)" with a sentence saying the run stopped at its bounds before reaching them and that they are not fixed, and SHALL NOT list them under "Fixed".
 5. THE Triage_Skill SHALL say that `unseen` Findings are not fixed.
+
+## v1.3: the agent reaches the app through its own MCP server (MuditxGarg/tabquest-patrol#11)
+
+Found on an isolated Kiro Crew 0.14.0 gateway (Windows) with `main` installed. The Patrol_Agent's `curl` call to `/api/apps/tabquest-patrol/state` was denied in a non-interactive chat (`needs approval, and this invocation cannot ask`), also after `execute_bash` was added to its `allowedTools`. The same call made by hand returned `403 {"error": "Token required"}`. Kiro Crew gives an agent session no dashboard credential. It lists the manifest `agentTools` block only for first-party apps (`kiro_crew/apps/app_agent_tools.py`); a third-party app ships its own `mcpServers` entry. The v1.0 design note that the agent calls the routes "as ops-mission-control's agent does" was wrong: that app's agents use its first-party `agentTools` tool.
+
+### Requirement 23: Patrol MCP server
+
+**User Story:** As a Kiro Crew user, I want the Patrol_Agent and the Nightly_Cron to reach the app without a credential, so that a patrol works from chat and unattended.
+
+#### Acceptance Criteria
+
+1. THE Manifest SHALL declare exactly one `mcpServers` entry, named `patrol`, with `command` `python3`, `args` `["backend/mcp_launch.py"]` and a `timeout` in milliseconds of at least 600000.
+2. THE Patrol_MCP_Server SHALL read newline-delimited JSON-RPC 2.0 messages on stdin and write only JSON-RPC 2.0 responses, one per line, on stdout.
+3. THE Patrol_MCP_Server SHALL answer `initialize`, `ping`, `tools/list` and `tools/call`; SHALL answer any other request with error code -32601; and SHALL send no response to a notification (a message without `id`).
+4. THE Patrol_MCP_Server SHALL list exactly the tools `patrol_state`, `patrol_targets`, `patrol_add_target`, `patrol_run`, `patrol_report` and `patrol_draft_fix`, and SHALL offer no tool that removes a Target, sets TABQUEST_HOME or runs every Target at once.
+5. WHEN a tool is called with arguments inside its schema, THE Patrol_MCP_Server SHALL return the status and body that the matching route handler function returns for the same input, as JSON text with `status` added, and SHALL set `isError` to true exactly when that status is 400 or more.
+6. IF a tool is called with an unknown argument, without a required argument, with a non-string argument or with a string longer than its `maxLength`, THEN THE Patrol_MCP_Server SHALL return a `validation` error result and SHALL NOT call the route handler function.
+7. WHEN a line is not valid JSON, is not a JSON-RPC 2.0 request, names an unknown tool, or a tool handler raises, THE Patrol_MCP_Server SHALL answer that request with one JSON-RPC error and SHALL keep serving later lines.
+8. THE Patrol_MCP_Server SHALL use `<app dir>/data` as its Storage_Dir, the directory the gateway passes to the Backend as `ctx.data_dir`.
+9. THE `patrol_run` tool SHALL take one required `targetId`.
+
+### Requirement 24: Notifications from an agent run
+
+**User Story:** As a user, I want a patrol run by the agent or the cron to notify me of new traps as a dashboard run does, so that the nightly patrol is worth resuming.
+
+#### Acceptance Criteria
+
+1. WHEN `patrol_run` records a Run, THE Patrol_MCP_Server SHALL compute the same Notification_Plan and messages as the `run` route (Requirement 15), SHALL report `delivered` 0, and SHALL return each message, in plan order, as a Pending_Notification with only its `title` and `body`.
+2. THE Patrol_Agent prompt SHALL tell the agent to send each Pending_Notification unchanged with the `kirocrew-core` `send_notification` tool and to send no other notification.
+3. THE Nightly_Cron message SHALL say the same as 24.2.
+
+### Requirement 25: One run per Target across processes
+
+**User Story:** As a user, I want a Target never to run twice at once and the Store never to lose a write, so that a dashboard run and an agent run can overlap safely.
+
+#### Acceptance Criteria
+
+1. WHILE a process runs a Target, THE Backend SHALL hold a run lock for that Target that excludes every other process; WHEN another process holds it, `run` and `targets` DELETE for that Target SHALL return `409 busy`.
+2. THE Backend SHALL serialise every Store read and every Store read-modify-write across processes, so that no write made by one process is lost by another.
+3. WHEN a process that holds a lock exits, THE lock SHALL be free, so that no stale lock file blocks a later run.
+
+### Requirement 26: Agent definition
+
+**User Story:** As a user, I want the agent to have only the tools it needs and to run its patrol tools without a prompt, so that an unattended run completes and cannot reach anything else.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Agent `tools` SHALL be `@tabquest-patrol:patrol`, `@kirocrew-core`, `fs_read` and `thinking`, and SHALL NOT include `execute_bash`.
+2. THE Patrol_Agent `allowedTools` SHALL list `patrol_state`, `patrol_targets`, `patrol_run`, `patrol_report` and `patrol_draft_fix` of `@tabquest-patrol:patrol`, and SHALL NOT list `patrol_add_target`.
+3. THE Patrol_Agent prompt SHALL say that the app's HTTP routes are never called with `curl` or another HTTP client, and that the agent does not look for a credential.
+
+### Requirement 27: v1.3 documentation
+
+#### Acceptance Criteria
+
+1. THE README SHALL describe the Patrol_MCP_Server, its tools and the Pending_Notification hand-off, and SHALL say which of these were run in a live gateway and which were not.
+2. THE README SHALL keep saying that the Nightly_Cron ships paused, and SHALL NOT say it has run on its schedule unless that was observed.

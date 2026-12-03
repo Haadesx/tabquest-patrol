@@ -22,6 +22,8 @@ Before fixing the `app.json` sketch below, the following were checked against th
 
 This matches Requirements 1.5–1.7 exactly: `backend.hooks.routes`/`on_startup`/`on_shutdown` as `backend/app_hooks.py` functions, `dependencies.optionalCommands` containing `node`, no `mcpServers` entry and no `backend.type` entry (Requirement 1.6). The Patrol_Agent reaches the Backend only through the Routes (Requirement 2.2) by calling `/api/apps/tabquest-patrol/...` paths directly, the same way ops-mission-control's agent calls its own routes from a cron message — no agent-tool indirection is introduced.
 
+> **Superseded in v1.3.** This was wrong. ops-mission-control's agents call its first-party `agentTools` tool, not the raw paths, and a raw call from an agent session is refused with 403. v1.3 adds one `mcpServers` entry. See "v1.3: the agent reaches the app through its own MCP server" below.
+
 ## Architecture
 
 ```mermaid
@@ -279,6 +281,8 @@ Traces are written as separate files beside the Store, one per Run, referenced b
 ```
 
 The Patrol_Agent reaches the Backend only through the Routes (Requirement 2.2), calling `/api/apps/tabquest-patrol/...` paths directly — the same pattern ops-mission-control's agent uses from its cron message (`POST /api/apps/ops-mission-control/dispatch`, `GET .../state`, etc.) — with no MCP tool or agent-tool proxy in between.
+
+> **Superseded in v1.3.** This was wrong. ops-mission-control's agents call its first-party `agentTools` tool, not the raw paths, and a raw call from an agent session is refused with 403. v1.3 adds one `mcpServers` entry. See "v1.3: the agent reaches the app through its own MCP server" below.
 
 ### Skill (`skills/keyboard-trap-triage/SKILL.md`)
 
@@ -804,3 +808,91 @@ def report_diff(earlier: RunRecord | None, later: RunRecord) -> StoreDiff:
 For any earlier Run (or none) and any later Run: if the later Run is a Truncated_Trace, `report_diff` has no `fixed` entries and its `unseen` keys equal the `fixed` keys of `diff_runs` for the same pair, with `new` and `unchanged` entries unchanged; otherwise `report_diff` equals `diff_runs`.
 
 **Validates: Requirements 22.1, 22.2**
+
+## v1.3: the agent reaches the app through its own MCP server
+
+### What was verified before this design (Kiro Crew 0.14.0, Windows, isolated gateway)
+
+- `main`'s agent: its `curl.exe ... /api/apps/tabquest-patrol/state` was denied in `kirocrew chat -m` (`needs approval, and this invocation cannot ask`), also with `execute_bash` in the materialized `allowedTools`. The same command by hand: `403 {"error": "Token required", "code": "forbidden"}`.
+- Crew source, read from the installed 0.14.0 package:
+  - `apps/app_agent_tools.py`: the manifest `agentTools` block is read only for first-party apps; "Such an app can still ship its own `mcpServers` entry, which is approved per call."
+  - `apps/bridges_mcp.py` `_register_mcp_servers`: an app server is registered as `<app>:<server>`; a stdio entry with a bare `python3` and a `.py` first argument is resolved to the gateway's interpreter and the installed file.
+  - `apps/manager_records.py` `app_data_dir` and `apps/lifecycle.py`: `ctx.data_dir` is `app_dir(name) / "data"`.
+  - `mcp_tools/messaging.py`: `kirocrew-core` `send_notification(title, body, ...)` posts to the notification centre.
+- A prototype of this design, installed in the same gateway: the materialized `tabquest-patrol--patrol.json` carried `mcpServers["tabquest-patrol:patrol"]` with the gateway's `python.exe`, `-s`, the installed `backend/mcp_launch.py` and `timeout` 600000, and copied `allowedTools`. `kirocrew chat --agent tabquest-patrol--patrol -m ...` then called `patrol_state` with no prompt and got `status 200`.
+
+### Components
+
+```mermaid
+flowchart LR
+  UI["Patrol log page"] -- "HTTP + session" --> Routes["routes.py handlers (gateway process)"]
+  Agent["patrol agent / nightly-patrol cron"] -- "MCP tools/call" --> MCP["mcp_server.py (stdio, own process)"]
+  MCP -- "same functions" --> Handlers["routes.state_read / targets_list / targets_add / run_targets / report / draft_fix"]
+  Routes --> Handlers
+  Handlers --> Store[("data/patrol-store.json + traces")]
+  Handlers -. "file locks: data/locks/" .- Store
+  Agent -- "send_notification(title, body)" --> Core["kirocrew-core"]
+```
+
+- `backend/mcp_launch.py` registers the app root as a private package and imports `backend.mcp_server`, the pattern of the installed `auto-improvement` app.
+- `backend/mcp_server.py`: `TOOLS` (the declared schemas), `check_arguments`, `HANDLERS` (one route function per tool), `tool_result`, `handle_message` and `serve`. `main` binds storage to `<app dir>/data` (`TABQUEST_PATROL_DATA_DIR` overrides it for tests only) and serves stdin.
+- `patrol_run` passes a collecting notifier to `routes.run_targets`. The notifier records `(title, body, meta)` and returns `False`, so the route's own `delivered` count stays 0 and the result is honest. The tool adds `pendingNotifications: [{title, body}]`, passed through `routes.guard` like every route body.
+
+### Locks (Requirement 25)
+
+`backend/storage.py` gains `ProcessLock`, an OS file lock on one byte of a lock file: `msvcrt.locking` on Windows, `fcntl.flock` elsewhere. The OS drops it when the process exits (25.3).
+
+- Store lock: `data/locks/store.lock`, taken inside the existing thread lock by `read_store` and `mutate_store`, with a depth counter so a nested call in one thread does not lock twice. It waits up to 30 s, then raises `StorageError("storage", "the store is locked by another process")`. Reads take it too: on Windows `os.replace` fails while another process has the file open.
+- Run lock: `data/locks/run-<targetId>.lock`, taken without waiting in `routes._claim` after the in-memory set, released in `_release`. If another process holds it, `_claim` returns `False` and the route answers `409 busy`.
+
+### Tools
+
+| Tool | Route function | Arguments | Auto-approved |
+| --- | --- | --- | --- |
+| `patrol_state` | `state_read()` | none | yes |
+| `patrol_targets` | `targets_list()` | none | yes |
+| `patrol_add_target` | `targets_add(args)` | `url`, `taskPath` or `goalText` | no: it can point the browser at any URL |
+| `patrol_run` | `run_targets({"targetId": id}, collecting)` | `targetId` | yes |
+| `patrol_report` | `report(targetId)` | optional `targetId` | yes |
+| `patrol_draft_fix` | `draft_fix(args)` | `targetId`, `findingKey` | yes |
+
+Removing a Target and setting TABQUEST_HOME stay on the Patrol log page. "Run every Target" is left out so that one call stays inside the 600 s tool timeout (one explore is capped at 180 s).
+
+### Correctness properties
+
+#### Property 26: A tool returns its route's answer
+
+For any Store built from generated Targets and Runs, and any tool other than `patrol_run` with arguments inside its schema, `tool_result(HANDLERS[tool](args))` decodes to the status and body of calling the route function directly on the same Store, with `isError` exactly when the status is at least 400.
+
+**Validates: Requirements 23.5, 23.8**
+
+#### Property 27: Out-of-schema arguments never reach a route
+
+For any tool and any argument object that has an unknown key, lacks a required key, holds a non-string value or a string over its `maxLength`, the call returns a `validation` error result with `isError` true, and no route function is called.
+
+**Validates: Requirements 23.6, 23.9**
+
+#### Property 28: One answer per request, and the server keeps serving
+
+For any sequence of lines (valid requests, notifications, invalid JSON, non-objects, unknown methods and tools), `serve` writes exactly one JSON line per line that is not a notification and not blank, in order, each a JSON-RPC 2.0 response whose `id` equals the request's `id` (or `null` when it has none), and writes nothing for a notification.
+
+**Validates: Requirements 23.2, 23.3, 23.7**
+
+#### Property 29: Pending notifications are the route's messages
+
+For any Previous_Usable_Run (or none) and any recorded Run, the `pendingNotifications` of `patrol_run` equal the `title` and `body` of `notification_messages(url, run, plan_notifications(previous, run))` in order, and `notification.delivered` is 0.
+
+**Validates: Requirements 24.1**
+
+#### Property 30: A lock has at most one holder
+
+For any sequence of acquire and release operations by up to three independent lock handles on one lock file, a non-waiting acquire succeeds exactly when no other handle holds the lock, and at most one handle holds it at any time.
+
+**Validates: Requirements 25.1, 25.3**
+
+### v1.3 testing
+
+- Properties 26 to 30: `backend/tests/properties/test_property_26.py` to `test_property_30.py`, 200 examples each.
+- `backend/tests/test_mcp_server.py`: the launcher run as a real subprocess over stdio (initialize, tools/list, a call, a malformed line); a second process holding a run lock makes `run` answer `409 busy`; two processes appending to the Store concurrently lose no write; a lock is free after its holder is killed.
+- `backend/tests/test_manifest.py` and `test_agent_spec.py`: the `mcpServers` entry, the agent's `tools` and `allowedTools`, no `execute_bash`, and no `curl` instruction in the prompt or the cron message.
+- Live, on the isolated gateway: the agent runs a fixture Target through `patrol_run`, reads `patrol_report`, and sends a pending notification; the cron is triggered once by hand if Crew allows it.
