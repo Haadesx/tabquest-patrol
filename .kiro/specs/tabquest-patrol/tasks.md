@@ -481,29 +481,29 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.3: the agent reaches the app through its own MCP server (MuditxGarg/tabquest-patrol#11)
 
-- [ ] 29. Patrol MCP server
-  - [ ] 29.1 `backend/mcp_launch.py` and `backend/mcp_server.py`: JSON-RPC over stdio, the six tools, argument checks, one route function per tool, Storage_Dir `<app dir>/data`
+- [x] 29. Patrol MCP server
+  - [x] 29.1 `backend/mcp_launch.py` and `backend/mcp_server.py`: JSON-RPC over stdio, the six tools, argument checks, one route function per tool, Storage_Dir `<app dir>/data`
     - _Requirements: 23.2-23.9_
-  - [ ] 29.2 `patrol_run` queues its notifications in the Outbox; the Relay in `on_startup` delivers them with `state.notify`; Property 31
+  - [x] 29.2 `patrol_run` queues its notifications in the Outbox; the Relay in `on_startup` delivers them with `state.notify`; Property 31
     - _Requirements: 24.1-24.4_
-  - [ ] 29.3 Properties 26 to 29 (Hypothesis, 200 examples each) and the stdio subprocess test
+  - [x] 29.3 Properties 26 to 29 (Hypothesis, 200 examples each) and the stdio subprocess test
     - **Property 26, Property 27, Property 28, Property 29**
     - **Validates: Requirements 23.2, 23.3, 23.5-23.9, 24.1**
 
-- [ ] 30. Cross-process locks
-  - [ ] 30.1 `storage.ProcessLock`; the Store lock in `read_store` and `mutate_store`; the run lock in `routes._claim` and `_release`
+- [x] 30. Cross-process locks
+  - [x] 30.1 `storage.ProcessLock`; the Store lock in `read_store` and `mutate_store`; the run lock in `routes._claim` and `_release`
     - _Requirements: 25.1-25.3_
-  - [ ] 30.2 Property 30 (Hypothesis, 200 examples); subprocess tests: a held run lock gives `409 busy`, concurrent Store writers lose nothing, a killed holder frees the lock
+  - [x] 30.2 Property 30 (Hypothesis, 200 examples); subprocess tests: a held run lock gives `409 busy`, concurrent Store writers lose nothing, a killed holder frees the lock
     - **Property 30**
     - **Validates: Requirements 25.1, 25.3**
 
-- [ ] 31. Manifest, agent and cron
-  - [ ] 31.1 `app.json` `mcpServers.patrol`; `agents/patrol.json` tools, `allowedTools` and prompt; the Nightly_Cron message; manifest and agent-spec tests
+- [x] 31. Manifest, agent and cron
+  - [x] 31.1 `app.json` `mcpServers.patrol`; `agents/patrol.json` tools, `allowedTools` and prompt; the Nightly_Cron message; manifest and agent-spec tests
     - _Requirements: 1.6, 2.2-2.4, 5.4, 15.14, 23.1, 24.5, 26.1-26.3_
-  - [ ] 31.2 Triage_Skill: name the tools instead of the routes
+  - [x] 31.2 Triage_Skill: name the tools instead of the routes
     - _Requirements: 2.2_
 
-- [ ] 32. Live check on the isolated gateway: the agent runs fixture Targets through `patrol_run` and reads `patrol_report`; `kirocrew cron trigger` runs the cron once; a queued notification reaches the bell
+- [x] 32. Live check on the isolated gateway: the agent runs fixture Targets through `patrol_run` and reads `patrol_report`; `kirocrew cron trigger` runs the cron once; a queued notification reaches the bell
 
 - [ ] 33. README and KIRO_LOG
   - _Requirements: 27.1, 27.2_
