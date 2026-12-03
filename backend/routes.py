@@ -141,12 +141,27 @@ def _cli_problem(exc: cli_runner.CliError) -> Response:
 
 _busy: set[str] = set()
 _busy_lock = threading.Lock()
+#: The run lock each claimed Target holds, shared with other processes (v1.3).
+_run_locks: dict[str, storage.ProcessLock] = {}
 
 
 def _claim(target_id: str) -> bool:
+    """Claim a Target for one run or removal, in this process and across processes.
+
+    The in-memory set covers this process; the Target's run lock file covers the
+    other process (the gateway or the Patrol MCP server), Requirement 25.1.
+    """
     with _busy_lock:
         if target_id in _busy:
             return False
+        try:
+            lock: storage.ProcessLock | None = storage.run_lock(target_id)
+        except storage.StorageError:
+            lock = None  # no Storage_Dir or an id that is not a path segment: this process only
+        if lock is not None:
+            if not lock.acquire(0):
+                return False
+            _run_locks[target_id] = lock
         _busy.add(target_id)
         return True
 
@@ -154,11 +169,18 @@ def _claim(target_id: str) -> bool:
 def _release(target_id: str) -> None:
     with _busy_lock:
         _busy.discard(target_id)
+        lock = _run_locks.pop(target_id, None)
+    if lock is not None:
+        lock.release()
 
 
 def reset_busy() -> None:
     with _busy_lock:
         _busy.clear()
+        locks = list(_run_locks.values())
+        _run_locks.clear()
+    for lock in locks:
+        lock.release()
 
 
 def _latest_run(store: pc.Store, target_id: str) -> dict | None:

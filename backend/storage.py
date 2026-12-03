@@ -7,8 +7,13 @@ if missing. Layout::
     <storage>/tasks/         Task_Files the app generated from goal text
     <storage>/traces/        one Trace file per Run
     <storage>/codegen/       codegen output
+    <storage>/locks/         lock files (v1.3): store.lock, run-<targetId>.lock
 
 Every write goes through a temp file in the same directory and ``os.replace``.
+
+Two processes use the Storage_Dir (v1.3): the gateway, which runs the routes, and
+the Patrol MCP server, which the agent starts. Every Store read and read-modify-write
+holds the Store lock, an OS file lock, so neither process loses the other's write.
 """
 
 from __future__ import annotations
@@ -19,8 +24,10 @@ import os
 import re
 import tempfile
 import threading
+import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Iterator, TypeVar
 
 from . import patrol_core as pc
 
@@ -30,6 +37,10 @@ STORE_FILE = "store.json"
 TASKS_DIR = "tasks"
 TRACES_DIR = "traces"
 CODEGEN_DIR = "codegen"
+LOCKS_DIR = "locks"
+STORE_LOCK_FILE = "store.lock"
+#: How long a Store read or write waits for another process before it fails.
+STORE_LOCK_TIMEOUT_S = 30.0
 MAX_TRACE_BYTES = 10 * 1024 * 1024
 
 _SEGMENT_RE = re.compile(r"^[a-z0-9-]+$")
@@ -79,7 +90,7 @@ def bind(base: Path | str) -> Path:
     p.mkdir(parents=True, exist_ok=True)
     with _lock:
         _base = p
-    for sub in (TASKS_DIR, TRACES_DIR, CODEGEN_DIR):
+    for sub in (TASKS_DIR, TRACES_DIR, CODEGEN_DIR, LOCKS_DIR):
         (p / sub).mkdir(exist_ok=True)
     return p
 
@@ -132,13 +143,129 @@ def _atomic_write_bytes(path: Path, data: bytes) -> None:
 
 
 # --------------------------------------------------------------------------
+# Locks shared with other processes (v1.3)
+# --------------------------------------------------------------------------
+
+
+def _os_try_lock(fh: Any) -> bool:
+    if os.name == "nt":
+        import msvcrt
+
+        fh.seek(0)
+        try:
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+    import fcntl
+
+    try:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def _os_unlock(fh: Any) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        return
+    import fcntl
+
+    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
+class ProcessLock:
+    """An exclusive OS lock on the first byte of one lock file.
+
+    ``msvcrt.locking`` on Windows, ``fcntl.flock`` elsewhere. Each instance is one
+    handle: two instances on the same file exclude each other, in one process or
+    in two. The OS drops the lock when its process exits, so a crash leaves no
+    stale lock behind (Requirement 25.3).
+    """
+
+    def __init__(self, path: Path | str) -> None:
+        self.path = Path(path)
+        self._fh: Any = None
+
+    @property
+    def held(self) -> bool:
+        return self._fh is not None
+
+    def acquire(self, timeout: float = 0.0) -> bool:
+        """Take the lock, waiting up to ``timeout`` seconds. Returns whether it was taken."""
+        if self._fh is not None:
+            raise RuntimeError("this lock handle already holds the lock")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(self.path, "a+b")
+        deadline = time.monotonic() + max(0.0, timeout)
+        while True:
+            if _os_try_lock(fh):
+                self._fh = fh
+                return True
+            if time.monotonic() >= deadline:
+                fh.close()
+                return False
+            time.sleep(0.02)
+
+    def release(self) -> None:
+        fh, self._fh = self._fh, None
+        if fh is None:
+            return
+        try:
+            _os_unlock(fh)
+        except OSError:
+            pass
+        finally:
+            fh.close()
+
+
+def run_lock(target_id: str) -> ProcessLock:
+    """The run lock of one Target: ``locks/run-<targetId>.lock`` (Requirement 25.1)."""
+    safe_segment(target_id)
+    return ProcessLock(resolve_inside(storage_dir(), f"{LOCKS_DIR}/run-{target_id}.lock"))
+
+
+_store_lock_depth = 0
+_store_process_lock: ProcessLock | None = None
+
+
+@contextmanager
+def _store_locked() -> Iterator[None]:
+    """The thread lock, then the Store lock shared with other processes.
+
+    Re-entrant within one thread: only the outermost call takes the file lock.
+    Raises :class:`StorageError` when another process holds it for longer than
+    :data:`STORE_LOCK_TIMEOUT_S`.
+    """
+    global _store_lock_depth, _store_process_lock
+    with _lock:
+        if _store_lock_depth == 0:
+            lock = ProcessLock(storage_dir() / LOCKS_DIR / STORE_LOCK_FILE)
+            if not lock.acquire(STORE_LOCK_TIMEOUT_S):
+                raise StorageError("storage", "the store is locked by another process; try again")
+            _store_process_lock = lock
+        _store_lock_depth += 1
+        try:
+            yield
+        finally:
+            _store_lock_depth -= 1
+            if _store_lock_depth == 0 and _store_process_lock is not None:
+                _store_process_lock.release()
+                _store_process_lock = None
+
+
+# --------------------------------------------------------------------------
 # Store
 # --------------------------------------------------------------------------
 
 
 def read_store() -> pc.Store:
     """Read and validate the Store. A missing file reads as an empty Store."""
-    with _lock:
+    with _store_locked():
         return _read_store_locked()
 
 
@@ -164,7 +291,7 @@ def mutate_store(fn: Callable[[pc.Store], T]) -> T:
     written. Retention keeps 20 Runs per Target and deletes dropped Trace files
     after the write succeeds.
     """
-    with _lock:
+    with _store_locked():
         current = _read_store_locked()
         working = copy.deepcopy(current)
         result = fn(working)

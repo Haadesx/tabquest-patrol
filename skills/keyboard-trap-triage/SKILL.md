@@ -38,7 +38,7 @@ Difference that matters: a `trap` has no exit; an `intentional-loop` has an exit
 
 ## Verdict
 
-Precedence when a trace holds several kinds: trap, then blocked, then focus-lost, then completed, then intentional-loop (a working modal next to a reached goal reads as completed). A truncated trace is `inconclusive` and never yields `trap`. A trace with no findings is also `inconclusive`. Use the status the routes return; do not reclassify.
+Precedence when a trace holds several kinds: trap, then blocked, then focus-lost, then completed, then intentional-loop (a working modal next to a reached goal reads as completed). A truncated trace is `inconclusive` and never yields `trap`. A trace with no findings is also `inconclusive`. Use the status the tools return; do not reclassify.
 
 ## Baseline
 
@@ -52,8 +52,10 @@ The first run of a Target is a baseline. Every finding is `new`. Say "baseline",
 
 When reporting a trap, name the container, list the `replay` keys in order, and give these three fixes. Prefer the native `dialog.showModal()` for a modal, give the close control a name (`<button type="button" aria-label="Close">`), and bind no action to a `<div>` click handler.
 
-The `draft-fix` route (`POST /api/apps/tabquest-patrol/draft-fix` with `targetId` and `findingKey`) builds these fixes as Markdown for one trap or blocked Finding, says whether the trace reached a close control, and names the Playwright regression test from codegen. It refuses an inconclusive run.
+The `patrol_draft_fix` tool (the `draft-fix` route's handler; `targetId` and `findingKey`) builds these fixes as Markdown for one trap or blocked Finding, says whether the trace reached a close control, and names the Playwright regression test from codegen. It refuses an inconclusive run.
 
 ## Notifications
 
-The `run` route notifies on its own: one Crew notification per `new` trap or blocked Finding against the previous usable run, never on a baseline, never for `intentional-loop`, `completed` or `focus-lost`, and an inconclusive notice (not a trap alert) when a run becomes truncated. An unchanged rerun sends nothing.
+A run plans one Crew notification per `new` trap or blocked Finding against the previous usable run, never on a baseline, never for `intentional-loop`, `completed` or `focus-lost`, and an inconclusive notice (not a trap alert) when a run becomes truncated. An unchanged rerun plans nothing. A run from the Patrol log page sends them itself. `patrol_run` cannot: it returns them under `pendingNotifications`, and the agent sends each one, unchanged and once, with `kirocrew-core` `send_notification`.
+
+The agent reaches the app only through the `tabquest-patrol:patrol` tools. A `curl` call to `/api/apps/tabquest-patrol/...` from an agent session is refused with 403 `Token required`.

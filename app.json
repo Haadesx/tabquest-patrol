@@ -16,7 +16,7 @@
       "agent": "patrol",
       "enabled": false,
       "silent": true,
-      "message": "Call GET /api/apps/tabquest-patrol/state first. If there are no Targets, produce no output and stop. Otherwise call POST /api/apps/tabquest-patrol/run for every Target, then GET /api/apps/tabquest-patrol/report. The run route itself sends a Crew notification for each new trap or blocked Finding and an inconclusive notice for a newly truncated run, so do not send them again. For every report that is not a baseline, list each new trap or blocked Finding with the Target URL, the Finding kind and the replay keys in order. If a report is a baseline, state that it is a baseline without an alarm. If nothing new was found, produce no output. Describe results as a bounded keyboard audit only."
+      "message": "Use only the tabquest-patrol:patrol tools; never call the app's HTTP routes. Call patrol_state first. If targetCount is 0, produce no output and stop. If cliFound is false, report its cliProblem message and stop. Otherwise call patrol_targets, then patrol_run for each Target, one at a time. patrol_run cannot deliver notifications itself: send each entry of its pendingNotifications, unchanged and once, with the kirocrew-core send_notification tool (its title and body), and send no other notification. Then call patrol_report. For every report that is not a baseline, list each new trap or blocked Finding with the Target URL, the Finding kind and the replay keys in order. If a report is a baseline, state that it is a baseline without an alarm. If nothing new was found, produce no output. Describe results as a bounded keyboard audit only."
     }
   ],
   "ui": {
@@ -32,6 +32,13 @@
   "setup": {
     "onInstall": "cd ui && npm install && npm run build",
     "onUpdate": "cd ui && npm install && npm run build"
+  },
+  "mcpServers": {
+    "patrol": {
+      "command": "python3",
+      "args": ["backend/mcp_launch.py"],
+      "timeout": 600000
+    }
   },
   "backend": {
     "hooks": {
