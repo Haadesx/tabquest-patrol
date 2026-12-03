@@ -8,8 +8,10 @@ import EmptyState from './components/EmptyState'
 import LiveRegion from './components/LiveRegion'
 import SetupPanel from './components/SetupPanel'
 import DraftFixDialog from './components/DraftFixDialog'
+import AddTargetForm from './components/AddTargetForm'
+import RemoveTarget from './components/RemoveTarget'
 import { STATUS_TABLE, readableError, runButtonText, targetName } from './roomModel'
-import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
+import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetRequest, TargetsResponse } from './roomModel'
 import css from './styles.css?inline'
 
 const BASE = '/api/apps/tabquest-patrol'
@@ -22,7 +24,9 @@ export default function App(): ReactElement {
   const [running, setRunning] = useState(false)
   const [announce, setAnnounce] = useState('')
   const [draft, setDraft] = useState<{ report: Report; entry: DiffEntry } | null>(null)
+  const [removing, setRemoving] = useState(false)
   const openerRef = useRef<HTMLButtonElement | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -68,6 +72,30 @@ export default function App(): ReactElement {
     }
   }
 
+  // v1.5 (issue #16): add and remove Targets on the page (Requirements 31 and 32).
+  const addTarget = async (body: Extract<TargetRequest, { ok: true }>['body']): Promise<void> => {
+    await api.post(`${BASE}/targets`, body)
+    await refresh()
+    setAnnounce(`Target added: ${body.url}.`)
+  }
+
+  const removeTarget = async (report: Report): Promise<boolean> => {
+    setRemoving(true)
+    try {
+      await api.del(`${BASE}/targets?targetId=${encodeURIComponent(report.targetId)}`)
+    } catch (e) {
+      const names = Object.fromEntries((reports ?? []).map((r) => [r.targetId, targetName(r)]))
+      setError(readableError(e, 'The Target could not be removed.', names))
+      setRemoving(false)
+      return false
+    }
+    setRemoving(false)
+    await refresh()
+    setAnnounce(`Removed ${targetName(report)}.`)
+    headingRef.current?.focus()
+    return true
+  }
+
   const openDraft = (report: Report, entry: DiffEntry, opener: HTMLButtonElement): void => {
     openerRef.current = opener
     setDraft({ report, entry })
@@ -84,7 +112,9 @@ export default function App(): ReactElement {
     <main className="patrol">
       <style>{css}</style>
       <header>
-        <h1>Patrol log</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          Patrol log
+        </h1>
         <p>A bounded keyboard audit (Tab, Shift+Tab, Enter, Space, Escape). It is not a compliance check.</p>
       </header>
       <LiveRegion message={announce} />
@@ -107,7 +137,7 @@ export default function App(): ReactElement {
       {reports !== null && reports.length > 0 && (
         <>
           <div className="actions">
-            <button type="button" onClick={() => void run()} disabled={running}>
+            <button type="button" onClick={() => void run()} disabled={running || removing}>
               Patrol all targets
             </button>
           </div>
@@ -115,9 +145,10 @@ export default function App(): ReactElement {
             {reports.map((r) => (
               <div key={r.targetId} className="room-wrap">
                 <HauntedRoom report={r} />
-                <button type="button" onClick={() => void run(r.targetId)} disabled={running}>
+                <button type="button" onClick={() => void run(r.targetId)} disabled={running || removing}>
                   {runButtonText(r)}
                 </button>
+                <RemoveTarget report={r} disabled={running || removing} onRemove={removeTarget} />
               </div>
             ))}
           </div>
@@ -127,6 +158,8 @@ export default function App(): ReactElement {
           ))}
         </>
       )}
+
+      {reports !== null && <AddTargetForm onAdd={addTarget} disabled={running || removing} />}
 
       {draft !== null && <DraftFixDialog report={draft.report} entry={draft.entry} onClose={closeDraft} />}
 

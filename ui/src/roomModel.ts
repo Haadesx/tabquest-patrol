@@ -182,6 +182,44 @@ export function runButtonText(r: { url: string; taskLabel?: string }): string {
   return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`
 }
 
+// ---- v1.5: manage Targets on the page (issue #16) ---------------------------
+
+export type TaskMode = 'goal' | 'path'
+
+export type TargetRequest =
+  | { ok: true; body: { url: string; goalText: string } | { url: string; taskPath: string } }
+  | { ok: false; field: 'url' | 'value'; message: string }
+
+/**
+ * The `POST targets` body for the Add a Target form (Requirement 31.2, 31.3, Property 34).
+ * Only emptiness is checked here; the route judges URLs, goals and task files.
+ */
+export function targetRequest(url: string, mode: TaskMode, value: string): TargetRequest {
+  const u = url.trim()
+  const v = value.trim()
+  if (!u) return { ok: false, field: 'url', message: 'URL is required.' }
+  if (!v) return { ok: false, field: 'value', message: mode === 'goal' ? 'Goal text is required.' : 'Task file path is required.' }
+  return { ok: true, body: mode === 'goal' ? { url: u, goalText: v } : { url: u, taskPath: v } }
+}
+
+/** The form field a refused `POST targets` points at (Requirement 31.4): `url`, else the value field. */
+export function errorField(e: unknown): 'url' | 'value' {
+  const text = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+  const m = /^API \d{3}:\s*([\s\S]*)$/.exec(text.trim())
+  if (!m) return 'value'
+  try {
+    const field = (JSON.parse(m[1]) as { error?: { field?: unknown } } | null)?.error?.field
+    return field === 'url' ? 'url' : 'value'
+  } catch {
+    return 'value'
+  }
+}
+
+/** The Remove button's name, unique per Target like the run button (Requirement 32.1). */
+export function removeButtonText(r: { url: string; taskLabel?: string }): string {
+  return `Remove ${targetName(r)}`
+}
+
 // ---- v1.4: readable failure messages (issue #13) ---------------------------
 
 /** "<kind> in <container>", or "<kind>, no container" (Requirement 30.2). */
