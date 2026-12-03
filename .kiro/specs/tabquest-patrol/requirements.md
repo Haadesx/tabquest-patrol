@@ -513,7 +513,7 @@ Found on an isolated Kiro Crew 0.14.0 gateway (Windows) with `main` installed. T
 #### Acceptance Criteria
 
 1. THE Patrol_Agent `tools` SHALL be `@tabquest-patrol:patrol`, `@kirocrew-core`, `fs_read` and `thinking`, and SHALL NOT include `execute_bash`.
-2. THE Patrol_Agent `allowedTools` SHALL list `patrol_state`, `patrol_targets`, `patrol_run`, `patrol_report` and `patrol_draft_fix` of `@tabquest-patrol:patrol`, and SHALL NOT list `patrol_add_target`.
+2. THE Patrol_Agent `allowedTools` SHALL list `patrol_state`, `patrol_targets`, `patrol_run`, `patrol_report` and `patrol_draft_fix` of `@tabquest-patrol:patrol` and `send_notification` of `@kirocrew-core`, and nothing else; it SHALL NOT list `patrol_add_target`. (Seen live: without `send_notification` in the list, a non-interactive run could not send its Pending_Notifications: `needs approval, and this invocation cannot ask`.)
 3. THE Patrol_Agent prompt SHALL say that the app's HTTP routes are never called with `curl` or another HTTP client, and that the agent does not look for a credential.
 
 ### Requirement 27: v1.3 documentation

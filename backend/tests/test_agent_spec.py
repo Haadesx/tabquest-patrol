@@ -21,6 +21,10 @@ def test_tools_reach_the_app_only_through_its_server():
 
 def test_allowed_tools_are_the_unattended_set():
     allowed = AGENT["allowedTools"]
+    # Requirement 26.2: the server's unattended tools, plus send_notification for the
+    # Pending_Notification hand-off, and nothing else of kirocrew-core.
+    assert "@kirocrew-core/send_notification" in allowed
+    allowed = [a for a in allowed if a != "@kirocrew-core/send_notification"]
     assert all(a.startswith(SERVER_REF + "/") for a in allowed)
     names = {a.split("/", 1)[1] for a in allowed}
     assert names == AUTO

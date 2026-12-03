@@ -9,7 +9,8 @@
     "@tabquest-patrol:patrol/patrol_targets",
     "@tabquest-patrol:patrol/patrol_run",
     "@tabquest-patrol:patrol/patrol_report",
-    "@tabquest-patrol:patrol/patrol_draft_fix"
+    "@tabquest-patrol:patrol/patrol_draft_fix",
+    "@kirocrew-core/send_notification"
   ],
   "includeMcpJson": false
 }

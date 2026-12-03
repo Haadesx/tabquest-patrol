@@ -856,6 +856,8 @@ flowchart LR
 | `patrol_report` | `report(targetId)` | optional `targetId` | yes |
 | `patrol_draft_fix` | `draft_fix(args)` | `targetId`, `findingKey` | yes |
 
+The agent's `allowedTools` also lists `@kirocrew-core/send_notification`, and no other `kirocrew-core` tool: the first live run returned two Pending_Notifications and could not send them (`needs approval, and this invocation cannot ask`).
+
 Removing a Target and setting TABQUEST_HOME stay on the Patrol log page. "Run every Target" is left out so that one call stays inside the 600 s tool timeout (one explore is capped at 180 s).
 
 ### Correctness properties
