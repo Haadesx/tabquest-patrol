@@ -61,7 +61,7 @@ export interface Verdict {
   findings?: Finding[]
 }
 
-export type DiffStatus = 'new' | 'fixed' | 'unchanged'
+export type DiffStatus = 'new' | 'fixed' | 'unchanged' | 'unseen'
 
 export interface DiffEntry {
   status: DiffStatus
@@ -79,6 +79,7 @@ export interface Counts {
   new: number
   fixed: number
   unchanged: number
+  unseen?: number
 }
 
 export interface DiffBasis {
@@ -91,6 +92,7 @@ export interface DiffBasis {
 export interface Report {
   targetId: string
   url: string
+  taskLabel?: string
   verdict: Verdict
   latestRunAt: string | null
   runId: string | null
@@ -106,6 +108,7 @@ export interface ReportsResponse {
 export interface TargetItem {
   targetId: string
   url: string
+  taskLabel?: string
   status: string
   latestRunAt: string | null
 }
@@ -167,4 +170,14 @@ export function canDraftFix(report: Report, entry: DiffEntry): boolean {
   if (entry.status === 'fixed') return false
   if (!DRAFT_FIX_KINDS.includes(entry.finding.kind)) return false
   return report.diffBasis?.laterStatus !== 'inconclusive'
+}
+
+// The URL plus the task, so Targets on one URL can be told apart (spec Requirement 20).
+// Older backends send no taskLabel: then the URL alone.
+export function targetName(r: { url: string; taskLabel?: string }): string {
+  return r.taskLabel ? `${r.url} (${r.taskLabel})` : r.url
+}
+
+export function runButtonText(r: { url: string; taskLabel?: string }): string {
+  return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`
 }

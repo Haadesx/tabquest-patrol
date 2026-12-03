@@ -444,3 +444,37 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
     - _Requirements: 1.13_
   - [x] 23.2 Manifest test: `ui.entry` resolved under `ui/` is the committed bundle and does not start with `ui/`; fails on `ui/dist/index.mjs`
     - _Requirements: 1.10, 1.13_
+
+- [x] 24. CLI exit 3 (MuditxGarg/tabquest-patrol#7)
+  - [x] 24.1 Add `TRACE_EXIT_CODES`, `cli_exit_carries_trace` and `cli_exit_code_for` to `backend/patrol_core.py`; use `cli_exit_carries_trace` in `routes._execute_target`
+    - _Requirements: 4.19, 4.20, 4.22, 19.1, 19.2_
+  - [x] 24.2 Property 22 (Hypothesis, 200 examples)
+    - **Property 22**
+    - **Validates: Requirements 19.1, 19.2, 19.5**
+  - [x] 24.3 Route tests: exit 3 truncated is inconclusive and notifies; exit 3 without a trace is `trace-missing`
+    - _Requirements: 19.2, 19.3, 19.4_
+
+- [x] 25. Target labels
+  - [x] 25.1 Add `task_label` to `backend/patrol_core.py`; store `goalText`; add `taskLabel` to `targets` and `report`
+    - _Requirements: 20.1-20.4_
+  - [x] 25.2 Property 23 (Hypothesis, 200 examples) and route tests
+    - **Property 23**
+    - **Validates: Requirements 20.2, 20.3, 20.4, 20.6**
+  - [x] 25.3 UI: label in the room, run button, table and diff heading; UI tests; rebuild `ui/dist`
+    - _Requirements: 20.5, 20.6_
+
+- [x] 26. Pin the verdict precedence
+  - [x] 26.1 Property 24 with the literal order; mutation check swapping two kinds
+    - **Property 24**
+    - **Validates: Requirements 21.1, 21.2**
+
+- [x] 27. Checkpoint: backend pytest, UI test, typecheck, lint and build green; re-run on the isolated gateway (after task 28)
+
+- [x] 28. A truncated run fixes nothing
+  - [x] 28.1 `report_diff` in `backend/patrol_core.py`; `_report_for` and `_diff_counts` use it
+    - _Requirements: 22.1-22.3_
+  - [x] 28.2 Property 25 (Hypothesis, 200 examples) and a route test with the fake CLI
+    - **Property 25**
+    - **Validates: Requirements 22.1, 22.2**
+  - [x] 28.3 UI "Not seen (truncated run)" group and test; Triage_Skill sentence; rebuild `ui/dist`
+    - _Requirements: 22.4, 22.5_

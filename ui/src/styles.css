@@ -74,7 +74,7 @@
 }
 
 .room-shape {
-  grid-row: span 2;
+  grid-row: span 3;
   color: var(--accent);
   transition: transform 0.2s ease;
 }
@@ -88,6 +88,12 @@
 }
 
 .room-url {
+  overflow-wrap: anywhere;
+}
+
+.room-task {
+  grid-column: 2;
+  font-style: italic;
   overflow-wrap: anywhere;
 }
 

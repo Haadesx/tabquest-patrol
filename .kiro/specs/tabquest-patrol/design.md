@@ -220,7 +220,7 @@ node <TABQUEST_HOME>/packages/cli/dist/bin.js explore <task.json> --base <url> -
 - `node` is located through the system `PATH` (Requirement 10.3); the `bin.js` script path is passed as an argument of `node`, never shell-concatenated.
 - The Backend starts no other child process (Requirement 11.3). Captured stdout/stderr is truncated to a fixed maximum (e.g. 64 KiB) before being stored on the Run record (Requirement 4.30).
 - `codegen` uses the same wrapper with `["codegen", tracePath, "--out", dirPath]`.
-- Exit codes, per the real CLI: `0` no trap/blocked findings, `1` trap or blocked findings present, `2` usage error or crash — matching Requirement 4.19/4.20 exactly.
+- Exit codes, per the real CLI: `0` no trap/blocked findings, `1` trap or blocked findings present, `2` usage error or crash, `3` truncated without a trap or blocked finding (added to the CLI later, see v1.2 Requirement 19) — matching Requirements 4.19, 4.20 and 19.1.
 
 ### Run pipeline
 
@@ -723,3 +723,84 @@ For any previous Run and any truncated later Run, the plan has no alerts and its
 - Unit tests: `backend/tests/test_v11_core.py` (message text, collapsing, clipping, close-control presence, fix-draft content and escaping, `previous_usable`, `find_summary`).
 - Route tests: `backend/tests/test_routes_v11.py` with the fake CLI and a recording notifier (baseline silent, regression alert, rerun silent, truncated notice, notifier failure, draft-fix branches, no absolute paths).
 - UI tests: `ui/tests/draftFix.test.tsx`.
+
+## v1.2: CLI exit 3, Target labels and a pinned precedence
+
+Issue MuditxGarg/tabquest-patrol#7, Requirements 19 to 21. Found on a judge-style run: Patrol `main` (4af0e57) installed with `kirocrew app install <git URL>` into a gateway with its own `KIROCREW_HOME`, driving a TabQuest build of `Haadesx/Kiroween26` `dev` (9145b7f).
+
+### Exit codes (Requirement 19)
+
+TabQuest added exit 3 after Patrol v1.0 was written (Kiroween26 #109). `packages/cli/src/traces.ts` `exitCodeFor`: 1 if any Finding is `trap` or `blocked`; else 3 if `stats.truncated`; else 0. Crashes and usage errors exit 2. Patrol Core gets two pure functions:
+
+```python
+TRACE_EXIT_CODES = frozenset({0, 1, 3})
+def cli_exit_carries_trace(code: int | None) -> bool      # code in TRACE_EXIT_CODES
+def cli_exit_code_for(trace: Trace) -> int                # mirror of the CLI's exitCodeFor, for tests and docs
+```
+
+`routes._execute_target` checks `cli_exit_carries_trace(result.exit_code)` in place of `exit_code not in (0, 1)`. The rest of the pipeline is unchanged: a missing trace after exit 3 is `trace-missing`; a truncated trace summarises to `inconclusive` (Property 3), and `plan_notifications` already sends the inconclusive notice for it (Property 21).
+
+### Target labels (Requirement 20)
+
+```python
+TASK_LABEL_MAX = 80
+def task_label(kind: str, task_name: str, goal_text: str | None) -> str
+```
+
+- `provided`: `task_name` with a trailing `.task.json` or `.json` removed, case-insensitive; the whole name if the stem is empty.
+- `generated`: `goal_text` when it is a non-empty string after cleaning, else `goal task`.
+- An empty `task_name` gives `task`.
+- Cleaning: every character below U+0020, U+007F and the Unicode line and paragraph separators become a space, runs of spaces collapse, the ends are stripped, then the result is clipped to 80 characters (the last of them an ellipsis when it was clipped).
+
+`targets_add` stores `goalText` on a generated Target (an extra key; the Store validator checks only the required keys, so stores written before v1.2 still load). `_task_view` and `_report_for` add `taskLabel`.
+
+UI: `Report` gains `taskLabel`. The room button's accessible name is `"<status label>: <url> (<taskLabel>)"`, the run button reads `Patrol <taskLabel> on <url>`, the text table gets a "Task" column, and the diff heading and region name show `<url> (<taskLabel>)`. A report without `taskLabel` (an older backend) falls back to the URL alone.
+
+### Correctness properties
+
+#### Property 22: Every trace the CLI can write is parsed
+
+For any valid Trace `t` (any Findings, truncated or not), `cli_exit_carries_trace(cli_exit_code_for(t))` is true; `cli_exit_code_for(t)` is 1 exactly when a Finding is `trap` or `blocked`, else 3 exactly when `stats.truncated`, else 0. For any integer outside {0, 1, 3}, and for `None`, `cli_exit_carries_trace` is false.
+
+**Validates: Requirements 19.1, 19.2, 19.5**
+
+#### Property 23: Task labels are clean, bounded and faithful
+
+For any kind, file name and goal text, `task_label` returns a non-empty string of at most 80 characters with no character below U+0020, no U+007F and no line or paragraph separator. For a provided file `<stem>.task.json` or `<stem>.json` whose stem is clean, non-empty, at most 80 characters and does not itself end in `.task` or `.json`, the label is the stem; two such stems that differ give different labels. For a generated Target, a clean goal text of at most 80 characters is returned unchanged.
+
+**Validates: Requirements 20.2, 20.3, 20.4, 20.6**
+
+#### Property 24: Precedence is the specified literal
+
+For any Trace that is not truncated and has Findings, the Verdict status is the first kind present in the literal list `["trap", "blocked", "focus-lost", "completed", "intentional-loop"]` written in the test, and `VERDICT_PRECEDENCE` equals that list. Swapping any two entries of `VERDICT_PRECEDENCE` makes this property fail (checked by mutation).
+
+**Validates: Requirements 21.1, 21.2**
+
+### v1.2 testing
+
+- Properties 22 to 24: `backend/tests/properties/test_property_22.py` to `test_property_24.py`, 200 examples each.
+- Route tests (`backend/tests/test_routes_v12.py`, fake CLI): exit 3 with a truncated trace gives `inconclusive`, not `error`, and sends the inconclusive notice after a usable run; exit 3 with no trace is `trace-missing`; `targets` and `report` carry `taskLabel` for provided and generated Targets and for a pre-v1.2 generated Target with no `goalText`.
+- UI tests (`ui/tests/labels.test.tsx`): two reports on one URL give distinct room-button and run-button names; the table has a Task column; the fallback without `taskLabel`.
+- Re-run on the isolated gateway: the goal-text Target that gave `error` with exit 3 now reads `inconclusive`.
+
+### A truncated run fixes nothing (Requirement 22)
+
+Seen on the isolated gateway: `haunted-settings` with bounds cut to one macro state exited 3. The report then listed the earlier run's `intentional-loop` Finding as **Fixed (1)**. The page had not changed; the audit had stopped before it reached the dialog. `diff_runs` stays the pure set difference (Properties 6 to 11). The report layer relabels:
+
+```python
+def report_diff(earlier: RunRecord | None, later: RunRecord) -> StoreDiff:
+    d = diff_runs(earlier, later)
+    if is_truncated(later):
+        for e in d["entries"]:
+            if e["status"] == "fixed":
+                e["status"] = "unseen"
+    return d
+```
+
+`_report_for` uses `report_diff`; `_diff_counts` counts `new`, `fixed`, `unchanged` and `unseen`. The UI adds the "Not seen (truncated run)" group, shown only when it has entries. `canDraftFix` already refuses inconclusive runs.
+
+#### Property 25: A truncated later run has no fixed entries
+
+For any earlier Run (or none) and any later Run: if the later Run is a Truncated_Trace, `report_diff` has no `fixed` entries and its `unseen` keys equal the `fixed` keys of `diff_runs` for the same pair, with `new` and `unchanged` entries unchanged; otherwise `report_diff` equals `diff_runs`.
+
+**Validates: Requirements 22.1, 22.2**

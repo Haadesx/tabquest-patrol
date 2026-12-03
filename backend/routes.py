@@ -180,6 +180,11 @@ def _task_view(target: dict) -> dict:
     return {"kind": ref["kind"], "name": Path(ref["taskPath"]).name}
 
 
+def _task_label(target: dict) -> str:
+    ref = target["taskRef"]
+    return pc.task_label(ref["kind"], Path(ref["taskPath"]).name, target.get("goalText"))
+
+
 # --------------------------------------------------------------------------
 # state
 # --------------------------------------------------------------------------
@@ -259,6 +264,7 @@ def targets_list() -> Response:
                 "targetId": t["targetId"],
                 "url": t["url"],
                 "task": _task_view(t),
+                "taskLabel": _task_label(t),
                 "status": latest["verdict"]["status"] if latest else "not-run",
                 "latestRunAt": latest["startedAt"] if latest else None,
             }
@@ -313,6 +319,8 @@ def targets_add(body: Any) -> Response:
         task_ref = {"kind": "provided", "taskPath": resolved}
 
     target = {"targetId": target_id, "url": url, "taskRef": task_ref, "createdAt": now_iso()}
+    if has_goal:
+        target["goalText"] = body["goalText"]
 
     def apply(store: pc.Store) -> None:
         store["targets"].append(target)
@@ -414,7 +422,7 @@ def _execute_target(target: dict, cli: cli_runner.CliPaths) -> dict:
         return _error_run(run_id, target_id, started, "timeout",
                           f"the TabQuest CLI did not finish within {int(EXPLORE_TIMEOUT_S)} seconds and was terminated",
                           None, rel, result.truncated_bytes)
-    if result.exit_code not in (0, 1):
+    if not pc.cli_exit_carries_trace(result.exit_code):
         msg = f"the TabQuest CLI exited with code {result.exit_code}"
         if tail:
             msg += f": {tail}"
@@ -597,7 +605,7 @@ def run_targets(body: Any, notifier: Notifier | None = None) -> Response:
 
 
 def _diff_counts(diff: dict) -> dict:
-    counts = {"new": 0, "fixed": 0, "unchanged": 0}
+    counts = {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0}
     for e in diff["entries"]:
         counts[e["status"]] += 1
     return counts
@@ -610,21 +618,22 @@ def _report_for(store: pc.Store, target: dict) -> dict:
         return {
             "targetId": tid,
             "url": target["url"],
+            "taskLabel": _task_label(target),
             "verdict": pc.not_run_verdict(),
             "latestRunAt": None,
             "runId": None,
             "diff": None,
-            "counts": {"new": 0, "fixed": 0, "unchanged": 0},
+            "counts": {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0},
         }
     latest = runs[-1]
     usable = [r for r in runs if r["verdict"]["status"] not in ("error", "not-run")]
     diff = None
-    counts = {"new": 0, "fixed": 0, "unchanged": 0}
+    counts = {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0}
     basis = None
     if usable:
         later = usable[-1]
         earlier = usable[-2] if len(usable) >= 2 else None
-        diff = pc.diff_runs(earlier, later)
+        diff = pc.report_diff(earlier, later)
         diff["targetId"] = tid
         counts = _diff_counts(diff)
         basis = {
@@ -636,6 +645,7 @@ def _report_for(store: pc.Store, target: dict) -> dict:
     return {
         "targetId": tid,
         "url": target["url"],
+        "taskLabel": _task_label(target),
         "verdict": latest["verdict"],
         "latestRunAt": latest["startedAt"],
         "runId": latest["runId"],

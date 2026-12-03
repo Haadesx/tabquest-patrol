@@ -8,7 +8,7 @@ import EmptyState from './components/EmptyState'
 import LiveRegion from './components/LiveRegion'
 import SetupPanel from './components/SetupPanel'
 import DraftFixDialog from './components/DraftFixDialog'
-import { STATUS_TABLE } from './roomModel'
+import { STATUS_TABLE, runButtonText } from './roomModel'
 import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetsResponse } from './roomModel'
 import css from './styles.css?inline'
 
@@ -115,7 +115,7 @@ export default function App(): ReactElement {
               <div key={r.targetId} className="room-wrap">
                 <HauntedRoom report={r} />
                 <button type="button" onClick={() => void run(r.targetId)} disabled={running}>
-                  Patrol {r.url}
+                  {runButtonText(r)}
                 </button>
               </div>
             ))}

@@ -131,10 +131,10 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 16. WHEN the `run` route receives no `targetId`, THE Backend SHALL run `explore` for every Target, one Target at a time.
 17. THE Backend SHALL start the TabQuest_CLI with `subprocess`, an argument list, no shell, and a timeout.
 18. THE Backend SHALL invoke `node <TABQUEST_HOME>/packages/cli/dist/bin.js explore <task.json> --base <url> --out <trace.json>` with the trace output path inside the Storage_Dir.
-19. WHEN the TabQuest_CLI exits with code 0 or 1, THE Backend SHALL parse the Trace, compute the Verdict with Patrol_Core and append a Run to the Store.
-20. WHEN the TabQuest_CLI exits with code 2, THE Backend SHALL record a Run with Verdict status `error` and the exit code.
+19. WHEN the TabQuest_CLI exits with code 0, 1 or 3 (Requirement 19), THE Backend SHALL parse the Trace, compute the Verdict with Patrol_Core and append a Run to the Store.
+20. WHEN the TabQuest_CLI exits with code 2 or any code other than 0, 1 and 3, THE Backend SHALL record a Run with Verdict status `error` and the exit code.
 21. IF the TabQuest_CLI exceeds the timeout, THEN THE Backend SHALL terminate the process, record a Run with Verdict status `error` and a timeout reason, and continue with the next Target.
-22. IF the Trace file is missing, exceeds the size limit, or fails schema validation after exit code 0 or 1, THEN THE Backend SHALL record a Run with Verdict status `error` and a reason that names the failure.
+22. IF the Trace file is missing, exceeds the size limit, or fails schema validation after exit code 0, 1 or 3, THEN THE Backend SHALL record a Run with Verdict status `error` and a reason that names the failure.
 23. IF `targetId` does not match a Target, THEN THE Backend SHALL return a not-found error and SHALL NOT start a process.
 24. IF the Store contains no Targets and the `run` route receives no `targetId`, THEN THE Backend SHALL return a result stating that no Targets exist.
 25. WHEN a Run is recorded, THE Backend SHALL store the Trace as a separate file beside the Store and reference it from the Run.
@@ -413,3 +413,53 @@ v1.1 adds regression notifications and a draft-fix action. Requirements 1 to 14 
 1. THE README SHALL list Regression notifications and the draft-fix action in a feature list and SHALL describe the `draft-fix` route in the routes table.
 2. THE README section "How Kiro built this" SHALL describe the v1.1 spec-first work.
 3. THE Patrol_App SHALL NOT change `docs/KIRO_LOG.md`, which a human maintains.
+
+## v1.2: CLI exit 3, Target labels and a pinned precedence (MuditxGarg/tabquest-patrol#7)
+
+Found by installing the app from `main` into an isolated Kiro Crew 0.14.0 gateway and running it against a TabQuest build of `Haadesx/Kiroween26` `dev`.
+
+### Requirement 19: CLI exit code 3
+
+**User Story:** As a maintainer, I want a run that the TabQuest_CLI could not finish within its bounds to read as inconclusive, so that I raise the bounds instead of chasing a Patrol error.
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL treat the TabQuest_CLI exit codes as the CLI defines them in `packages/cli/src/traces.ts`: `0` no trap or blocked Finding, `1` a trap or blocked Finding, `2` usage error or crash, `3` a Truncated_Trace without a trap or blocked Finding.
+2. WHEN the TabQuest_CLI exits with code 3 and writes a valid Trace, THE Backend SHALL record a Run whose Verdict is the Patrol_Core summary of that Trace, and SHALL NOT record Verdict status `error`.
+3. WHEN such a Run follows a usable Run, THE Backend SHALL send the inconclusive notice of Requirement 15.5 and no trap alert.
+4. WHEN the TabQuest_CLI exits with code 3 and writes no Trace, THE Backend SHALL record Verdict status `error` with reason `trace-missing`.
+5. FOR ALL valid Traces, the exit code the CLI gives that Trace SHALL be one the Backend parses (Property 22).
+
+### Requirement 20: Target labels
+
+**User Story:** As a user with several Targets on one URL, I want each room, button and row to name its task, so that I can tell the Targets apart by sight and by screen reader.
+
+#### Acceptance Criteria
+
+1. THE Backend SHALL include a `taskLabel` string in each `targets` entry and each `report` entry.
+2. FOR a Target with a provided Task_File, THE `taskLabel` SHALL be the file name without a trailing `.task.json` or `.json` (case-insensitive), or the whole file name when that would leave nothing.
+3. FOR a Target created from goal text, THE `taskLabel` SHALL be that goal text; WHERE a stored Target has no goal text (created before v1.2), THE `taskLabel` SHALL be `goal task`.
+4. THE `taskLabel` SHALL be a single line of at most 80 characters, with control characters and line breaks turned into spaces, and SHALL NOT be empty.
+5. THE Patrol_Log_Page SHALL show the `taskLabel` next to the URL in each Haunted_Room, each per-Target "Patrol" button, the text table and each Run_Diff heading, and SHALL include it in the accessible names of the room button, the "Patrol" button and the Run_Diff region.
+6. WHEN two Targets share a URL and have different `taskLabel`s, THE accessible names of their room buttons, and of their "Patrol" buttons, SHALL differ.
+
+### Requirement 21: Verdict precedence pinned in tests
+
+**User Story:** As a maintainer, I want the precedence test to fail when the order changes, so that a reordering of `VERDICT_PRECEDENCE` cannot pass unnoticed.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Core property tests SHALL state the verdict precedence of Requirement 9.4 (`trap`, `blocked`, `focus-lost`, `completed`, `intentional-loop`) as a literal and SHALL NOT derive the expected status from `VERDICT_PRECEDENCE`.
+2. WHEN any two kinds in `VERDICT_PRECEDENCE` are swapped, THE property tests SHALL fail.
+
+### Requirement 22: A truncated run fixes nothing
+
+**User Story:** As a maintainer, I want a run that stopped at its bounds not to claim that earlier Findings are fixed, so that "fixed" always means the page changed, not that the audit stopped early.
+
+#### Acceptance Criteria
+
+1. WHEN the later Run of a report's Run_Diff is a Truncated_Trace, THE Backend SHALL classify each Finding of the earlier Run that is absent from the later Run as `unseen`, not `fixed`.
+2. WHEN the later Run is not a Truncated_Trace, THE report's Run_Diff SHALL equal the Patrol_Core Run_Diff of Requirement 9 (Properties 6 to 11 unchanged).
+3. THE report `counts` SHALL include `unseen`, and `fixed` SHALL count only `fixed` entries.
+4. THE Patrol_Log_Page SHALL list `unseen` entries under the heading "Not seen (truncated run)" with a sentence saying the run stopped at its bounds before reaching them and that they are not fixed, and SHALL NOT list them under "Fixed".
+5. THE Triage_Skill SHALL say that `unseen` Findings are not fixed.
