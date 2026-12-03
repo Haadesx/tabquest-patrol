@@ -8,6 +8,8 @@
   background: var(--bg);
   padding: 1.5rem;
   min-height: 100%;
+  /* Crew renders the page in a scrolling flex column; without this the root stops at the viewport (Req 35). */
+  flex-shrink: 0;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }

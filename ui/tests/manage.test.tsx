@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, beforeEach } from 'vitest'
@@ -381,5 +383,13 @@ describe('Requirement 34: a busy button keeps focus', () => {
     expect(save).not.toBeDisabled()
     await user.keyboard('{Enter}')
     expect(mockApi.post).toHaveBeenCalledTimes(1)
+  })
+})
+describe('Requirement 35: the page root does not shrink in the host flex column', () => {
+  it('sets flex-shrink: 0 on the .patrol rule', () => {
+    const css = readFileSync(join(__dirname, '../src/styles.css'), 'utf8')
+    const rule = /(^|\n)\.patrol \{([^}]*)\}/.exec(css)
+    expect(rule).not.toBeNull()
+    expect(rule?.[2]).toMatch(/(^|\n)\s*flex-shrink: 0;/)
   })
 })
