@@ -138,7 +138,7 @@ Only fields documented in `.refs/manifest.md`, or used in that exact shape by th
     }
   ],
   "ui": {
-    "entry": "ui/dist/index.mjs",
+    "entry": "dist/index.mjs",
     "pages": [
       {
         "route": "/apps/tabquest-patrol",

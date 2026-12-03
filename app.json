@@ -20,7 +20,7 @@
     }
   ],
   "ui": {
-    "entry": "ui/dist/index.mjs",
+    "entry": "dist/index.mjs",
     "pages": [
       {
         "route": "/apps/tabquest-patrol",
