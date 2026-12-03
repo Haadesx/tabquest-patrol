@@ -18,6 +18,6 @@
 - [ ] 3. Evidence
   - [ ] 3.1 Push, open the pull request, confirm every job passes on GitHub
     - _Requirements: 4.1_
-  - [ ] 3.2 Throwaway pull request with a broken backend and a stale bundle; confirm the backend and UI jobs fail; close it and delete the branch
+  - [x] 3.2 Throwaway pull request with a broken backend and a stale bundle; confirm the backend and UI jobs fail; close it and delete the branch
     - _Requirements: 4.2_
   - [ ] 3.3 KIRO_LOG row

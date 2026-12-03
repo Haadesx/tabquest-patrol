@@ -19,7 +19,7 @@ ui (matrix os):      checkout -> setup-node 22 (npm cache, ui/package-lock.json)
                      -> ubuntu only: git status --porcelain -- ui/dist must be empty, else print git diff and fail
 ```
 
-`fail-fast: false` so one OS failing still shows the others. The freshness check runs only on Linux: Windows runners check files out with `core.autocrlf=true`, and comparing there would test line-ending conversion, not the bundle. Locally `npm run build` on Windows reproduces the committed bundle byte for byte (checked before writing this design: `git status --porcelain` empty after a build).
+Actions are pinned to the current majors (`checkout@v7`, `setup-python@v7`, `setup-node@v7`): the first run on `@v4` warned that those target the deprecated Node.js 20 runtime. `fail-fast: false` so one OS failing still shows the others. The freshness check runs only on Linux: Windows runners check files out with `core.autocrlf=true`, and comparing there would test line-ending conversion, not the bundle. Locally `npm run build` on Windows reproduces the committed bundle byte for byte (checked before writing this design: `git status --porcelain` empty after a build).
 
 Node 22 is used because `@testing-library/jest-dom` 6.10.0 needs Node 22 or later (npm warns about it on install).
 
