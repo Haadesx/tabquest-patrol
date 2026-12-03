@@ -522,17 +522,17 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.5: manage Targets on the page (MuditxGarg/tabquest-patrol#16)
 
-- [ ] 38. `targetRequest` and `errorField` in `ui/src/roomModel.ts`; Property 34 (seeded, 200 cases)
+- [x] 38. `targetRequest` and `errorField` in `ui/src/roomModel.ts`; Property 34 (seeded, 200 cases)
   - **Property 34**
   - _Requirements: 31.2, 31.3, 31.4_
-- [ ] 39. `AddTargetForm`: labels, radio choice, inline required errors with focus, route errors with focus, success announce and clear, disabled while busy; UI tests
+- [x] 39. `AddTargetForm`: labels, radio choice, inline required errors with focus, route errors with focus, success announce and clear, disabled while busy; UI tests
   - _Requirements: 31.1-31.6_
-- [ ] 40. Remove button and inline confirmation in `App`: Keep and Escape return focus, Remove sends the encoded DELETE and focuses the heading, errors return focus; UI tests; SDK stub gains `del`
+- [x] 40. Remove button and inline confirmation in `App`: Keep and Escape return focus, Remove sends the encoded DELETE and focuses the heading, errors return focus; UI tests; SDK stub gains `del`
   - _Requirements: 32.1-32.6_
-- [ ] 41. Empty state and README wording; rebuild `ui/dist`; mutation check of the new tests
+- [x] 41. Empty state and README wording; rebuild `ui/dist`; mutation check of the new tests
   - _Requirements: 33.1, 33.2_
-- [ ] 42. Live check on the isolated gateway: add a Target with the form, run it, remove it, keyboard only; KIRO_LOG row
-- [ ] 43. Busy buttons use `aria-disabled` and ignore activation, so focus stays on them (Patrol all, run, Remove, confirmation, Add Target, Save TABQUEST_HOME); tests that focus stays put; live re-check
+- [x] 42. Live check on the isolated gateway: add a Target with the form, run it, remove it, keyboard only; KIRO_LOG row
+- [x] 43. Busy buttons use `aria-disabled` and ignore activation, so focus stays on them (Patrol all, run, Remove, confirmation, Add Target, Save TABQUEST_HOME); tests that focus stays put; live re-check
   - _Requirements: 34.1-34.3_
-- [ ] 44. `.patrol { flex-shrink: 0 }` so the page root grows with its content in the host's flex column; CSS guard test; live check that the root's height equals its scroll height
+- [x] 44. `.patrol { flex-shrink: 0 }` so the page root grows with its content in the host's flex column; CSS guard test; live check that the root's height equals its scroll height
   - _Requirements: 35.1_
