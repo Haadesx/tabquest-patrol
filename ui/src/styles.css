@@ -22,7 +22,8 @@
 }
 
 .patrol button,
-.patrol input {
+.patrol input,
+.patrol textarea {
   font: inherit;
   color: var(--fg);
   background: var(--panel);
@@ -129,6 +130,21 @@
   padding: 0.75rem;
   border-radius: 6px;
   margin: 1rem 0;
+}
+
+.setup-command {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin-bottom: 1rem;
+}
+
+.setup-command textarea {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+  word-break: break-all;
 }
 
 .setup-panel form {

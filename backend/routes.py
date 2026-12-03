@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
-from . import cli_runner, patrol_core as pc, storage
+from . import cli_runner, patrol_core as pc, setup_hint, storage
 
 APP_NAME = "tabquest-patrol"
 ENV_HOME = "TABQUEST_HOME"
@@ -249,9 +249,13 @@ def state_read() -> Response:
     }
     if source == "state":
         body["tabquestHome"] = home
+    keep: tuple[str, ...] = (home,) if source == "state" and home else ()
     if problem:
         body["cliProblem"] = problem
-    return ok(guard(body, keep=(home,) if source == "state" and home else ()))
+        # Requirement 40: the one-command setup line, shown only while the CLI is missing.
+        body["setupCommand"] = setup_hint.setup_command()
+        keep += (body["setupCommand"],)
+    return ok(guard(body, keep=keep))
 
 
 def state_write(body: Any) -> Response:
