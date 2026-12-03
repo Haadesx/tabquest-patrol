@@ -1015,3 +1015,31 @@ No new property: the save has three outcomes (setup no longer needed, still need
 *For any* `TABQUEST_HOME` value (unset, blank, a folder without the built CLI, or a folder with it while `node` is missing from `PATH`), the message of the `CliError` that `resolve_cli` raises contains none of `$`, `&&`, `%` or a backtick, and the `cli-not-built` message contains both `pnpm install --frozen-lockfile` and `pnpm build`, in that order.
 
 **Validates: Requirements 38.1, 38.2**
+
+## v1.9: one-command TabQuest setup (Requirements 39 and 40)
+
+`scripts/setup_tabquest.py` is a standalone script, not a Backend module: the Backend never imports or runs it (Requirement 40.5). It splits into a pure part and a process part so that the pure part can be property-tested:
+
+- `inspect_destination(dest, run)` reads the Destination and returns one of `clone` (missing or empty folder), `reuse` (a TabQuest checkout at the Pinned_Ref), `resume` (only a `.git` of TabQuest, nothing checked out) or `refuse` with a reason. It runs only read-only git commands (`rev-parse`, `remote get-url origin`, `ls-files`) and only inside a folder that has a `.git` entry.
+- `plan_steps(dest, action)` returns the ordered steps, each a label and an argument list: clone and checkout (for `clone`), checkout (for `resume`), then install, build, browser, the two verify commands. The browser check is `node -e <fixed code>` run in `packages/explorer`, which imports `playwright`, launches Chromium and closes it.
+- `main(argv, run, which)` wires them: tools check, inspect, refuse or run the steps in order, stop at the first failure.
+
+The repository URL is compared after normalising (`.git` suffix, trailing slash, case of the host). A TabQuest checkout at another commit is refused instead of moved, because a user's own checkout may hold work on another branch; moving `HEAD` there is the user's decision.
+
+`backend/setup_hint.py` builds `setupCommand` for `GET state`: the gateway's `sys.executable`, the script path inside the installed app (`<app>/scripts/setup_tabquest.py`, found from the module's own location), and `Path.home() / "tabquest"`. `quote_powershell` wraps a part in single quotes and doubles any `'`; `quote_posix` is `shlex.quote`. `state_read` adds the field only when `resolve_cli` fails, and passes it through `guard` unchanged (`keep`).
+
+The setup panel renders the command in a `<textarea readOnly>` with a visible label, so a keyboard user can Tab to it, select it with Ctrl+A and copy it. A copy button was left out: the Crew page runs in an iframe where the clipboard API may be refused, and a text field works without it.
+
+### Properties
+
+#### Property 37: The Setup_Script never changes a folder it refuses
+
+*For any* folder tree (random nested file and folder names and file contents, not a git checkout) used as the Destination, `main` exits with code 2, starts no process other than the tool version checks, and every file and folder in the tree is unchanged afterwards (same paths, same bytes). Hypothesis, 200 examples, `backend/tests/properties/test_property_37.py`.
+
+**Validates: Requirements 39.5, 39.6**
+
+#### Property 38: The displayed setup command reads back as its parts
+
+*For any* three non-empty parts (paths with spaces, quotes, `$`, backticks, semicolons and non-ASCII letters), `quote_posix` joined with spaces splits back with `shlex.split` into exactly the three parts, and the PowerShell form, read with PowerShell's single-quote rules (`''` inside quotes is one `'`), gives exactly the three parts after the leading `&`. Hypothesis, 200 examples, `backend/tests/properties/test_property_38.py`.
+
+**Validates: Requirement 40.2**
