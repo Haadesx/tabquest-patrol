@@ -33,7 +33,7 @@ FindingKind = Literal["trap", "blocked", "intentional-loop", "completed", "focus
 FINDING_KINDS: tuple[str, ...] = ("trap", "blocked", "intentional-loop", "completed", "focus-lost")
 
 # Highest precedence first.
-VERDICT_PRECEDENCE: tuple[str, ...] = ("trap", "blocked", "focus-lost", "completed", "intentional-loop")
+VERDICT_PRECEDENCE: tuple[str, ...] = ("blocked", "trap", "focus-lost", "completed", "intentional-loop")
 
 VERDICT_STATUSES: tuple[str, ...] = (
     "trap",
