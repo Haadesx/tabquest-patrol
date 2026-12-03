@@ -1,0 +1,56 @@
+# Design Document
+
+## Overview
+
+The README is rewritten; three doc tests guard it. No runtime code changes.
+
+## README structure
+
+1. Title, one-paragraph summary, the bounded-audit disclaimer (kept).
+2. Screenshot (Evidence_Image) with its origin.
+3. Features (the cron line says paused and unverified).
+4. **Try it (judge walkthrough)**: numbered steps. Each step says what was run, by whom, on which Crew version and OS. Steps nobody ran are marked "(unverified)".
+5. What is verified and what is not: a table.
+6. TABQUEST_HOME, Routes, Verdicts, Notifications, Storage, Legend: kept, updated for v1.2 (`taskLabel`, `unseen`, exit 3).
+7. Nightly patrol: paused, never observed running, how to resume (unverified).
+8. Platforms, Live acceptance, Development (now naming CI), How Kiro built this (adds the v1.2 and CI work).
+
+## Evidence images
+
+| File | Origin |
+| --- | --- |
+| `docs/evidence/crew-0141-patrol-enabled.jpg` | Hades (`@Haadesx`), Crew 0.14.1 desktop app, Patrol with #1's fix, captured Dec 2-3 2026; copied from `Haadesx/Kiroween26` `docs/kiro-evidence/g55-crew-patrol-enabled.jpg` |
+| `docs/evidence/crew-0141-patrol-log.jpg` | Hades, as above; `g55-crew-patrol-log.jpg`. It shows a single trap Target |
+| `docs/evidence/crew-0140-patrol-log-v12.png` | mate-kiro, an isolated Crew 0.14.0 gateway on Windows, headless Chromium at 1400x900, Patrol `kiro/judge-fixes` at ee3d617 (#8), five Targets on the fixtures URL |
+
+## Doc tests (`backend/tests/test_readme.py`)
+
+- `test_routes_table_matches_registered_routes`: parse the rows of the "Routes" table whose first cell is `` `METHOD path...` ``, take the method and the path up to `?` or `[`, and compare the set with `{(r.method, r.path) for r in routes.build_routes()}` with the leading `/` removed.
+- `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" contains "paused" and contains "never" (never observed). The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
+- `test_local_links_exist`: every Markdown link or image target that is not a URL (`http`, `https`, `mailto`, or `#anchor`) resolves to an existing file under the repository root.
+
+These are example tests over one document, not properties: a README is a single fixed input.
+
+## Correctness properties
+
+### Property 1: The routes table is the route set
+
+The set of (method, path) pairs in the README routes table equals the set registered by `routes.build_routes()`.
+
+**Validates: Requirements 4.1**
+
+### Property 2: A paused cron is never described as running
+
+For every cron with `enabled: false` in `app.json`, the README calls it paused, says it was never observed running, and uses no deny-listed running phrase.
+
+**Validates: Requirements 1.1, 1.2, 4.2**
+
+### Property 3: No dangling local links
+
+Every local link and image target in the README exists.
+
+**Validates: Requirements 3.1, 4.3**
+
+## Testing strategy
+
+Run the doc tests against the old README (from `main` at 4af0e57) to confirm at least one fails (Requirement 4.4), then against the new README.
