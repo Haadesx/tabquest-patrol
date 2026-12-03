@@ -38,7 +38,7 @@ The README is rewritten; doc tests guard it. No runtime code changes.
 
 - `test_steering_layout_matches_the_repo` (Requirement 7.1, 7.2): the first token of each line of the first code block in `structure.md` is a path; each exists, or is in `.gitignore` and its line says "local". The set of `backend/*.py` modules other than `__init__.py` is a subset of the listed paths.
 - `test_steering_routes_match_registered_routes` (Requirement 7.3): the backticked names in the "Routes live under" line equal the set of registered route paths.
-- `test_steering_describes_the_current_agent` (Requirement 7.4, 7.5): the `agents/patrol.json` line mentions MCP; no steering file contains "calls the app routes" or "GET .../state"; while every cron is disabled, `product.md` does not say "schedules".
+- `test_steering_describes_the_current_agent` (Requirement 7.4, 7.5): the `agents/patrol.json` line mentions MCP; no steering sentence that names the agent or the cron says it "calls the app routes", and no steering file contains "GET .../state" (the UI does call the routes, so the phrase alone is allowed); while every cron is disabled, `product.md` does not say "schedules".
 
 The quick start sits right under the screenshot as a short numbered list. Step 2 holds the three gateway commands (install, trust on Windows, enable) because the trust step is the one a judge is most likely to miss; the macOS and Linux quoting stays in walkthrough step 3, which the quick start points to.
 

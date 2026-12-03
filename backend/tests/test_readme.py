@@ -256,7 +256,7 @@ def test_steering_describes_the_current_agent():
     assert "MCP" in agent_line
     for p in sorted(STEERING.glob("*.md")):
         text = p.read_text(encoding="utf-8")
-        for phrase in ("calls the app routes", "GET .../state"):
-            assert phrase not in text, f"{p.name}: {phrase}"
+        assert not re.search(r"(agent|cron)[^.\n]*calls the app routes", text), p.name
+        assert "GET .../state" not in text, p.name
     if all(c.get("enabled") is False for c in MANIFEST.get("crons", [])):
         assert "schedules" not in (STEERING / "product.md").read_text(encoding="utf-8")
