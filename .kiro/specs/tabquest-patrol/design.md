@@ -220,7 +220,7 @@ node <TABQUEST_HOME>/packages/cli/dist/bin.js explore <task.json> --base <url> -
 - `node` is located through the system `PATH` (Requirement 10.3); the `bin.js` script path is passed as an argument of `node`, never shell-concatenated.
 - The Backend starts no other child process (Requirement 11.3). Captured stdout/stderr is truncated to a fixed maximum (e.g. 64 KiB) before being stored on the Run record (Requirement 4.30).
 - `codegen` uses the same wrapper with `["codegen", tracePath, "--out", dirPath]`.
-- Exit codes, per the real CLI: `0` no trap/blocked findings, `1` trap or blocked findings present, `2` usage error or crash — matching Requirement 4.19/4.20 exactly.
+- Exit codes, per the real CLI: `0` no trap/blocked findings, `1` trap or blocked findings present, `2` usage error or crash, `3` truncated without a trap or blocked finding (added to the CLI later, see v1.2 Requirement 19) — matching Requirements 4.19, 4.20 and 19.1.
 
 ### Run pipeline
 
@@ -749,6 +749,7 @@ def task_label(kind: str, task_name: str, goal_text: str | None) -> str
 
 - `provided`: `task_name` with a trailing `.task.json` or `.json` removed, case-insensitive; the whole name if the stem is empty.
 - `generated`: `goal_text` when it is a non-empty string after cleaning, else `goal task`.
+- An empty `task_name` gives `task`.
 - Cleaning: every character below U+0020, U+007F and the Unicode line and paragraph separators become a space, runs of spaces collapse, the ends are stripped, then the result is clipped to 80 characters (the last of them an ellipsis when it was clipped).
 
 `targets_add` stores `goalText` on a generated Target (an extra key; the Store validator checks only the required keys, so stores written before v1.2 still load). `_task_view` and `_report_for` add `taskLabel`.
@@ -765,7 +766,7 @@ For any valid Trace `t` (any Findings, truncated or not), `cli_exit_carries_trac
 
 #### Property 23: Task labels are clean, bounded and faithful
 
-For any kind, file name and goal text, `task_label` returns a non-empty string of at most 80 characters with no character below U+0020, no U+007F and no line or paragraph separator. For a provided file `<stem>.task.json` or `<stem>.json` whose stem is clean, non-empty and at most 80 characters, the label is the stem; two such stems that differ give different labels. For a generated Target, a clean goal text of at most 80 characters is returned unchanged.
+For any kind, file name and goal text, `task_label` returns a non-empty string of at most 80 characters with no character below U+0020, no U+007F and no line or paragraph separator. For a provided file `<stem>.task.json` or `<stem>.json` whose stem is clean, non-empty, at most 80 characters and does not itself end in `.task` or `.json`, the label is the stem; two such stems that differ give different labels. For a generated Target, a clean goal text of at most 80 characters is returned unchanged.
 
 **Validates: Requirements 20.2, 20.3, 20.4, 20.6**
 

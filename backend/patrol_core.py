@@ -511,6 +511,38 @@ def summarise(value: Any) -> Validation:
         return _fail("trace", f"unreadable: {type(exc).__name__}")
 
 
+# TabQuest CLI exit codes (packages/cli/src/traces.ts): 0 clean, 1 trap/blocked, 2 usage error or crash,
+# 3 truncated without a trap or blocked finding. 0, 1 and 3 come with a trace (Requirement 19).
+TRACE_EXIT_CODES: frozenset[int] = frozenset({0, 1, 3})
+BLOCKING_KINDS: tuple[str, ...] = ("trap", "blocked")
+
+
+def cli_exit_carries_trace(code: Any) -> bool:
+    """True when the CLI wrote a trace with this exit code, so the trace must be parsed."""
+    return _is_int(code) and code in TRACE_EXIT_CODES
+
+
+def cli_exit_code_for(trace: dict) -> int:
+    """The exit code the TabQuest CLI gives a trace (mirror of ``exitCodeFor`` in the CLI)."""
+    if any(f.get("kind") in BLOCKING_KINDS for f in trace.get("findings", [])):
+        return 1
+    return 3 if trace.get("stats", {}).get("truncated") is True else 0
+
+
+TASK_LABEL_MAX = 80
+_TASK_SUFFIX = re.compile(r"(\.task)?\.json$", re.I)
+
+
+def task_label(kind: Any, task_name: Any, goal_text: Any = None) -> str:
+    """A one-line label naming a Target's task (Requirement 20). Never empty, at most 80 characters."""
+    if kind == "generated":
+        label = plain_line(goal_text, TASK_LABEL_MAX) if isinstance(goal_text, str) else ""
+        return label or "goal task"
+    name = plain_line(task_name, 10_000)
+    stem = _TASK_SUFFIX.sub("", name).strip()
+    return clip(stem or name, TASK_LABEL_MAX) or "task"
+
+
 def error_verdict(reason: str, message: str, exit_code: int | None = None) -> Verdict:
     return {"status": "error", "reason": reason, "exitCode": exit_code, "message": message}
 
