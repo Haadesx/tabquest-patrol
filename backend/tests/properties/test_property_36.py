@@ -10,9 +10,11 @@ from backend import cli_runner
 
 SHELL_SYNTAX = ("$", "&&", "%", "`")
 
-# Folder names a user might really have: letters, digits, spaces, dots, dashes.
+# Folder names a user might really have: letters, digits, spaces, dots, dashes. The "tq-" prefix keeps
+# Windows device names (NUL, CON, COM1...) out, and trailing dots and spaces are dropped because Windows
+# strips them from folder names (Hypothesis found "NUL" on Windows).
 _name = st.text(alphabet=st.characters(whitelist_categories=("Lu", "Ll", "Nd"), whitelist_characters=" .-_"),
-                min_size=1, max_size=20).map(str.strip).filter(lambda s: s not in ("", ".", ".."))
+                max_size=20).map(lambda s: "tq-" + s.strip().rstrip(" ."))
 _case = st.sampled_from(["unset", "blank", "not-built", "node-missing"])
 _blank = st.text(alphabet=" \t\n", max_size=5)
 
