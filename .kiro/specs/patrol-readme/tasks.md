@@ -13,4 +13,4 @@
   - [x] 3.2 Truth fixes: nightly, install paths, platforms, agent and cron, v1.2 behaviour
     - _Requirements: 1.1-1.5_
   - [x] 3.3 Doc tests and the backend suite pass; `npm test` unaffected
-- [ ] 4. KIRO_LOG row
+- [x] 4. KIRO_LOG row
