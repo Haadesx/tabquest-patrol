@@ -26,7 +26,7 @@ The README is rewritten; three doc tests guard it. No runtime code changes.
 ## Doc tests (`backend/tests/test_readme.py`)
 
 - `test_routes_table_matches_registered_routes`: parse the rows of the "Routes" table whose first cell is `` `METHOD path...` ``, take the method and the path up to `?` or `[`, and compare the set with `{(r.method, r.path) for r in routes.build_routes()}` with the leading `/` removed.
-- `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" contains "paused" and contains "never" (never observed). The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
+- `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" says the cron "ships paused" (bold allowed) and contains "never" (never observed). The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
 - `test_local_links_exist`: every Markdown link or image target that is not a URL (`http`, `https`, `mailto`, or `#anchor`) resolves to an existing file under the repository root.
 
 These are example tests over one document, not properties: a README is a single fixed input.
