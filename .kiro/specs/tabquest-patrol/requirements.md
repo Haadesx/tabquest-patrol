@@ -595,3 +595,13 @@ Found in a harsh-judge pass of the v1.4 stack. The Patrol_Log_Page had no contro
 
 1. THE empty state SHALL point to the "Add a Target" form and SHALL still name the Patrol_Agent's `patrol_add_target` tool.
 2. THE README walkthrough SHALL add Targets with the form, SHALL say which parts of it were run by hand and which only in tests, and SHALL NOT say that the page can do something it cannot.
+
+### Requirement 34: Focus never falls to the page body while the page is busy
+
+Found in the v1.5 live keyboard check: pressing Enter on a Target's run button disabled that button, and the browser moved focus to `<body>` for the whole patrol (25 s). The same happened to the confirmation's Remove button. A keyboard user loses their place, which is the `focus-lost` Finding this app reports in other pages.
+
+#### Acceptance Criteria
+
+1. WHILE a patrol, a removal or an add is running, THE Patrol all, run, Remove, confirmation, Add Target and Save TABQUEST_HOME buttons that the busy state blocks SHALL stay focusable, SHALL carry `aria-disabled="true"`, and SHALL do nothing when activated.
+2. WHEN a run button, Patrol all or Add Target is activated with the keyboard, THE focus SHALL stay on that control for the whole call and after it ends.
+3. THE page SHALL NOT use the `disabled` attribute on those buttons.

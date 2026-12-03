@@ -966,3 +966,7 @@ Each room has a "Remove <name>" button after its run button. Pressing it sets `c
 For any URL and value strings (spaces, tabs, newlines, quotes and non-ASCII included) and either mode, `targetRequest(url, mode, value)` is refused with field `url` when the trimmed URL is empty, else with field `value` when the trimmed value is empty. Otherwise its body has exactly two keys, `url` equal to the trimmed URL and `goalText` (mode `goal`) or `taskPath` (mode `path`) equal to the trimmed value. Checked with a seeded generator, 200 cases, in `ui/tests/manage.test.tsx`.
 
 **Validates: Requirements 31.2, 31.3**
+
+### UI: busy buttons keep focus (Requirement 34)
+
+A `disabled` button loses focus in Chromium, and focus goes to `<body>`. The busy-blocked buttons use `aria-disabled="true"` instead, and their handlers return early while busy, so the control keeps focus and assistive technology still hears it as unavailable. CSS styles `[aria-disabled='true']` like `:disabled`. Requirement 31.6 and 32.6 ("disabled") are met through `aria-disabled`.
