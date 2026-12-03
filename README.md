@@ -12,7 +12,7 @@ _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 fr
 
 ## Quick start
 
-Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. You need git, Node 22+ and pnpm.
+Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Re-run the same day on a brand-new `KIROCREW_HOME`: steps 2 and 3 with Patrol installed from the GitHub URL at `main` 80d0fc7, steps 4 and 5 with the v1.7 fix (the run took 30 s, same trap); step 1 reused an existing TabQuest build. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
 
 1. Build TabQuest, which does the exploring:
 
@@ -36,7 +36,7 @@ Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gat
 4. In the Add a Target form at the bottom, enter `https://haadesx.github.io/Kiroween26/fixtures/`, choose "Task file path", enter `<tabquest>/tasks/cursed-checkout.task.json` (`<tabquest>` is the checkout from step 1) and press Add Target.
 5. Press "Patrol all targets". On the verified machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it.
 
-Who ran each step, and what is still unverified (for example, typing the path into the setup panel by hand and the App Store trust prompt): [the full walkthrough](#try-it-a-judges-walkthrough).
+Who ran each step, and what is still unverified (for example, the App Store trust prompt): [the full walkthrough](#try-it-a-judges-walkthrough).
 
 ## Features
 
@@ -99,7 +99,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
 5. **Open the Patrol log**: the ghost icon in the dashboard sidebar, or `/apps/tabquest-patrol` (verified). The page is served from the committed `ui/dist/index.mjs`. After the CLI install there was no `ui/node_modules`, so the manifest's `onInstall` build (`cd ui && npm install && npm run build`) did not run in this flow. Whether it runs on other install paths is **unverified**.
 
-6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel. Paste the checkout path there. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`; that route call was verified, and typing into the panel by hand was not.
+6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel. Paste the checkout path there. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`. Typing the path and pressing Enter was verified keyboard-only on Crew 0.14.0, Windows, in a signed-in headless Chromium (v1.7): focus moves to the "Patrol log" heading and the page announces "TABQUEST_HOME saved. The TabQuest CLI was found." A folder without a built CLI keeps the panel and the focus, and the page announces the problem.
 
 7. **Add Targets** with the "Add a Target" form at the bottom of the Patrol log (v1.5, verified keyboard-only in a signed-in headless Chromium on Crew 0.14.0, Windows). Enter the page URL, pick "Task file path" and enter a task file on the gateway machine, for example `C:/path/to/tabquest/tasks/cursed-checkout.task.json`, then press Add Target. An empty field, a refused URL, or a task file that is missing, is not JSON or is not a valid task is named in the form, and the field gets focus. Each Target has a "Remove <Target>" button that asks first (Remove or Keep; Escape keeps).
 
@@ -302,6 +302,8 @@ Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a rea
 **v1.5, from a harsh-judge pass (#16).** Kiro noticed that the page could neither add nor remove a Target, and that this README said removal was on the page. It specified the form and the Remove confirmation first (Requirements 31 to 33, Property 34), built them, and drove them keyboard-only on the test gateway. That live run found two older bugs, each specified before its fix: a busy run button dropped focus to the page body for the whole 25 s patrol (Requirement 34), and the page background stopped at the first screen inside Crew's scrolling column (Requirement 35). Of 27 mutants of the v1.5 code, 26 were caught; the survivor is equivalent (it swaps two functions that behave the same at that call).
 
 **v1.6, Draft fix checked in Crew (#22).** The Draft fix dialog had only been tested in jsdom. Kiro opened it on the test gateway after a live patrol, keyboard-only. The trap draft read well; the blocked draft, which has no container and no replay keys, said "Replay the keys none recorded" and spoke of "the container" in two places. Kiro specified the wording first (Requirement 36, Property 35), and Property 35 failed on the old code before the fix. It then re-opened the dialog in Crew. 11 mutants of the change were each caught by a test.
+
+**v1.7, the setup panel keeps focus (#24).** Kiro re-ran the Quick start on a brand-new gateway, installing from the GitHub URL. Saving the path in the setup panel worked, but the panel disappeared with the focused control in it, and focus fell to the page body: the `focus-lost` Finding this app reports on other pages. Kiro specified the behaviour first (Requirement 37), wrote UI tests (3 of 4 failed on the old code), fixed it and re-checked it in Crew. 8 mutants of the change were each caught by a test.
 
 ## Licence
 
