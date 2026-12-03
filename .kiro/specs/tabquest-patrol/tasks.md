@@ -545,3 +545,10 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - **Property 35**
   - _Requirements: 36.1-36.5_
 - [x] 47. Live check on the isolated gateway: open the Draft fix of a `blocked` Finding with no container and no replay keys; KIRO_LOG row
+
+## v1.7: setup panel focus (MuditxGarg/tabquest-patrol#24)
+
+- [x] 48. Spec first: Requirement 37 and the v1.7 design note
+- [x] 49. `saveHome` returns the refreshed state; focus the heading and announce on success, announce the problem when setup is still needed; UI tests for the three outcomes red on the old code; mutation check; rebuild `ui/dist`
+  - _Requirements: 37.1-37.4_
+- [x] 50. Live re-check on the isolated gateway (type the path, Enter, focus on the heading, announcement); KIRO_LOG row

@@ -625,3 +625,18 @@ Found in a live check on the isolated Crew 0.14.0 gateway (MuditxGarg/tabquest-p
 3. IF the Finding has no container, THEN THE Fix_Draft Verify section SHALL NOT mention a container.
 4. THE texts "none recorded" and "no named container" SHALL appear in the Fix_Draft only as the values of its `Replay keys` and `Container` lines.
 5. IF the Finding has no container, THEN THE Fix_Draft `Close control` line SHALL say that no close control was looked for because the Finding has no container, and SHALL NOT describe a close control "in the container". The `closeControl` field of the draft-fix response is unchanged.
+
+## v1.7: the setup panel keeps keyboard focus (MuditxGarg/tabquest-patrol#24)
+
+Found while checking the public Quick start against `main` (80d0fc7) on a brand-new Crew 0.14.0 gateway: after typing the TabQuest path into the setup panel and pressing Enter, the save worked, the panel unmounted with the focused control in it, and focus fell to `<body>`. The live region still read "Patrol log refreshed: 0 targets." Requirement 34 covered busy buttons, not a control that disappears.
+
+### Requirement 37: Saving TABQUEST_HOME never drops focus
+
+**User Story:** As a keyboard user setting up Patrol, I want to know where I am and whether the CLI was found after I save the path, so that the first step of the Quick start does not lose my place.
+
+#### Acceptance Criteria
+
+1. WHEN a save through the setup panel succeeds and the refreshed state no longer needs setup, THE Patrol_Log_Page SHALL move focus to the "Patrol log" heading and SHALL announce "TABQUEST_HOME saved. The TabQuest CLI was found." in the live region.
+2. WHEN a save succeeds and the refreshed state still needs setup, THE setup panel SHALL stay, focus SHALL stay on the control that submitted it, and THE live region SHALL announce "TABQUEST_HOME saved, but the TabQuest CLI was not found." followed by the state route's problem message when it gives one.
+3. IF the state route refuses the save, THEN THE Patrol_Log_Page SHALL show the route's message as Requirement 28 reads it, focus SHALL stay on the control that submitted the form, and the setup panel SHALL stay.
+4. AFTER any save, THE focused element SHALL NOT be `<body>`.

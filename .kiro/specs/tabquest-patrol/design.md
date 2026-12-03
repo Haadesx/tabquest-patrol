@@ -997,3 +997,9 @@ With no container, the `Close control` line reads `- Close control: Not looked f
 For any `trap` or `blocked` Finding whose container is `None` or a string that does not contain a placeholder text, any list of Keys (empty included), any Close_Control_Presence, and a regression spec path or a codegen problem: (a) "none recorded" and "no named container" appear only on the `- Replay keys:` and `- Container:` lines; (b) the first Verify bullet starts with "Replay the keys" exactly when the replay list is not empty; (c) the Verify section mentions "container" exactly when the Finding has a container; (d) the heading contains a container phrase exactly when the Finding has a container; (e) with no container, the `- Close control:` line does not contain "in the container". Hypothesis, 200 examples, `backend/tests/properties/test_property_35.py`.
 
 **Validates: Requirements 36.1, 36.2, 36.3, 36.4, 36.5**
+
+## v1.7: focus after saving TABQUEST_HOME (Requirement 37)
+
+`saveHome` returns the refreshed state, so `App` knows whether the setup panel will stay. When the new state no longer needs setup, `App` focuses the `<h1>` (`tabIndex={-1}`) after React has removed the panel, the same target as after a removal (Requirement 32), and announces the success. When setup is still needed, the panel stays mounted (same component, same input), so the submitting control keeps focus; `App` announces the route's `cliProblem.message`. A refused save goes to the page error alert as before and leaves the panel and focus alone.
+
+No new property: the save has three outcomes (setup no longer needed, still needed, refused), and the UI tests cover each one with the keyboard, plus Requirement 37.4 checked after each. A random generator over three cases adds nothing that the three tests do not.
