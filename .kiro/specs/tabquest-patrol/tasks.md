@@ -534,3 +534,5 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 - [ ] 42. Live check on the isolated gateway: add a Target with the form, run it, remove it, keyboard only; KIRO_LOG row
 - [ ] 43. Busy buttons use `aria-disabled` and ignore activation, so focus stays on them (Patrol all, run, Remove, confirmation, Add Target, Save TABQUEST_HOME); tests that focus stays put; live re-check
   - _Requirements: 34.1-34.3_
+- [ ] 44. `.patrol { flex-shrink: 0 }` so the page root grows with its content in the host's flex column; CSS guard test; live check that the root's height equals its scroll height
+  - _Requirements: 35.1_

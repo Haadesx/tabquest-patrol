@@ -970,3 +970,7 @@ For any URL and value strings (spaces, tabs, newlines, quotes and non-ASCII incl
 ### UI: busy buttons keep focus (Requirement 34)
 
 A `disabled` button loses focus in Chromium, and focus goes to `<body>`. The busy-blocked buttons use `aria-disabled="true"` instead, and their handlers return early while busy, so the control keeps focus and assistive technology still hears it as unavailable. CSS styles `[aria-disabled='true']` like `:disabled`. Requirement 31.6 and 32.6 ("disabled") are met through `aria-disabled`.
+
+### UI: the page root in the host's flex column (Requirement 35)
+
+Crew 0.14.0 renders the app inside `main.flex.flex-col.overflow-y-auto` (seen live: the parent's computed `display` is `flex`). A flex item shrinks by default, so `.patrol { min-height: 100% }` alone ended at the viewport height and the content overflowed it. `flex-shrink: 0` keeps the root at its content height; the host's `main` scrolls it. jsdom has no layout, so the unit test only guards the CSS rule; the live check measures the root's height against its scroll height.

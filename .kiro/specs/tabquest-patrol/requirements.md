@@ -605,3 +605,11 @@ Found in the v1.5 live keyboard check: pressing Enter on a Target's run button d
 1. WHILE a patrol, a removal or an add is running, THE Patrol all, run, Remove, confirmation, Add Target and Save TABQUEST_HOME buttons that the busy state blocks SHALL stay focusable, SHALL carry `aria-disabled="true"`, and SHALL do nothing when activated.
 2. WHEN a run button, Patrol all or Add Target is activated with the keyboard, THE focus SHALL stay on that control for the whole call and after it ends.
 3. THE page SHALL NOT use the `disabled` attribute on those buttons.
+
+### Requirement 35: The dark page background covers the whole page
+
+Found in the same live check: the Crew 0.14.0 page shell puts the app's `<main>` in a column flex container that scrolls (`overflow-y: auto`). The flex item shrank to the viewport height (858 px of 1983 px of content), so below the first screen the page's light text sat on the host's white background.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page root SHALL NOT shrink below its content height inside a flex container, so that its background is behind all of its content at any scroll position.
