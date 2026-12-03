@@ -974,3 +974,26 @@ A `disabled` button loses focus in Chromium, and focus goes to `<body>`. The bus
 ### UI: the page root in the host's flex column (Requirement 35)
 
 Crew 0.14.0 renders the app inside `main.flex.flex-col.overflow-y-auto` (seen live: the parent's computed `display` is `flex`). A flex item shrinks by default, so `.patrol { min-height: 100% }` alone ended at the viewport height and the content overflowed it. `flex-shrink: 0` keeps the root at its content height; the host's `main` scrolls it. jsdom has no layout, so the unit test only guards the CSS rule; the live check measures the root's height against its scroll height.
+
+## v1.6: Fix_Draft wording for Findings without a container or replay keys
+
+`build_fix_draft` keeps the two field lines as they are (`- Container: no named container`, `- Replay keys: none recorded`), because there the placeholder is a value. The heading and the first Verify bullet are now built from the cases (Requirement 36):
+
+| container | replay keys | heading | first Verify bullet |
+|---|---|---|---|
+| named | some | `# Draft fix: <kind> in "<container>"` | Replay the keys `K1` -> `K2` and check that focus now leaves the container or reaches the goal. |
+| none | some | `# Draft fix: <kind>` | Replay the keys `K1` -> `K2` and check that focus now reaches the goal. |
+| named | none | `# Draft fix: <kind> in "<container>"` | The trace recorded no replay keys for this finding. From the start of the page, use Tab, Shift+Tab, Enter, Space and Escape, and check that focus can leave the container and reach the goal. |
+| none | none | `# Draft fix: <kind>` | The trace recorded no replay keys for this finding. From the start of the page, use Tab, Shift+Tab, Enter, Space and Escape, and check that focus can reach the goal. |
+
+(`<kind>` is `keyboard trap` or `blocked goal`; the quotes are the curly quotes the code writes; `->` stands for the arrow U+2192.)
+
+With no container, the `Close control` line reads `- Close control: Not looked for: the finding has no container.` whatever Close_Control_Presence says (Requirement 36.5). The response's `closeControl` value is not changed, so the route contract and the UI stay as they are.
+
+### Properties
+
+#### Property 35: A Fix_Draft sentence never contains a placeholder
+
+For any `trap` or `blocked` Finding whose container is `None` or a string that does not contain a placeholder text, any list of Keys (empty included), any Close_Control_Presence, and a regression spec path or a codegen problem: (a) "none recorded" and "no named container" appear only on the `- Replay keys:` and `- Container:` lines; (b) the first Verify bullet starts with "Replay the keys" exactly when the replay list is not empty; (c) the Verify section mentions "container" exactly when the Finding has a container; (d) the heading contains a container phrase exactly when the Finding has a container; (e) with no container, the `- Close control:` line does not contain "in the container". Hypothesis, 200 examples, `backend/tests/properties/test_property_35.py`.
+
+**Validates: Requirements 36.1, 36.2, 36.3, 36.4, 36.5**
