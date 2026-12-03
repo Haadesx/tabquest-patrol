@@ -505,5 +505,5 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 - [x] 32. Live check on the isolated gateway: the agent runs fixture Targets through `patrol_run` and reads `patrol_report`; `kirocrew cron trigger` runs the cron once; a queued notification reaches the bell
 
-- [ ] 33. README and KIRO_LOG
+- [x] 33. README and KIRO_LOG
   - _Requirements: 27.1, 27.2_
