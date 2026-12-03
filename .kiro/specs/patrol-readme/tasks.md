@@ -14,8 +14,8 @@
     - _Requirements: 1.1-1.5_
   - [x] 3.3 Doc tests and the backend suite pass; `npm test` unaffected
 - [x] 4. KIRO_LOG row
-- [ ] 5. No control characters in Markdown
-  - [ ] 5.1 `control_characters` scanner, Property 4 (Hypothesis, 200 examples) and the file test; red on f98f866's README
+- [x] 5. No control characters in Markdown
+  - [x] 5.1 `control_characters` scanner, Property 4 (Hypothesis, 200 examples) and the file test; red on f98f866's README
     - _Requirements: 4.5_
-  - [ ] 5.2 Remove the U+0007 from README line 25; Requirements 1.5 and 2.4 brought up to v1.3 and v1.5
+  - [x] 5.2 Remove the U+0007 from README line 25; Requirements 1.5 and 2.4 brought up to v1.3 and v1.5
     - _Requirements: 1.5, 2.4, 4.5_
