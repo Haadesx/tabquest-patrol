@@ -14,9 +14,11 @@ call (:mod:`backend.routes`), against the same Storage_Dir (``<app dir>/data``, 
 same body. Two things differ, and both are stated in the result:
 
 - this process has no gateway state, so ``patrol_run`` cannot call
-  ``state.notify``. It records each notification the route would have sent under
-  ``pendingNotifications``, with ``delivered`` 0, for the agent to send with
-  ``kirocrew-core`` ``send_notification``;
+  ``state.notify``. It writes each notification the route would have sent to the
+  Outbox (``data/outbox/``) and reports ``delivered`` 0 and ``queued``. The Relay,
+  a task the app starts in the gateway, delivers them with ``state.notify``.
+  (``kirocrew-core`` ``send_notification`` is refused for an app's cron session:
+  ``forbidden for app tokens``.);
 - the run lock is shared with the gateway through a file lock in the Storage_Dir,
   so a Target cannot run in the dashboard and through the agent at the same time.
 
@@ -99,10 +101,10 @@ TOOLS: list[dict[str, Any]] = [
         "name": "patrol_run",
         "description": (
             "Run the TabQuest CLI for ONE Target (a bounded keyboard audit, up to 180 s) and "
-            "record the run. Returns the run summary. Notifications for new trap or blocked "
-            "Findings and for a newly truncated run cannot be sent from this tool: they are "
-            "returned under pendingNotifications (title, body), and delivered is 0. Send each "
-            "one with kirocrew-core send_notification. Then call patrol_report."
+            "record the run. Returns the run summary. The Crew notifications for new trap or "
+            "blocked Findings and for a newly truncated run are queued (queued) and the app "
+            "delivers them itself within seconds; do not send notifications. Then call "
+            "patrol_report."
         ),
         "inputSchema": {
             "type": "object",
@@ -174,24 +176,22 @@ def check_arguments(tool: dict, args: Any) -> dict:
     return args
 
 
-def collecting_notifier(sink: list[dict]) -> routes.Notifier:
-    """A notifier that records each message and reports it as not delivered."""
+def counting(notifier: routes.Notifier, count: list[int]) -> routes.Notifier:
+    """Wrap ``notifier`` to count the messages it was given."""
 
     def note(title: str, body: str, meta: dict) -> bool:
-        sink.append({"title": title, "body": body, "meta": meta})
-        return False
+        count[0] += 1
+        return notifier(title, body, meta)
 
     return note
 
 
 def _call_run(args: dict) -> routes.Response:
-    pending: list[dict] = []
-    resp = routes.run_targets({"targetId": args["targetId"]}, notifier=collecting_notifier(pending))
+    count = [0]
+    resp = routes.run_targets({"targetId": args["targetId"]}, notifier=counting(routes.outbox_notifier(), count))
     if resp.status == 200:
         body = dict(resp.body)
-        body["pendingNotifications"] = routes.guard(
-            [{"title": p["title"], "body": p["body"]} for p in pending]
-        )
+        body["queued"] = count[0]
         return routes.Response(resp.status, body)
     return resp
 

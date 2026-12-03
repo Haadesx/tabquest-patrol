@@ -56,6 +56,6 @@ The `patrol_draft_fix` tool (the `draft-fix` route's handler; `targetId` and `fi
 
 ## Notifications
 
-A run plans one Crew notification per `new` trap or blocked Finding against the previous usable run, never on a baseline, never for `intentional-loop`, `completed` or `focus-lost`, and an inconclusive notice (not a trap alert) when a run becomes truncated. An unchanged rerun plans nothing. A run from the Patrol log page sends them itself. `patrol_run` cannot: it returns them under `pendingNotifications`, and the agent sends each one, unchanged and once, with `kirocrew-core` `send_notification`.
+A run plans one Crew notification per `new` trap or blocked Finding against the previous usable run, never on a baseline, never for `intentional-loop`, `completed` or `focus-lost`, and an inconclusive notice (not a trap alert) when a run becomes truncated. An unchanged rerun plans nothing. A run from the Patrol log page sends them itself. A `patrol_run` from the agent queues them in the app's outbox, and the app delivers them from the gateway within seconds, so the agent sends none.
 
 The agent reaches the app only through the `tabquest-patrol:patrol` tools. A `curl` call to `/api/apps/tabquest-patrol/...` from an agent session is refused with 403 `Token required`.

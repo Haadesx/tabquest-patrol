@@ -539,6 +539,41 @@ def gateway_notifier(request: Any, ctx: Any) -> Notifier | None:
     return send
 
 
+def outbox_notifier() -> Notifier:
+    """A notifier for a process with no gateway state (the Patrol MCP server).
+
+    It queues each message in the Outbox and reports it as not delivered (False),
+    so ``delivered`` stays honest. The Relay in the gateway delivers it later.
+    """
+
+    def queue(title: str, body: str, meta: dict) -> bool:
+        storage.queue_notification({"title": title, "body": body, "meta": meta})
+        return False
+
+    return queue
+
+
+def drain_outbox(notifier: Notifier | None) -> int:
+    """Deliver queued notifications oldest first; returns how many were delivered.
+
+    Stops at the first message that is not delivered and keeps it and every later
+    one, so the order holds and nothing is lost (Requirements 24.2, 24.3). Only one
+    drain runs at a time, across processes.
+    """
+    if notifier is None:
+        return 0
+    delivered = 0
+    with storage.outbox_locked() as got:
+        if not got:
+            return 0
+        for rel, note in storage.outbox_entries():
+            if not notifier(note["title"], note["body"], note["meta"]):
+                break
+            storage.delete_file(rel)
+            delivered += 1
+    return delivered
+
+
 def _notify_run(target: dict, run: dict, previous: dict | None, notifier: Notifier | None) -> dict:
     plan = pc.plan_notifications(previous, run)
     notes = pc.notification_messages(target["url"], run, plan)

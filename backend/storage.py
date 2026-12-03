@@ -7,7 +7,8 @@ if missing. Layout::
     <storage>/tasks/         Task_Files the app generated from goal text
     <storage>/traces/        one Trace file per Run
     <storage>/codegen/       codegen output
-    <storage>/locks/         lock files (v1.3): store.lock, run-<targetId>.lock
+    <storage>/locks/         lock files (v1.3): store.lock, run-<targetId>.lock, outbox.lock
+    <storage>/outbox/        notifications the MCP server queued for the gateway (v1.3)
 
 Every write goes through a temp file in the same directory and ``os.replace``.
 
@@ -22,6 +23,7 @@ import copy
 import json
 import os
 import re
+import secrets
 import tempfile
 import threading
 import time
@@ -38,6 +40,8 @@ TASKS_DIR = "tasks"
 TRACES_DIR = "traces"
 CODEGEN_DIR = "codegen"
 LOCKS_DIR = "locks"
+OUTBOX_DIR = "outbox"
+OUTBOX_LOCK_FILE = "outbox.lock"
 STORE_LOCK_FILE = "store.lock"
 #: How long a Store read or write waits for another process before it fails.
 STORE_LOCK_TIMEOUT_S = 30.0
@@ -90,7 +94,7 @@ def bind(base: Path | str) -> Path:
     p.mkdir(parents=True, exist_ok=True)
     with _lock:
         _base = p
-    for sub in (TASKS_DIR, TRACES_DIR, CODEGEN_DIR, LOCKS_DIR):
+    for sub in (TASKS_DIR, TRACES_DIR, CODEGEN_DIR, LOCKS_DIR, OUTBOX_DIR):
         (p / sub).mkdir(exist_ok=True)
     return p
 
@@ -311,6 +315,63 @@ def mutate_store(fn: Callable[[pc.Store], T]) -> T:
         for rel in dropped_paths:
             delete_file(rel)
         return result
+
+
+# --------------------------------------------------------------------------
+# Outbox (v1.3): notifications queued by a process without gateway state
+# --------------------------------------------------------------------------
+
+_outbox_seq = 0
+_OUTBOX_NAME_RE = re.compile(r"^[0-9]{20}-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.json$")
+
+
+def queue_notification(note: dict) -> str:
+    """Write one notification (``title``, ``body``, ``meta``) to the Outbox.
+
+    File names sort in queue order: nanosecond time, process id, a per-process
+    sequence number and a random suffix. Returns the path relative to the Storage_Dir.
+    """
+    global _outbox_seq
+    with _lock:
+        _outbox_seq = (_outbox_seq + 1) % 1_000_000
+        seq = _outbox_seq
+    name = f"{time.time_ns():020d}-{os.getpid() % 100_000_000:08d}-{seq:06d}-{secrets.token_hex(4)}.json"
+    rel = f"{OUTBOX_DIR}/{name}"
+    data = json.dumps({"title": note["title"], "body": note["body"], "meta": note.get("meta", {})}).encode("utf-8")
+    _atomic_write_bytes(resolve_inside(storage_dir(), rel), data)
+    return rel
+
+
+def outbox_entries() -> list[tuple[str, dict]]:
+    """Queued notifications, oldest first. A file that does not parse is skipped and left in place."""
+    d = storage_dir() / OUTBOX_DIR
+    if not d.is_dir():
+        return []
+    out: list[tuple[str, dict]] = []
+    for p in sorted(d.iterdir(), key=lambda x: x.name):
+        if not _OUTBOX_NAME_RE.match(p.name):
+            continue  # temp files of a write in progress, or anything else
+        try:
+            note = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(note, dict) and isinstance(note.get("title"), str) and isinstance(note.get("body"), str):
+            meta = note.get("meta")
+            out.append((f"{OUTBOX_DIR}/{p.name}", {"title": note["title"], "body": note["body"],
+                                                     "meta": meta if isinstance(meta, dict) else {}}))
+    return out
+
+
+@contextmanager
+def outbox_locked(timeout: float = 0.0) -> Iterator[bool]:
+    """The Outbox drain lock: yields whether it was taken, so one drain runs at a time."""
+    lock = ProcessLock(storage_dir() / LOCKS_DIR / OUTBOX_LOCK_FILE)
+    got = lock.acquire(timeout)
+    try:
+        yield got
+    finally:
+        if got:
+            lock.release()
 
 
 # --------------------------------------------------------------------------

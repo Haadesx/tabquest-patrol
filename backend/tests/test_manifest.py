@@ -90,10 +90,11 @@ def test_cron():
     assert cron["silent"] is True
     assert cron["agent"] == "patrol"
     message = cron["message"]
-    # Requirements 5.4, 15.14, 24.3 (v1.3): tools in order, pending notifications sent once.
+    # Requirements 5.4, 15.14, 24.5 (v1.3): tools in order; the app, not the agent, notifies.
     order = [message.index(tool) for tool in ("patrol_state", "patrol_run", "patrol_report")]
     assert order == sorted(order)
-    assert "pendingNotifications" in message and "send_notification" in message
+    assert "delivers the Crew notifications" in message and "send no notification" in message
+    assert "send_notification" not in message
     assert "/api/apps/" not in message and "curl" not in message
 
 

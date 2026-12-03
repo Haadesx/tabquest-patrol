@@ -95,25 +95,83 @@ def test_a_raising_handler_is_one_error_and_not_the_end(data_dir, monkeypatch):
 
 
 @needs_node
-def test_patrol_run_returns_pending_notifications(configured, monkeypatch):
-    """Requirement 24.1 with the fake CLI: baseline, then a new trap, then an unchanged rerun."""
+def test_patrol_run_queues_notifications_for_the_relay(configured, monkeypatch):
+    """Requirement 24.1-24.2 with the fake CLI: baseline, then a new trap, then an unchanged rerun."""
     tid = add_target()
     call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "patrol_run", "arguments": {"targetId": tid}}}
     monkeypatch.setenv("FAKE_EXIT", "0")
     monkeypatch.setenv("FAKE_FINDINGS", "[]")
     first = _payload(mcp_server.handle_message(call))
-    assert first["pendingNotifications"] == []
+    assert first["queued"] == 0 and storage.outbox_entries() == []
     monkeypatch.setenv("FAKE_EXIT", "1")
     monkeypatch.delenv("FAKE_FINDINGS")
     second = _payload(mcp_server.handle_message(call))
     (result,) = second["results"]
     assert result["notification"] == {"type": "regression", "alerts": 1, "delivered": 0}
-    (note,) = second["pendingNotifications"]
-    assert set(note) == {"title", "body"}
+    assert second["queued"] == 1
+    ((_rel, note),) = storage.outbox_entries()
     assert "trap" in note["title"] and "example.com" in note["title"]
-    assert "Tab" in note["body"]
+    assert "Tab" in note["body"] and note["meta"]["targetId"] == tid
     third = _payload(mcp_server.handle_message(call))
-    assert third["pendingNotifications"] == []
+    assert third["queued"] == 0
+    # the Relay hands the queued message to state.notify exactly as the run route does
+    calls = []
+
+    class State:
+        def notify(self, source, title, body, meta=None):
+            calls.append((source, title, body, meta))
+
+    notifier = routes.gateway_notifier(None, type("Ctx", (), {"http_app": {"state": State()}})())
+    assert routes.drain_outbox(notifier) == 1
+    assert calls == [("tabquest-patrol", note["title"], note["body"], note["meta"])]
+    assert storage.outbox_entries() == []
+
+
+def test_relay_task_starts_on_startup_and_stops_on_shutdown(tmp_path, monkeypatch):
+    """Requirements 24.2 and 24.4: on_startup starts the Relay with the gateway state's notify."""
+    import asyncio
+
+    from backend import app_hooks
+
+    calls = []
+
+    class State:
+        def notify(self, source, title, body, meta=None):
+            calls.append(title)
+
+    class Ctx:
+        data_dir = tmp_path / "data"
+        http_app = {"state": State()}
+
+    monkeypatch.setattr(app_hooks, "RELAY_INTERVAL_S", 0.05)
+
+    async def scenario():
+        await app_hooks.on_startup(Ctx())
+        try:
+            assert app_hooks._relay_task is not None and not app_hooks._relay_task.done()
+            storage.queue_notification({"title": "queued while running", "body": "b", "meta": {}})
+            for _ in range(100):
+                if calls:
+                    break
+                await asyncio.sleep(0.05)
+        finally:
+            await app_hooks.on_shutdown(Ctx())
+        assert app_hooks._relay_task is None
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        storage.unbind()
+        routes.reset_busy()
+    assert calls == ["queued while running"]
+
+
+def test_no_gateway_notify_keeps_the_outbox(data_dir):
+    """Requirement 24.3: without notify, nothing is dropped."""
+    storage.queue_notification({"title": "t", "body": "b", "meta": {}})
+    assert routes.drain_outbox(None) == 0
+    assert routes.drain_outbox(lambda *a: False) == 0
+    assert len(storage.outbox_entries()) == 1
 
 
 # ---------------------------------------------------------------------------
