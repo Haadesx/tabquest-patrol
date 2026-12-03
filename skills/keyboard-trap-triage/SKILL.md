@@ -42,7 +42,7 @@ Precedence when a trace holds several kinds: trap, then blocked, then focus-lost
 
 ## Baseline
 
-The first run of a Target is a baseline. Every finding is `new`. Say "baseline", not "regressions". Later runs diff against the previous usable run into `new`, `fixed` and `unchanged`.
+The first run of a Target is a baseline. Every finding is `new`. Say "baseline", not "regressions". Later runs diff against the previous usable run into `new`, `fixed` and `unchanged`. When the latest run is truncated (inconclusive), earlier Findings it did not reach are `unseen`: say they were not reached, never that they are fixed.
 
 ## Fix patterns for a trap
 

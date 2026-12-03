@@ -61,7 +61,7 @@ export interface Verdict {
   findings?: Finding[]
 }
 
-export type DiffStatus = 'new' | 'fixed' | 'unchanged'
+export type DiffStatus = 'new' | 'fixed' | 'unchanged' | 'unseen'
 
 export interface DiffEntry {
   status: DiffStatus
@@ -79,6 +79,7 @@ export interface Counts {
   new: number
   fixed: number
   unchanged: number
+  unseen?: number
 }
 
 export interface DiffBasis {

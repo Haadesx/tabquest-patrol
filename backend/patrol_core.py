@@ -618,6 +618,18 @@ def diff_runs(earlier: RunRecord | None, later: RunRecord) -> StoreDiff:
     }
 
 
+def report_diff(earlier: RunRecord | None, later: RunRecord) -> StoreDiff:
+    """``diff_runs`` for the report: a truncated later run fixes nothing (Requirement 22).
+
+    A Finding absent from a truncated run was not reached, so it is ``unseen``, not ``fixed``.
+    """
+    d = diff_runs(earlier, later)
+    if is_truncated(later):
+        for e in d["entries"]:
+            if e["status"] == "fixed":
+                e["status"] = "unseen"
+    return d
+
 def deep_copy(value: Any) -> Any:
     return copy.deepcopy(value)
 

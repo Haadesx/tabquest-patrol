@@ -101,3 +101,18 @@ def test_pre_v12_generated_target_without_goal_text_gets_fallback_label(data_dir
     (entry,) = routes.targets_list().body["targets"]
     assert entry["targetId"] == tid and entry["taskLabel"] == "goal task"
     assert routes.report(tid).body["reports"][0]["taskLabel"] == "goal task"
+
+
+@needs_node
+def test_truncated_run_reports_unseen_not_fixed(configured, monkeypatch):
+    tid = add_target()
+    _run(monkeypatch, tid, [DONE, LOOP], Recorder(), truncated=False, exit_code=0)
+    _run(monkeypatch, tid, [DONE], Recorder(), truncated=True, exit_code=3)
+    rep = routes.report(tid).body["reports"][0]
+    assert rep["counts"] == {"new": 0, "fixed": 0, "unchanged": 1, "unseen": 1}
+    statuses = {e["finding"]["kind"]: e["status"] for e in rep["diff"]["entries"]}
+    assert statuses == {"completed": "unchanged", "intentional-loop": "unseen"}
+    # a complete rerun diffs against the truncated run: nothing is unseen any more
+    _run(monkeypatch, tid, [DONE], Recorder(), truncated=False, exit_code=0)
+    rep = routes.report(tid).body["reports"][0]
+    assert rep["counts"]["unseen"] == 0

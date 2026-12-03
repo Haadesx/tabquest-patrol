@@ -318,6 +318,12 @@ var GROUPS = [
 	{
 		status: "unchanged",
 		title: "Unchanged"
+	},
+	{
+		status: "unseen",
+		title: "Not seen (truncated run)",
+		onlyIfAny: true,
+		note: "The latest run stopped at its bounds before reaching these earlier findings. They are not fixed."
 	}
 ];
 function DiffPanel({ report, onDraftFix }) {
@@ -334,28 +340,33 @@ function DiffPanel({ report, onDraftFix }) {
 			diff.baseline && /* @__PURE__ */ jsx("p", { children: "baseline: this is the first run, so every finding is listed as new." }),
 			GROUPS.map((g) => {
 				const items = entriesOf(diff, g.status);
-				return /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("h4", { children: [
-					g.title,
-					" (",
-					items.length,
-					")"
-				] }), items.length === 0 ? /* @__PURE__ */ jsx("p", { children: "None." }) : /* @__PURE__ */ jsx("ul", { children: items.map((e) => /* @__PURE__ */ jsxs("li", { children: [
-					/* @__PURE__ */ jsx("strong", { children: e.finding.kind }),
-					" in ",
-					e.finding.container ?? "no container",
-					". Keys:",
-					" ",
-					e.finding.replay.join(", ") || "none",
-					". ",
-					e.finding.explanation,
-					onDraftFix && canDraftFix(report, e) && /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("button", {
-						type: "button",
-						className: "draft-fix-button",
-						"aria-label": `Draft fix: ${e.finding.kind} in ${e.finding.container ?? "no container"}`,
-						onClick: (ev) => onDraftFix(report, e, ev.currentTarget),
-						children: "Draft fix"
-					})] })
-				] }, e.key)) })] }, g.status);
+				if (g.onlyIfAny && items.length === 0) return null;
+				return /* @__PURE__ */ jsxs("div", { children: [
+					/* @__PURE__ */ jsxs("h4", { children: [
+						g.title,
+						" (",
+						items.length,
+						")"
+					] }),
+					g.note && /* @__PURE__ */ jsx("p", { children: g.note }),
+					items.length === 0 ? /* @__PURE__ */ jsx("p", { children: "None." }) : /* @__PURE__ */ jsx("ul", { children: items.map((e) => /* @__PURE__ */ jsxs("li", { children: [
+						/* @__PURE__ */ jsx("strong", { children: e.finding.kind }),
+						" in ",
+						e.finding.container ?? "no container",
+						". Keys:",
+						" ",
+						e.finding.replay.join(", ") || "none",
+						". ",
+						e.finding.explanation,
+						onDraftFix && canDraftFix(report, e) && /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "draft-fix-button",
+							"aria-label": `Draft fix: ${e.finding.kind} in ${e.finding.container ?? "no container"}`,
+							onClick: (ev) => onDraftFix(report, e, ev.currentTarget),
+							children: "Draft fix"
+						})] })
+					] }, e.key)) })
+				] }, g.status);
 			})
 		]
 	});

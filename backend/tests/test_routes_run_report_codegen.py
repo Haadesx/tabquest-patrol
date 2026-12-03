@@ -182,7 +182,7 @@ def test_report_one_run_is_baseline_and_two_runs_diff(configured, monkeypatch):
     routes.run_targets({"targetId": tid})
     second = routes.report(tid).body["reports"][0]
     assert second["diff"]["baseline"] is False
-    assert second["counts"] == {"new": 0, "fixed": 1, "unchanged": 0}
+    assert second["counts"] == {"new": 0, "fixed": 1, "unchanged": 0, "unseen": 0}
     assert second["verdict"]["status"] == "inconclusive"
 
 

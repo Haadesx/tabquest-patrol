@@ -605,7 +605,7 @@ def run_targets(body: Any, notifier: Notifier | None = None) -> Response:
 
 
 def _diff_counts(diff: dict) -> dict:
-    counts = {"new": 0, "fixed": 0, "unchanged": 0}
+    counts = {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0}
     for e in diff["entries"]:
         counts[e["status"]] += 1
     return counts
@@ -623,17 +623,17 @@ def _report_for(store: pc.Store, target: dict) -> dict:
             "latestRunAt": None,
             "runId": None,
             "diff": None,
-            "counts": {"new": 0, "fixed": 0, "unchanged": 0},
+            "counts": {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0},
         }
     latest = runs[-1]
     usable = [r for r in runs if r["verdict"]["status"] not in ("error", "not-run")]
     diff = None
-    counts = {"new": 0, "fixed": 0, "unchanged": 0}
+    counts = {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0}
     basis = None
     if usable:
         later = usable[-1]
         earlier = usable[-2] if len(usable) >= 2 else None
-        diff = pc.diff_runs(earlier, later)
+        diff = pc.report_diff(earlier, later)
         diff["targetId"] = tid
         counts = _diff_counts(diff)
         basis = {

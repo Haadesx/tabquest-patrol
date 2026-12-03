@@ -470,11 +470,11 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 - [ ] 27. Checkpoint: backend pytest, UI test, typecheck, lint and build green; re-run on the isolated gateway (after task 28)
 
-- [ ] 28. A truncated run fixes nothing
-  - [ ] 28.1 `report_diff` in `backend/patrol_core.py`; `_report_for` and `_diff_counts` use it
+- [x] 28. A truncated run fixes nothing
+  - [x] 28.1 `report_diff` in `backend/patrol_core.py`; `_report_for` and `_diff_counts` use it
     - _Requirements: 22.1-22.3_
-  - [ ] 28.2 Property 25 (Hypothesis, 200 examples) and a route test with the fake CLI
+  - [x] 28.2 Property 25 (Hypothesis, 200 examples) and a route test with the fake CLI
     - **Property 25**
     - **Validates: Requirements 22.1, 22.2**
-  - [ ] 28.3 UI "Not seen (truncated run)" group and test; Triage_Skill sentence; rebuild `ui/dist`
+  - [x] 28.3 UI "Not seen (truncated run)" group and test; Triage_Skill sentence; rebuild `ui/dist`
     - _Requirements: 22.4, 22.5_
