@@ -62,7 +62,8 @@ def resolve_cli(tabquest_home: str | None) -> CliPaths:
         raise CliError(
             CliError.CLI_NOT_BUILT,
             "The TabQuest CLI is not built: packages/cli/dist/bin.js is missing under "
-            "TABQUEST_HOME. Build it with: cd $TABQUEST_HOME && pnpm build",
+            "TABQUEST_HOME. To build it, open a terminal in the TabQuest checkout that "
+            "TABQUEST_HOME points at and run pnpm install --frozen-lockfile, then pnpm build.",
         )
     node = shutil.which("node")
     if not node:

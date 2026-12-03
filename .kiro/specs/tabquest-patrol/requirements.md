@@ -640,3 +640,17 @@ Found while checking the public Quick start against `main` (80d0fc7) on a brand-
 2. WHEN a save succeeds and the refreshed state still needs setup, THE setup panel SHALL stay, focus SHALL stay on the control that submitted it, and THE live region SHALL announce "TABQUEST_HOME saved, but the TabQuest CLI was not found." followed by the state route's problem message when it gives one.
 3. IF the state route refuses the save, THEN THE Patrol_Log_Page SHALL show the route's message as Requirement 28 reads it, focus SHALL stay on the control that submitted the form, and the setup panel SHALL stay.
 4. AFTER any save, THE focused element SHALL NOT be `<body>`.
+
+## v1.8: the CLI-not-built message works in any shell (MuditxGarg/tabquest-patrol#26)
+
+Found in the Quick start re-run on Windows (Dec 3): with `TABQUEST_HOME` pointing at an unbuilt checkout, the setup panel says "Build it with: cd $TABQUEST_HOME && pnpm build". That line is POSIX shell. In PowerShell `$TABQUEST_HOME` is an unset shell variable, not the environment variable, so `cd` goes to the wrong folder; Windows PowerShell 5.1 also rejects `&&`. The value may have come from the setup panel and not exist as an environment variable at all. A fresh clone also needs `pnpm install` before `pnpm build`, which the message leaves out.
+
+### Requirement 38: Preflight messages give steps that work in any shell
+
+**User Story:** As a user on Windows, macOS or Linux whose TabQuest checkout is not built yet, I want the setup panel to tell me what to run in words that work in my shell, so that I can fix it without translating a POSIX command.
+
+#### Acceptance Criteria
+
+1. IF `<TABQUEST_HOME>/packages/cli/dist/bin.js` does not exist, THEN THE Backend error SHALL say to open a terminal in the TabQuest checkout that `TABQUEST_HOME` points at and run `pnpm install --frozen-lockfile`, then `pnpm build`, the same commands as Quick start step 1.
+2. THE messages of every `resolve_cli` error (`tabquest-home-unset`, `cli-not-built`, `node-missing`) SHALL NOT contain shell syntax: no `$`, no `&&`, no `%`, no backtick.
+3. THE `cli-not-built` error code and the `GET state` response fields are unchanged; Requirement 4.27 still holds.
