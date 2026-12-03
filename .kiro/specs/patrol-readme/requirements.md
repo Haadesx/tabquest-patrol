@@ -77,3 +77,15 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 1. THE "How Kiro built this" section SHALL link the steering directory, each spec directory, the hooks directory, the custom agent file, the skill file and `docs/KIRO_LOG.md`.
 2. WHEN a spec directory is added under `.kiro/specs/`, THE Doc_Tests SHALL fail until the section links it.
 3. THE "Development" section SHALL list every check that `backend/tests/test_readme.py` makes.
+
+### Requirement 7: Steering matches the code (issue #20)
+
+**User Story:** As a Kiro session working on this repo, I want the always-included steering to describe the code as it is, so that I am not steered back to designs that were removed.
+
+#### Acceptance Criteria
+
+1. Every path in the layout block of `.kiro/steering/structure.md` SHALL exist in the repository, except paths that `.gitignore` names and the block marks as local.
+2. THE layout block SHALL list every module under `backend/` other than `__init__.py`.
+3. THE route list in `structure.md` SHALL name exactly the route paths that `routes.build_routes()` registers.
+4. THE steering SHALL describe the patrol agent as using the app's MCP tools and SHALL NOT say that the agent or the cron calls the HTTP routes.
+5. THE steering SHALL NOT say that the app schedules audits while the only cron in `app.json` ships with `enabled: false`.

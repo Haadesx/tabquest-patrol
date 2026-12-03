@@ -36,6 +36,10 @@ The README is rewritten; doc tests guard it. No runtime code changes.
 - `test_kiro_section_links_every_artifact` (Requirement 6.1, 6.2): the "How Kiro built this" section links `.kiro/steering/`, `.kiro/hooks/`, `agents/patrol.json`, `skills/keyboard-trap-triage/SKILL.md`, `docs/KIRO_LOG.md` and `.kiro/specs/<name>/` for every directory under `.kiro/specs/` (listed from disk, so a new spec fails the test until it is linked).
 - `test_development_lists_every_doc_test` (Requirement 6.3): the bullet list after "checks this README against the code" in "Development" has one bullet per `test_` function in this file.
 
+- `test_steering_layout_matches_the_repo` (Requirement 7.1, 7.2): the first token of each line of the first code block in `structure.md` is a path; each exists, or is in `.gitignore` and its line says "local". The set of `backend/*.py` modules other than `__init__.py` is a subset of the listed paths.
+- `test_steering_routes_match_registered_routes` (Requirement 7.3): the backticked names in the "Routes live under" line equal the set of registered route paths.
+- `test_steering_describes_the_current_agent` (Requirement 7.4, 7.5): the `agents/patrol.json` line mentions MCP; no steering file contains "calls the app routes" or "GET .../state"; while every cron is disabled, `product.md` does not say "schedules".
+
 The quick start sits right under the screenshot as a short numbered list. Step 2 holds the three gateway commands (install, trust on Windows, enable) because the trust step is the one a judge is most likely to miss; the macOS and Linux quoting stays in walkthrough step 3, which the quick start points to.
 
 The first three are example tests over one document, not properties: a README is a single fixed input. The scanner is a function of any text, so it gets a property.
@@ -83,6 +87,12 @@ Every line `code_lines` returns for the "Quick start" section is in `code_lines`
 The "How Kiro built this" section links each fixed artifact path and every spec directory found on disk, and each link exists (Property 3).
 
 **Validates: Requirements 6.1, 6.2**
+
+### Property 8: The steering layout is the repository layout
+
+Every path the steering layout lists exists (or is gitignored and marked local), every backend module is listed, and the steering route list is the registered route set.
+
+**Validates: Requirements 7.1, 7.2, 7.3**
 
 ## Testing strategy
 
