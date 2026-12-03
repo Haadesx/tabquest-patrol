@@ -1,0 +1,57 @@
+# Requirements Document
+
+## Introduction
+
+The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus. It must make no claim that has not been checked, and its install steps must work when copied. Issue MuditxGarg/tabquest-patrol#9 lists what was wrong after a judge-style install of `main` into an isolated Kiro Crew 0.14.0 gateway (#7).
+
+## Glossary
+
+- **README**: `README.md` at the repository root.
+- **Verified_Step**: an install or usage step that a named person ran, on a stated Crew version and OS, with the result recorded in this repository or its pull requests.
+- **Evidence_Image**: an image under `docs/evidence/` with its origin (who, when, which Crew version and which Patrol commit) stated beside it.
+- **Doc_Tests**: `backend/tests/test_readme.py`.
+
+## Requirements
+
+### Requirement 1: No unverified claims
+
+**User Story:** As a judge, I want every claim in the README to be true or labelled unverified, so that I can trust what I read.
+
+#### Acceptance Criteria
+
+1. THE README SHALL NOT state or imply that patrols run nightly or on a schedule. It SHALL say that the `nightly-patrol` cron ships paused and that nobody has resumed it and watched it run.
+2. WHEN `app.json` sets the `nightly-patrol` cron `enabled` to `false`, THE README SHALL contain the word "paused" in the section that describes the cron.
+3. THE README SHALL label as unverified every install path that nobody has run: the REST `curl` install, the dashboard "Install from local path" on Crew 0.14.0, and the `onInstall` build step.
+4. THE README SHALL state what CI (#5) proves on Ubuntu, Windows and macOS (backend tests, UI tests, typecheck, lint and build), and SHALL say that the live TabQuest CLI run was checked only on the Windows development machine.
+5. THE README SHALL state that the patrol agent and the cron were not exercised end to end, and that an unauthenticated request to the routes returns 403 in Crew 0.14.0.
+
+### Requirement 2: A walkthrough a judge can follow
+
+**User Story:** As a judge, I want numbered steps from nothing to a patrolled Target, so that I can see the app work in a few minutes.
+
+#### Acceptance Criteria
+
+1. THE README SHALL give, in order: building a TabQuest checkout, installing the app with `kirocrew app install <git URL>`, trusting it, enabling it, opening the Patrol log, setting TABQUEST_HOME, adding Targets, running a patrol and reading the result.
+2. Each step SHALL be a Verified_Step, or SHALL be marked unverified.
+3. THE README SHALL give the trust step for both the dashboard and the CLI, including the PowerShell quoting that `kirocrew config set` needs on Windows.
+4. THE README SHALL say that the Patrol log has no form for adding Targets, and SHALL give a working way to add one from the signed-in dashboard.
+
+### Requirement 3: Screenshots
+
+**User Story:** As a judge, I want to see the app before I install it.
+
+#### Acceptance Criteria
+
+1. THE README SHALL show at least one Evidence_Image of the app running in Kiro Crew.
+2. Each Evidence_Image SHALL name who captured it, the Crew version, and the Patrol commit or branch it shows.
+
+### Requirement 4: Doc tests
+
+**User Story:** As a maintainer, I want the README checked by CI, so that it does not drift from the code.
+
+#### Acceptance Criteria
+
+1. THE Doc_Tests SHALL check that the README routes table lists exactly the routes that `routes.build_routes()` registers, as method and path pairs.
+2. THE Doc_Tests SHALL check Requirement 1.2 against `app.json`.
+3. THE Doc_Tests SHALL check that every relative link and image path in the README exists in the repository.
+4. THE Doc_Tests SHALL fail on the README as it was on `main` at 4af0e57 for at least one of 4.1 to 4.3, or for the nightly wording of Requirement 1.1.
