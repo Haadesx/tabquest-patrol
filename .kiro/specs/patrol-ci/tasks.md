@@ -1,18 +1,18 @@
 # Implementation Plan
 
-- [ ] 1. Skip guard
-  - [ ] 1.1 Add `backend/tests/skip_guard.py` with `ALLOWED_SKIP_PREFIXES`, `unexpected_skips` and `guard_active`
+- [x] 1. Skip guard
+  - [x] 1.1 Add `backend/tests/skip_guard.py` with `ALLOWED_SKIP_PREFIXES`, `unexpected_skips` and `guard_active`
     - _Requirements: 2.5, 2.6_
-  - [ ] 1.2 Property tests for Properties 1-3 (Hypothesis, 200 examples)
+  - [x] 1.2 Property tests for Properties 1-3 (Hypothesis, 200 examples)
     - **Property 1, 2, 3**
     - **Validates: Requirements 2.5, 2.6**
-  - [ ] 1.3 Wire the guard into `backend/tests/conftest.py` (`pytest_runtest_logreport`, `pytest_sessionfinish`)
+  - [x] 1.3 Wire the guard into `backend/tests/conftest.py` (`pytest_runtest_logreport`, `pytest_sessionfinish`)
     - _Requirements: 2.5, 2.6_
-  - [ ] 1.4 Local end-to-end check without node on the PATH, with and without `PATROL_CI=1`; mutation check of `unexpected_skips`
+  - [x] 1.4 Local end-to-end check without node on the PATH, with and without `PATROL_CI=1`; mutation check of `unexpected_skips`
     - _Requirements: 2.5, 2.6_
 
-- [ ] 2. Workflow
-  - [ ] 2.1 Add `.github/workflows/ci.yml` with the backend and UI matrix jobs and the Linux bundle freshness check
+- [x] 2. Workflow
+  - [x] 2.1 Add `.github/workflows/ci.yml` with the backend and UI matrix jobs and the Linux bundle freshness check
     - _Requirements: 1.1-1.4, 2.1-2.4, 2.7, 3.1-3.3_
 
 - [ ] 3. Evidence
