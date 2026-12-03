@@ -216,3 +216,47 @@ def test_development_lists_every_doc_test():
     bullets = [line for line in m.group(1).splitlines() if line.startswith("- ")]
     tests = re.findall(r"^def (test_\w+)\(", Path(__file__).read_text(encoding="utf-8"), re.M)
     assert len(bullets) == len(tests), (len(bullets), tests)
+
+# spec patrol-readme Requirement 7, Property 8 (issue #20): the always-included steering matches the code.
+STEERING = ROOT / ".kiro" / "steering"
+
+
+def _structure() -> str:
+    return (STEERING / "structure.md").read_text(encoding="utf-8")
+
+
+def _layout_lines() -> list[str]:
+    m = re.search(r"^```[^\n]*\n(.*?)^```", _structure(), re.M | re.S)
+    assert m, "structure.md has no layout block"
+    return [line for line in m.group(1).splitlines() if line.strip()]
+
+
+def test_steering_layout_matches_the_repo():
+    ignored = {line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()}
+    listed, missing = set(), []
+    for line in _layout_lines():
+        path = line.split()[0]
+        listed.add(path)
+        if not (ROOT / path).exists() and not (path in ignored and "local" in line):
+            missing.append(path)
+    assert missing == []
+    modules = {f"backend/{p.name}" for p in (ROOT / "backend").glob("*.py") if p.name != "__init__.py"}
+    assert len(modules) >= 5
+    assert sorted(modules - listed) == []
+
+
+def test_steering_routes_match_registered_routes():
+    line = next(line for line in _structure().splitlines() if line.startswith("- Routes live under"))
+    names = re.findall(r"`([^`]+)`", line)[1:]
+    assert set(names) == {r.path.lstrip("/") for r in routes.build_routes()}
+
+
+def test_steering_describes_the_current_agent():
+    agent_line = next(line for line in _layout_lines() if line.startswith("agents/patrol.json"))
+    assert "MCP" in agent_line
+    for p in sorted(STEERING.glob("*.md")):
+        text = p.read_text(encoding="utf-8")
+        assert not re.search(r"(agent|cron)[^.\n]*calls the app routes", text), p.name
+        assert "GET .../state" not in text, p.name
+    if all(c.get("enabled") is False for c in MANIFEST.get("crons", [])):
+        assert "schedules" not in (STEERING / "product.md").read_text(encoding="utf-8")

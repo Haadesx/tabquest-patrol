@@ -256,7 +256,10 @@ With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in li
 - every command in the Quick start appears in the walkthrough;
 - the fenced-code extractor reads exactly the code lines (Hypothesis);
 - "How Kiro built this" links every Kiro artifact and every spec directory;
-- this list has one line per doc test.
+- this list has one line per doc test;
+- every path in `.kiro/steering/structure.md` exists and every backend module is listed;
+- the steering route list equals the registered routes;
+- the steering describes the agent's MCP tools, never the HTTP routes, and does not call the paused cron a schedule.
 
 ## How Kiro built this
 

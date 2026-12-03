@@ -25,3 +25,8 @@
   - [x] 6.2 README: Quick start under the screenshot; Kiro artifact links; Development list of doc tests
     - _Requirements: 5.1-5.4, 6.1, 6.3_
   - [x] 6.3 Mutants of the new tests; backend suite; KIRO_LOG row
+- [x] 7. Steering matches the code (issue #20)
+  - [x] 7.1 Doc tests for Requirement 7 and Property 8; red on the steering of 9b72148
+    - _Requirements: 7.1-7.5_
+  - [x] 7.2 Fix `structure.md` and `product.md`; README Development list; KIRO_LOG row
+    - _Requirements: 7.1-7.5, 6.3_
