@@ -552,3 +552,12 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 - [x] 49. `saveHome` returns the refreshed state; focus the heading and announce on success, announce the problem when setup is still needed; UI tests for the three outcomes red on the old code; mutation check; rebuild `ui/dist`
   - _Requirements: 37.1-37.4_
 - [x] 50. Live re-check on the isolated gateway (type the path, Enter, focus on the heading, announcement); KIRO_LOG row
+
+## v1.8: shell-neutral CLI-not-built message (MuditxGarg/tabquest-patrol#26)
+
+- [ ] 51. Spec first: Requirement 38, the v1.8 design note and Property 36
+  - _Requirements: 38.1-38.3_
+- [ ] 52. `resolve_cli`: shell-neutral `cli-not-built` text; unit test and Property 36 (Hypothesis, 200 examples) red on the old text; mutation check
+  - **Property 36**
+  - _Requirements: 38.1-38.3_
+- [ ] 53. Live check on the isolated gateway: point the setup panel at an unbuilt folder and read the message; KIRO_LOG row

@@ -1003,3 +1003,15 @@ For any `trap` or `blocked` Finding whose container is `None` or a string that d
 `saveHome` returns the refreshed state, so `App` knows whether the setup panel will stay. When the new state no longer needs setup, `App` focuses the `<h1>` (`tabIndex={-1}`) after React has removed the panel, the same target as after a removal (Requirement 32), and announces the success. When setup is still needed, the panel stays mounted (same component, same input), so the submitting control keeps focus; `App` announces the route's `cliProblem.message`. A refused save goes to the page error alert as before and leaves the panel and focus alone.
 
 No new property: the save has three outcomes (setup no longer needed, still needed, refused), and the UI tests cover each one with the keyboard, plus Requirement 37.4 checked after each. A random generator over three cases adds nothing that the three tests do not.
+
+## v1.8: shell-neutral preflight messages (Requirement 38)
+
+`resolve_cli` keeps its three checks and error codes. Only the `cli-not-built` text changes: it names the missing file, then says to open a terminal in the `TABQUEST_HOME` checkout and run `pnpm install --frozen-lockfile`, then `pnpm build`. The message does not repeat the path. When `TABQUEST_HOME` comes from the environment, `GET state` deliberately leaves the path out (it returns `tabquestHome` only for a value saved through the route), and the message keeps it that way. Plain words plus two commands that are the same in PowerShell, cmd, bash and zsh need no per-OS branch.
+
+### Properties
+
+#### Property 36: Preflight messages contain no shell syntax
+
+*For any* `TABQUEST_HOME` value (unset, blank, a folder without the built CLI, or a folder with it while `node` is missing from `PATH`), the message of the `CliError` that `resolve_cli` raises contains none of `$`, `&&`, `%` or a backtick, and the `cli-not-built` message contains both `pnpm install --frozen-lockfile` and `pnpm build`, in that order.
+
+**Validates: Requirements 38.1, 38.2**
