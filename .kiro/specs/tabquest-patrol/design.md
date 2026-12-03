@@ -782,3 +782,25 @@ For any Trace that is not truncated and has Findings, the Verdict status is the 
 - Route tests (`backend/tests/test_routes_v12.py`, fake CLI): exit 3 with a truncated trace gives `inconclusive`, not `error`, and sends the inconclusive notice after a usable run; exit 3 with no trace is `trace-missing`; `targets` and `report` carry `taskLabel` for provided and generated Targets and for a pre-v1.2 generated Target with no `goalText`.
 - UI tests (`ui/tests/labels.test.tsx`): two reports on one URL give distinct room-button and run-button names; the table has a Task column; the fallback without `taskLabel`.
 - Re-run on the isolated gateway: the goal-text Target that gave `error` with exit 3 now reads `inconclusive`.
+
+### A truncated run fixes nothing (Requirement 22)
+
+Seen on the isolated gateway: `haunted-settings` with bounds cut to one macro state exited 3. The report then listed the earlier run's `intentional-loop` Finding as **Fixed (1)**. The page had not changed; the audit had stopped before it reached the dialog. `diff_runs` stays the pure set difference (Properties 6 to 11). The report layer relabels:
+
+```python
+def report_diff(earlier: RunRecord | None, later: RunRecord) -> StoreDiff:
+    d = diff_runs(earlier, later)
+    if is_truncated(later):
+        for e in d["entries"]:
+            if e["status"] == "fixed":
+                e["status"] = "unseen"
+    return d
+```
+
+`_report_for` uses `report_diff`; `_diff_counts` counts `new`, `fixed`, `unchanged` and `unseen`. The UI adds the "Not seen (truncated run)" group, shown only when it has entries. `canDraftFix` already refuses inconclusive runs.
+
+#### Property 25: A truncated later run has no fixed entries
+
+For any earlier Run (or none) and any later Run: if the later Run is a Truncated_Trace, `report_diff` has no `fixed` entries and its `unseen` keys equal the `fixed` keys of `diff_runs` for the same pair, with `new` and `unchanged` entries unchanged; otherwise `report_diff` equals `diff_runs`.
+
+**Validates: Requirements 22.1, 22.2**

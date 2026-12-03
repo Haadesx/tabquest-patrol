@@ -451,3 +451,15 @@ Found by installing the app from `main` into an isolated Kiro Crew 0.14.0 gatewa
 
 1. THE Patrol_Core property tests SHALL state the verdict precedence of Requirement 9.4 (`trap`, `blocked`, `focus-lost`, `completed`, `intentional-loop`) as a literal and SHALL NOT derive the expected status from `VERDICT_PRECEDENCE`.
 2. WHEN any two kinds in `VERDICT_PRECEDENCE` are swapped, THE property tests SHALL fail.
+
+### Requirement 22: A truncated run fixes nothing
+
+**User Story:** As a maintainer, I want a run that stopped at its bounds not to claim that earlier Findings are fixed, so that "fixed" always means the page changed, not that the audit stopped early.
+
+#### Acceptance Criteria
+
+1. WHEN the later Run of a report's Run_Diff is a Truncated_Trace, THE Backend SHALL classify each Finding of the earlier Run that is absent from the later Run as `unseen`, not `fixed`.
+2. WHEN the later Run is not a Truncated_Trace, THE report's Run_Diff SHALL equal the Patrol_Core Run_Diff of Requirement 9 (Properties 6 to 11 unchanged).
+3. THE report `counts` SHALL include `unseen`, and `fixed` SHALL count only `fixed` entries.
+4. THE Patrol_Log_Page SHALL list `unseen` entries under the heading "Not seen (truncated run)" with a sentence saying the run stopped at its bounds before reaching them and that they are not fixed, and SHALL NOT list them under "Fixed".
+5. THE Triage_Skill SHALL say that `unseen` Findings are not fixed.
