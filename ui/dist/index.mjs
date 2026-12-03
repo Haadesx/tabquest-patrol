@@ -79,6 +79,47 @@ function targetName(r) {
 function runButtonText(r) {
 	return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`;
 }
+/** "<kind> in <container>", or "<kind>, no container" (Requirement 30.2). */
+function findingText(f) {
+	return f.container !== null ? `${f.kind} in ${f.container}` : `${f.kind}, no container`;
+}
+/** The Draft fix button's accessible name, unique per Target (Requirement 30.3). */
+function draftFixName(report, f) {
+	return `Draft fix: ${findingText(f)} (${targetName(report)})`;
+}
+var API_ERROR = /^API (\d{3}):\s*([\s\S]*)$/;
+/**
+* The sentence the page shows for a failed call (Requirement 28).
+*
+* The SDK throws `Error("API <status>: <body>")` (seen on Kiro Crew 0.14.0). A route
+* body `{"error": {"code", "message"}}` gives its message; a gateway body
+* `{"error": "<text>"}` gives "<text> (HTTP <status>)". `names` maps a targetId to the
+* Target's name, for the busy message.
+*/
+function readableError(e, fallback, names = {}) {
+	const text = (e instanceof Error ? e.message : typeof e === "string" ? e : "").trim();
+	const m = API_ERROR.exec(text);
+	if (!m) return text || fallback;
+	const status = m[1];
+	const body = m[2].trim();
+	let parsed;
+	try {
+		parsed = JSON.parse(body);
+	} catch {
+		return body || `HTTP ${status}`;
+	}
+	const err = parsed?.error;
+	if (typeof err === "string" && err.trim()) return `${err.trim()} (HTTP ${status})`;
+	if (err && typeof err === "object") {
+		const { code, message } = err;
+		if (code === "busy" && typeof message === "string") {
+			const id = /target (\S+) is already in progress/.exec(message)?.[1];
+			if (id && names[id]) return `A patrol of ${names[id]} is already running. Wait for it to finish.`;
+		}
+		if (typeof message === "string" && message.trim()) return message.trim();
+	}
+	return `The request failed (HTTP ${status}).`;
+}
 // src/components/HauntedRoom.tsx
 function Shape({ shape }) {
 	const common = {
@@ -350,9 +391,7 @@ function DiffPanel({ report, onDraftFix }) {
 					] }),
 					g.note && /* @__PURE__ */ jsx("p", { children: g.note }),
 					items.length === 0 ? /* @__PURE__ */ jsx("p", { children: "None." }) : /* @__PURE__ */ jsx("ul", { children: items.map((e) => /* @__PURE__ */ jsxs("li", { children: [
-						/* @__PURE__ */ jsx("strong", { children: e.finding.kind }),
-						" in ",
-						e.finding.container ?? "no container",
+						/* @__PURE__ */ jsx("strong", { children: findingText(e.finding) }),
 						". Keys:",
 						" ",
 						e.finding.replay.join(", ") || "none",
@@ -361,7 +400,7 @@ function DiffPanel({ report, onDraftFix }) {
 						onDraftFix && canDraftFix(report, e) && /* @__PURE__ */ jsxs(Fragment, { children: [" ", /* @__PURE__ */ jsx("button", {
 							type: "button",
 							className: "draft-fix-button",
-							"aria-label": `Draft fix: ${e.finding.kind} in ${e.finding.container ?? "no container"}`,
+							"aria-label": draftFixName(report, e.finding),
 							onClick: (ev) => onDraftFix(report, e, ev.currentTarget),
 							children: "Draft fix"
 						})] })
@@ -375,7 +414,7 @@ function DiffPanel({ report, onDraftFix }) {
 function EmptyState() {
 	return /* @__PURE__ */ jsxs("section", {
 		className: "empty-state",
-		children: [/* @__PURE__ */ jsx("h2", { children: "The halls are empty" }), /* @__PURE__ */ jsx("p", { children: "No Targets yet. To add one, ask the Patrol agent in chat, for example: add https://example.com with the goal \"reach the checkout confirmation\". The agent calls the targets route and the TabQuest CLI does the exploring." })]
+		children: [/* @__PURE__ */ jsx("h2", { children: "The halls are empty" }), /* @__PURE__ */ jsx("p", { children: "No Targets yet. To add one, ask the Patrol agent in chat, for example: add https://example.com with the goal \"reach the checkout confirmation\". Its patrol_add_target tool asks for your approval first. You can also add one through the targets route from this page's developer console, as the README shows. The TabQuest CLI does the exploring." })]
 	});
 }
 // src/components/LiveRegion.tsx
@@ -402,11 +441,7 @@ function SetupPanel({ state, onSave }) {
 		className: "setup-panel",
 		children: [
 			/* @__PURE__ */ jsx("h2", { children: "Set up the TabQuest CLI" }),
-			/* @__PURE__ */ jsxs("p", { children: [
-				state.tabquestHomeSource === "unset" ? "TABQUEST_HOME is not set." : "The TabQuest CLI was not found at the configured TABQUEST_HOME.",
-				" ",
-				state.cliProblem?.message
-			] }),
+			/* @__PURE__ */ jsx("p", { children: state.cliProblem?.message ?? (state.tabquestHomeSource === "unset" ? "TABQUEST_HOME is not set." : "The TabQuest CLI was not found at the configured TABQUEST_HOME.") }),
 			/* @__PURE__ */ jsxs("form", {
 				onSubmit: submit,
 				children: [
@@ -469,7 +504,7 @@ function DraftFixDialog({ report, entry, onClose }) {
 		}).then((r) => {
 			if (live) setDraft(r);
 		}).catch((e) => {
-			if (live) setError(e instanceof Error ? e.message : "The fix draft could not be made.");
+			if (live) setError(readableError(e, "The fix draft could not be made."));
 		});
 		return () => {
 			live = false;
@@ -489,7 +524,6 @@ function DraftFixDialog({ report, entry, onClose }) {
 			close();
 		}
 	};
-	const where = entry.finding.container ?? "no container";
 	return /* @__PURE__ */ jsxs("dialog", {
 		ref: dialogRef,
 		className: "draft-fix",
@@ -500,12 +534,7 @@ function DraftFixDialog({ report, entry, onClose }) {
 				className: "draft-fix-head",
 				children: [/* @__PURE__ */ jsxs("h2", {
 					id: titleId,
-					children: [
-						"Draft fix: ",
-						entry.finding.kind,
-						" in ",
-						where
-					]
+					children: ["Draft fix: ", findingText(entry.finding)]
 				}), /* @__PURE__ */ jsx("button", {
 					ref: closeRef,
 					type: "button",
@@ -573,7 +602,7 @@ function App() {
 			setError(null);
 			setAnnounce(`Patrol log refreshed: ${targets.targets.length} targets.`);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "The patrol log could not be loaded.");
+			setError(readableError(e, "The patrol log could not be loaded."));
 		}
 	}, [api]);
 	useEffect(() => {
@@ -587,7 +616,8 @@ function App() {
 			await refresh();
 			setAnnounce("Patrol finished and the log was refreshed.");
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "The patrol failed.");
+			const names = Object.fromEntries((reports ?? []).map((r) => [r.targetId, targetName(r)]));
+			setError(readableError(e, "The patrol failed.", names));
 		} finally {
 			setRunning(false);
 		}
@@ -597,7 +627,7 @@ function App() {
 			await api.post(`${BASE}/state`, { tabquestHome: home });
 			await refresh();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "TABQUEST_HOME could not be saved.");
+			setError(readableError(e, "TABQUEST_HOME could not be saved."));
 		}
 	};
 	const openDraft = (report, entry, opener) => {

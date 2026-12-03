@@ -74,8 +74,8 @@ describe('Draft fix buttons', () => {
     render(<App />)
     const buttons = await screen.findAllByRole('button', { name: /^Draft fix/ })
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Draft fix: trap in Join the Coven',
-      'Draft fix: blocked in no container',
+      'Draft fix: trap in Join the Coven (https://example.test/checkout)',
+      'Draft fix: blocked, no container (https://example.test/checkout)',
     ])
     for (const b of buttons) {
       expect(b.tagName).toBe('BUTTON')
@@ -97,7 +97,7 @@ describe('Draft fix dialog', () => {
     serve([report([entry('trap')])])
     const user = userEvent.setup()
     const { container } = render(<App />)
-    const opener = await screen.findByRole('button', { name: 'Draft fix: trap in Join the Coven' })
+    const opener = await screen.findByRole('button', { name: 'Draft fix: trap in Join the Coven (https://example.test/checkout)' })
     opener.focus()
     await user.keyboard('{Enter}')
 
@@ -122,7 +122,7 @@ describe('Draft fix dialog', () => {
     serve([report([entry('trap'), entry('blocked', 'new', null)])])
     const user = userEvent.setup()
     render(<App />)
-    const opener = await screen.findByRole('button', { name: 'Draft fix: blocked in no container' })
+    const opener = await screen.findByRole('button', { name: 'Draft fix: blocked, no container (https://example.test/checkout)' })
     await user.click(opener)
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByLabelText('Fix draft (Markdown)')
@@ -135,7 +135,7 @@ describe('Draft fix dialog', () => {
     serve([report([entry('trap')])])
     const user = userEvent.setup()
     render(<App />)
-    const opener = await screen.findByRole('button', { name: 'Draft fix: trap in Join the Coven' })
+    const opener = await screen.findByRole('button', { name: 'Draft fix: trap in Join the Coven (https://example.test/checkout)' })
     await user.click(opener)
     const dialog = await screen.findByRole('dialog')
     const close = within(dialog).getByRole('button', { name: 'Close' })

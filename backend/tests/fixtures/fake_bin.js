@@ -4,6 +4,7 @@
 //   FAKE_EXIT         exit code after work (default 0)
 //   FAKE_SLEEP_MS     sleep before doing anything (to trigger a timeout)
 //   FAKE_OUTPUT_BYTES write this many bytes to stdout
+//   FAKE_OUTPUT_TEXT  write this text to stdout (v1.4: ANSI escapes)
 //   FAKE_FINDINGS     JSON array of findings for the trace (default: one trap)
 //   FAKE_TRUNCATED    "1" to mark the trace truncated
 //   FAKE_NO_TRACE     "1" to skip writing the trace
@@ -27,6 +28,7 @@ const sleepMs = Number(env.FAKE_SLEEP_MS || 0);
 const finish = () => {
   const exit = Number(env.FAKE_EXIT || 0);
   if (env.FAKE_OUTPUT_BYTES) process.stdout.write('x'.repeat(Number(env.FAKE_OUTPUT_BYTES)));
+  if (env.FAKE_OUTPUT_TEXT) process.stdout.write(env.FAKE_OUTPUT_TEXT);
   const cmd = args[0];
   if (cmd === 'explore') {
     const out = opt('--out');

@@ -23,10 +23,10 @@ export default function SetupPanel({ state, onSave }: Props): ReactElement {
     <section className="setup-panel">
       <h2>Set up the TabQuest CLI</h2>
       <p>
-        {state.tabquestHomeSource === 'unset'
-          ? 'TABQUEST_HOME is not set.'
-          : 'The TabQuest CLI was not found at the configured TABQUEST_HOME.'}{' '}
-        {state.cliProblem?.message}
+        {state.cliProblem?.message ??
+          (state.tabquestHomeSource === 'unset'
+            ? 'TABQUEST_HOME is not set.'
+            : 'The TabQuest CLI was not found at the configured TABQUEST_HOME.')}
       </p>
       <form onSubmit={submit}>
         <label htmlFor={inputId}>Path to a built TabQuest checkout (TABQUEST_HOME)</label>

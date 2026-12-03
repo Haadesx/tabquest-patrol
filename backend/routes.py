@@ -84,6 +84,21 @@ def scrub_text(text: str) -> str:
     return _ABS_PATH.sub("<path>", text)
 
 
+#: ANSI escapes: CSI (``ESC [`` ... final byte), OSC (``ESC ]`` ... BEL or ``ESC \\``), or
+#: any other ``ESC`` with the character after it (Requirement 29.1).
+_ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[\s\S]?)")
+_CONTROLS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def clean_cli_text(text: str) -> str:
+    """CLI output without terminal escapes or control characters, keeping line feeds and tabs.
+
+    Playwright's call log colours its lines (``ESC[2m`` ... ``ESC[22m``); in a Patrol
+    error message those bytes are noise (v1.4, issue #13).
+    """
+    return _CONTROLS.sub("", _ANSI.sub("", text))
+
+
 def guard(value: Any, keep: tuple[str, ...] = ()) -> Any:
     """Strip the storage directory from every string in a response.
 
@@ -436,7 +451,7 @@ def _execute_target(target: dict, cli: cli_runner.CliPaths) -> dict:
     except OSError as exc:
         return _error_run(run_id, target_id, started, "exit-code",
                           f"could not start the TabQuest CLI ({type(exc).__name__})", None, None, 0)
-    tail = scrub_text(result.output[-MESSAGE_TAIL_CHARS:]).strip()
+    tail = scrub_text(clean_cli_text(result.output)[-MESSAGE_TAIL_CHARS:]).strip()
     has_file = trace_abs.is_file()
     rel = trace_rel if has_file else None
 

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { canDraftFix, entriesOf, targetName } from '../roomModel'
+import { canDraftFix, draftFixName, entriesOf, findingText, targetName } from '../roomModel'
 import type { DiffEntry, DiffStatus, Report } from '../roomModel'
 
 const GROUPS: readonly { status: DiffStatus; title: string; onlyIfAny?: boolean; note?: string }[] = [
@@ -45,7 +45,7 @@ export default function DiffPanel({ report, onDraftFix }: Props): ReactElement |
               <ul>
                 {items.map((e) => (
                   <li key={e.key}>
-                    <strong>{e.finding.kind}</strong> in {e.finding.container ?? 'no container'}. Keys:{' '}
+                    <strong>{findingText(e.finding)}</strong>. Keys:{' '}
                     {e.finding.replay.join(', ') || 'none'}. {e.finding.explanation}
                     {onDraftFix && canDraftFix(report, e) && (
                       <>
@@ -53,7 +53,7 @@ export default function DiffPanel({ report, onDraftFix }: Props): ReactElement |
                         <button
                           type="button"
                           className="draft-fix-button"
-                          aria-label={`Draft fix: ${e.finding.kind} in ${e.finding.container ?? 'no container'}`}
+                          aria-label={draftFixName(report, e.finding)}
                           onClick={(ev) => onDraftFix(report, e, ev.currentTarget)}
                         >
                           Draft fix
