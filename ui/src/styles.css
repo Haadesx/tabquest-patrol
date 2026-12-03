@@ -8,6 +8,8 @@
   background: var(--bg);
   padding: 1.5rem;
   min-height: 100%;
+  /* Crew renders the page in a scrolling flex column; without this the root stops at the viewport (Req 35). */
+  flex-shrink: 0;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
@@ -33,7 +35,8 @@
   cursor: pointer;
 }
 
-.patrol button:disabled {
+.patrol button:disabled,
+.patrol button[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.8;
 }
@@ -187,4 +190,70 @@
   border-radius: 6px;
   padding: 0.75rem;
   font-size: 0.9rem;
+}
+
+/* v1.5 (issue #16): add and remove Targets */
+.add-target form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 40rem;
+}
+
+.add-target .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.add-target fieldset {
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.add-target fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.add-target input[type='radio'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.add-target input[aria-invalid='true'] {
+  border-color: #ff9e9e;
+}
+
+.field-error {
+  color: #ffd0d0;
+  margin: 0;
+}
+
+.room-wrap > button {
+  margin: 0.35rem 0.35rem 0 0;
+}
+
+.confirm-remove {
+  border: 2px solid #ff9e9e;
+  border-radius: 6px;
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.confirm-remove p {
+  margin: 0 0 0.5rem;
+}
+
+.confirm-remove button {
+  margin-right: 0.5rem;
+}
+
+.patrol button.danger {
+  border-color: #ff9e9e;
 }

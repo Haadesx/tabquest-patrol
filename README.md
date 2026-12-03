@@ -22,6 +22,7 @@ _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 fr
   - no `<div onclick>` actions.
 
   The draft says whether the trace reached a close control and names the Playwright regression test that TabQuest codegen generated. The dialog itself follows those patterns.
+- **Manage Targets on the page** (v1.5): an Add a Target form (URL plus goal text or a task file path) and a Remove button with a confirmation per Target. While a patrol runs, its buttons stay focused and report `aria-disabled` instead of dropping focus to the page.
 - **Task labels** (v1.2): every room, button, table row and diff heading names the Target's task, so Targets on one URL can be told apart.
 - **Agent tools** (v1.3): the `patrol` agent reaches the app through the app's own MCP server, `tabquest-patrol:patrol`, and never through `curl`. An agent session holds no dashboard credential, so a plain HTTP call from it gets 403. See [Agent tools](#agent-tools).
 - **A `nightly-patrol` cron**, which ships **paused**. Triggered by hand on a test gateway it ran end to end; it has never been observed running on its schedule (see [Nightly patrol](#nightly-patrol)).
@@ -72,21 +73,9 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
 6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel. Paste the checkout path there. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`; that route call was verified, and typing into the panel by hand was not.
 
-7. **Add Targets.** The Patrol log has no form for adding Targets. On the Patrol log page, open the browser's developer console and run this (verified: 201, then the Target was deleted again with `DELETE targets?targetId=`):
+7. **Add Targets** with the "Add a Target" form at the bottom of the Patrol log (v1.5, verified keyboard-only in a signed-in headless Chromium on Crew 0.14.0, Windows). Enter the page URL, pick "Task file path" and enter a task file on the gateway machine, for example `C:/path/to/tabquest/tasks/cursed-checkout.task.json`, then press Add Target. An empty field or a refused URL is named in the form and gets focus. Each Target has a "Remove <Target>" button that asks first (Remove or Keep; Escape keeps).
 
-   ```js
-   await fetch('/api/apps/tabquest-patrol/targets', {
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify({
-       url: 'https://haadesx.github.io/Kiroween26/fixtures/',
-       taskPath: 'C:/path/to/tabquest/tasks/cursed-checkout.task.json',
-     }),
-   }).then((r) => r.json())
-   ```
-
-   Use `goalText: 'Order placed'` instead of `taskPath` to have Patrol write the task. A goal-text Target on the fixtures index took 91 s and came back inconclusive (exit 3) on one run, and hit Patrol's 180 s limit on another. The provided task files are the quick path. Plain `curl` to the routes returns **403** `Token required`; requests need the dashboard's signed-in session.
-
+   "Goal text" instead has Patrol write the task from the text the page must show, for example `Order placed`. A goal-text Target on the fixtures index took 91 s and came back inconclusive (exit 3) on one run, and hit Patrol's 180 s limit on another. The provided task files are the quick path. The form calls the `targets` route; plain `curl` to the routes returns **403** `Token required`, because requests need the dashboard's signed-in session.
 8. **Patrol** (verified): press "Patrol all targets", or a Target's own "Patrol <task> on <url>" button. Real timings on the verified machine with the three fixture tasks:
    - `cursed-checkout`: 34 s, `trap` (exit 1), with a `trap` in dialog "Join the Coven" and a `blocked` Finding;
    - `haunted-settings`: about 8 s, `completed` (exit 0);
@@ -108,6 +97,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | Real TabQuest CLI runs: trap, completed, inconclusive (exit 3) verdicts | Verified on the Windows machine above and in `docs/live-acceptance.md` |
 | Inconclusive notification delivered through the gateway | Verified once: `notification.delivered` was 1 and the dashboard bell showed one notification |
 | Regression (trap) notification delivered through the gateway | Verified for an agent or cron run (v1.3): the bell got "New keyboard trap at https://haadesx.github.io/Kiroween26/fixtures/" with the container and replay keys, sent by the Relay. For a run started on the Patrol log page, route tests only |
+| Add and remove a Target with the page's form and Remove button | Verified keyboard-only on Crew 0.14.0, Windows (v1.5, headless Chromium): required-field and refused-URL messages with focus on the field, add, run (focus stayed on the run button), Remove with Keep, Escape and confirm |
 | Dashboard App Store install and trust prompt on 0.14.0, REST `POST /api/apps/install` | Unverified |
 | The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
 | The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
@@ -161,7 +151,7 @@ Kiro Crew gives an agent session no dashboard credential, and it lists a manifes
 | `patrol_report` | `GET report` | yes |
 | `patrol_draft_fix` | `POST draft-fix` | yes |
 
-Removing a Target and setting `TABQUEST_HOME` are left to the Patrol log page. The agent's tools are `@tabquest-patrol:patrol`, `fs_read` and `thinking`; it has no shell.
+Removing a Target (its Remove button) and setting `TABQUEST_HOME` (the setup panel, shown while it is unset or the CLI is missing) are left to the Patrol log page. The agent's tools are `@tabquest-patrol:patrol`, `fs_read` and `thinking`; it has no shell.
 
 **Notifications from an agent run.** The MCP server runs in its own process and cannot reach the gateway's `notify`. `patrol_run` writes each notification to an outbox in the app's data directory and reports `queued`. A task the app starts in the gateway (the Relay) delivers them every 5 seconds with the same `state.notify` call the `run` route makes, oldest first, and keeps the rest when one fails. The first v1.3 design had the agent send them with `kirocrew-core` `send_notification`. That worked from a terminal chat, but in a cron run Crew refused it with `forbidden for app tokens`.
 
@@ -259,6 +249,8 @@ Each was specified first (Requirements 19 to 22, Properties 22 to 25), fixed, mu
 **v1.3, the agent without curl (#11).** Kiro reproduced the agent's failure on a test gateway, read Crew's own source to find the supported path (`apps/app_agent_tools.py`, `apps/bridges_mcp.py`), and checked a prototype before writing the spec: Requirements 23 to 27 and Properties 26 to 31. The live runs changed the spec once: the first design had the agent send notifications with `send_notification`, and the cron run was refused it (`forbidden for app tokens`), which led to the Outbox and the Relay.
 
 Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a reader can take for a line end. 21 mutants of the new code were each caught by a test.
+
+**v1.5, from a harsh-judge pass (#16).** Kiro noticed that the page could neither add nor remove a Target, and that this README said removal was on the page. It specified the form and the Remove confirmation first (Requirements 31 to 33, Property 34), built them, and drove them keyboard-only on the test gateway. That live run found two older bugs, each specified before its fix: a busy run button dropped focus to the page body for the whole 25 s patrol (Requirement 34), and the page background stopped at the first screen inside Crew's scrolling column (Requirement 35). Of 27 mutants of the v1.5 code, 26 were caught; the survivor is equivalent (it swaps two functions that behave the same at that call).
 
 ## Licence
 

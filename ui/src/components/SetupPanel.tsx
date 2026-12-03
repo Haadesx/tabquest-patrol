@@ -14,7 +14,7 @@ export default function SetupPanel({ state, onSave }: Props): ReactElement {
 
   const submit = (e: FormEvent): void => {
     e.preventDefault()
-    if (!value.trim()) return
+    if (busy || !value.trim()) return
     setBusy(true)
     void onSave(value.trim()).finally(() => setBusy(false))
   }
@@ -31,7 +31,7 @@ export default function SetupPanel({ state, onSave }: Props): ReactElement {
       <form onSubmit={submit}>
         <label htmlFor={inputId}>Path to a built TabQuest checkout (TABQUEST_HOME)</label>
         <input id={inputId} type="text" value={value} onChange={(e) => setValue(e.target.value)} />
-        <button type="submit" disabled={busy}>
+        <button type="submit" aria-disabled={busy || undefined}>
           Save TABQUEST_HOME
         </button>
       </form>
