@@ -518,4 +518,4 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - _Requirements: 29.1, 29.2_
 - [x] 36. Setup panel message once; `<kind>, no container`; Draft fix names with the Target; empty state text; UI tests; rebuild `ui/dist`
   - _Requirements: 30.1-30.4_
-- [ ] 37. Live re-check of the failure cases on the isolated gateway; KIRO_LOG row
+- [x] 37. Live re-check of the failure cases on the isolated gateway; KIRO_LOG row
