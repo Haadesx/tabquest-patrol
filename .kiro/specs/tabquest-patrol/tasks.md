@@ -548,7 +548,7 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.7: setup panel focus (MuditxGarg/tabquest-patrol#24)
 
-- [ ] 48. Spec first: Requirement 37 and the v1.7 design note
-- [ ] 49. `saveHome` returns the refreshed state; focus the heading and announce on success, announce the problem when setup is still needed; UI tests for the three outcomes red on the old code; mutation check; rebuild `ui/dist`
+- [x] 48. Spec first: Requirement 37 and the v1.7 design note
+- [x] 49. `saveHome` returns the refreshed state; focus the heading and announce on success, announce the problem when setup is still needed; UI tests for the three outcomes red on the old code; mutation check; rebuild `ui/dist`
   - _Requirements: 37.1-37.4_
-- [ ] 50. Live re-check on the isolated gateway (type the path, Enter, focus on the heading, announcement); KIRO_LOG row
+- [x] 50. Live re-check on the isolated gateway (type the path, Enter, focus on the heading, announcement); KIRO_LOG row
