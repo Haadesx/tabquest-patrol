@@ -43,6 +43,16 @@ def test_unbuilt_cli_states_build_step(tmp_path):
     assert "not built" in e.value.message and "pnpm build" in e.value.message
 
 
+def test_unbuilt_cli_steps_work_in_any_shell(tmp_path):
+    # Requirement 38.1/38.2: plain words plus the Quick start step 1 commands, no POSIX-only syntax.
+    with pytest.raises(cli_runner.CliError) as e:
+        cli_runner.resolve_cli(str(tmp_path))
+    msg = e.value.message
+    assert "open a terminal in the TabQuest checkout that TABQUEST_HOME points at" in msg
+    assert msg.index("pnpm install --frozen-lockfile") < msg.index("pnpm build")
+    assert "$" not in msg and "&&" not in msg
+
+
 def test_missing_node_states_node_required(home, monkeypatch):
     monkeypatch.setattr(cli_runner.shutil, "which", lambda name: None)
     with pytest.raises(cli_runner.CliError) as e:
