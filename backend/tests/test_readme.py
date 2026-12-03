@@ -124,3 +124,89 @@ def test_control_characters_finds_every_insertion(text, data):
     col = len(before) - (before.rfind("\n") + 1) + 1
     expected = [(line, col + i, ord(ch)) for i, ch in enumerate(bad)]
     assert control_characters(before + "".join(bad) + text[pos:]) == expected
+
+
+# spec patrol-readme Requirements 5 and 6, Properties 5-7 (issue #18).
+_FENCE = re.compile(r"^\s*```")
+
+
+def code_lines(text: str) -> list[str]:
+    """Stripped non-empty lines inside fenced code blocks, in order."""
+    out, inside = [], False
+    for line in text.splitlines():
+        if _FENCE.match(line):
+            inside = not inside
+            continue
+        if inside and line.strip():
+            out.append(line.strip())
+    return out
+
+
+def _heading_index(title: str) -> int:
+    m = re.search(rf"^## {re.escape(title)}\s*$", README, re.M)
+    assert m, f"no '## {title}' section"
+    return m.start()
+
+
+def test_quick_start_is_near_the_top():
+    image = re.search(r"^!\[", README, re.M)
+    assert image, "no image in the README"
+    assert image.start() < _heading_index("Quick start") < _heading_index("Features")
+    body = _section("Quick start")
+    steps = [int(n) for n in re.findall(r"^(\d+)\. ", body, re.M)]
+    assert 3 <= len(steps) <= 5 and steps == list(range(1, len(steps) + 1)), steps
+    assert "(#try-it-a-judges-walkthrough)" in body
+
+
+def test_quick_start_commands_are_in_the_walkthrough():
+    quick = code_lines(_section("Quick start"))
+    assert quick, "the quick start has no commands"
+    walkthrough = set(code_lines(_section("Try it: a judge's walkthrough")))
+    assert [line for line in quick if line not in walkthrough] == []
+
+
+_prose_line = st.text(
+    alphabet=st.characters(min_codepoint=32, max_codepoint=126, blacklist_characters="`"), max_size=30
+)
+_block = st.tuples(st.sampled_from(["", "powershell", "bash"]), st.lists(_prose_line, max_size=4))
+
+
+@settings(max_examples=200)
+@given(st.lists(st.one_of(st.tuples(st.just("prose"), _prose_line), st.tuples(st.just("code"), _block)), max_size=6))
+def test_code_lines_reads_exactly_the_fenced_lines(parts):
+    lines, expected = [], []
+    for kind, value in parts:
+        if kind == "prose":
+            lines.append(value)
+        else:
+            lang, body = value
+            lines += ["```" + lang, *body, "```"]
+            expected += [b.strip() for b in body if b.strip()]
+    assert code_lines("\n".join(lines)) == expected
+
+
+_KIRO_ARTIFACTS = (
+    ".kiro/steering/",
+    ".kiro/hooks/",
+    "agents/patrol.json",
+    "skills/keyboard-trap-triage/SKILL.md",
+    "docs/KIRO_LOG.md",
+)
+
+
+def test_kiro_section_links_every_artifact():
+    body = _section("How Kiro built this")
+    links = set(re.findall(r"\]\(([^)\s#]+)", body))
+    specs = sorted(f".kiro/specs/{p.name}/" for p in (ROOT / ".kiro" / "specs").iterdir() if p.is_dir())
+    assert len(specs) >= 3
+    missing = [p for p in (*_KIRO_ARTIFACTS, *specs) if p not in links]
+    assert missing == []
+
+
+def test_development_lists_every_doc_test():
+    body = _section("Development")
+    m = re.search(r"checks this README against the code:\s*\n((?:- .*\n?)+)", body)
+    assert m, "no list of doc tests in Development"
+    bullets = [line for line in m.group(1).splitlines() if line.startswith("- ")]
+    tests = re.findall(r"^def (test_\w+)\(", Path(__file__).read_text(encoding="utf-8"), re.M)
+    assert len(bullets) == len(tests), (len(bullets), tests)
