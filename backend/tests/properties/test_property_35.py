@@ -2,7 +2,7 @@ from hypothesis import given, settings, strategies as st
 
 from backend import patrol_core as pc
 
-"""Property 35: A Fix_Draft sentence never contains a placeholder. Validates: 36.1, 36.2, 36.3, 36.4."""
+"""Property 35: A Fix_Draft sentence never contains a placeholder. Validates: 36.1, 36.2, 36.3, 36.4, 36.5."""
 
 PLACEHOLDERS = ("none recorded", "no named container")
 FIELD_LINES = ("- Replay keys: ", "- Container: ")
@@ -54,3 +54,8 @@ def test_placeholders_only_as_field_values(finding, presence, regression):
     heading = lines[0]
     assert heading.startswith("# Draft fix: ")
     assert (" in \u201c" in heading) == has_container
+
+    close = next(line for line in lines if line.startswith("- Close control: "))
+    if not has_container:
+        assert "in the container" not in close
+        assert close == "- Close control: Not looked for: the finding has no container."

@@ -616,7 +616,7 @@ Found in the same live check: the Crew 0.14.0 page shell puts the app's `<main>`
 
 ### Requirement 36: Fix_Draft sentences never contain a placeholder
 
-Found in a live check on the isolated Crew 0.14.0 gateway (MuditxGarg/tabquest-patrol#22): the Draft fix for a `blocked` Finding with no container and no replay keys began `# Draft fix: blocked goal in no named container` and told the reader to "Replay the keys none recorded and check that focus now leaves the container or reaches the goal". The placeholder values were pasted into sentences written for a Finding that has both.
+Found in a live check on the isolated Crew 0.14.0 gateway (MuditxGarg/tabquest-patrol#22): the Draft fix for a `blocked` Finding with no container and no replay keys began `# Draft fix: blocked goal in no named container` and told the reader to "Replay the keys none recorded and check that focus now leaves the container or reaches the goal". The placeholder values were pasted into sentences written for a Finding that has both. The re-check after the first fix also showed "- Close control: The trace reached no close control in the container by keyboard." for the same Finding, which has no container.
 
 #### Acceptance Criteria
 
@@ -624,3 +624,4 @@ Found in a live check on the isolated Crew 0.14.0 gateway (MuditxGarg/tabquest-p
 2. IF the Finding has no replay keys, THEN THE Fix_Draft Verify section SHALL state that the Trace recorded no replay keys for the Finding and SHALL tell the reader to check the page from its start with Tab, Shift+Tab, Enter, Space and Escape, and SHALL NOT tell the reader to replay keys.
 3. IF the Finding has no container, THEN THE Fix_Draft Verify section SHALL NOT mention a container.
 4. THE texts "none recorded" and "no named container" SHALL appear in the Fix_Draft only as the values of its `Replay keys` and `Container` lines.
+5. IF the Finding has no container, THEN THE Fix_Draft `Close control` line SHALL say that no close control was looked for because the Finding has no container, and SHALL NOT describe a close control "in the container". The `closeControl` field of the draft-fix response is unchanged.

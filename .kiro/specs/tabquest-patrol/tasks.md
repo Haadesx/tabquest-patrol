@@ -540,8 +540,8 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 ## v1.6: Fix_Draft wording (MuditxGarg/tabquest-patrol#22)
 
 - [ ] 45. Spec first: Requirement 36, the v1.6 design table and Property 35
-  - _Requirements: 36.1-36.4_
-- [ ] 46. `build_fix_draft`: heading and first Verify bullet by case; unit tests for the four cases; Property 35 (Hypothesis, 200 examples); mutation check
+  - _Requirements: 36.1-36.5_
+- [ ] 46. `build_fix_draft`: heading, first Verify bullet and Close control line by case; unit tests for the four cases; Property 35 (Hypothesis, 200 examples); mutation check
   - **Property 35**
-  - _Requirements: 36.1-36.4_
+  - _Requirements: 36.1-36.5_
 - [ ] 47. Live check on the isolated gateway: open the Draft fix of a `blocked` Finding with no container and no replay keys; KIRO_LOG row

@@ -988,10 +988,12 @@ Crew 0.14.0 renders the app inside `main.flex.flex-col.overflow-y-auto` (seen li
 
 (`<kind>` is `keyboard trap` or `blocked goal`; the quotes are the curly quotes the code writes; `->` stands for the arrow U+2192.)
 
+With no container, the `Close control` line reads `- Close control: Not looked for: the finding has no container.` whatever Close_Control_Presence says (Requirement 36.5). The response's `closeControl` value is not changed, so the route contract and the UI stay as they are.
+
 ### Properties
 
 #### Property 35: A Fix_Draft sentence never contains a placeholder
 
-For any `trap` or `blocked` Finding whose container is `None` or a string that does not contain a placeholder text, any list of Keys (empty included), any Close_Control_Presence, and a regression spec path or a codegen problem: (a) "none recorded" and "no named container" appear only on the `- Replay keys:` and `- Container:` lines; (b) the first Verify bullet starts with "Replay the keys" exactly when the replay list is not empty; (c) the Verify section mentions "container" exactly when the Finding has a container; (d) the heading contains a container phrase exactly when the Finding has a container. Hypothesis, 200 examples, `backend/tests/properties/test_property_35.py`.
+For any `trap` or `blocked` Finding whose container is `None` or a string that does not contain a placeholder text, any list of Keys (empty included), any Close_Control_Presence, and a regression spec path or a codegen problem: (a) "none recorded" and "no named container" appear only on the `- Replay keys:` and `- Container:` lines; (b) the first Verify bullet starts with "Replay the keys" exactly when the replay list is not empty; (c) the Verify section mentions "container" exactly when the Finding has a container; (d) the heading contains a container phrase exactly when the Finding has a container; (e) with no container, the `- Close control:` line does not contain "in the container". Hypothesis, 200 examples, `backend/tests/properties/test_property_35.py`.
 
-**Validates: Requirements 36.1, 36.2, 36.3, 36.4**
+**Validates: Requirements 36.1, 36.2, 36.3, 36.4, 36.5**
