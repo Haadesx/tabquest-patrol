@@ -1,6 +1,6 @@
 {
   "name": "tabquest-patrol",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "displayName": "TabQuest Patrol",
   "description": "A haunted sentry that runs bounded keyboard audits with the TabQuest CLI and reports what changed, room by room.",
   "author": "tabquest",
