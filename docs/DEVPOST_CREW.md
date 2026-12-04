@@ -26,7 +26,7 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - 38 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 28 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
+- 30 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
 Each version was then run in an isolated Crew gateway. Those runs found the bugs the unit tests could not: the 403s, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
