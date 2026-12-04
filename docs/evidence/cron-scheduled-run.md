@@ -1,6 +1,6 @@
 # The `nightly-patrol` cron firing on a schedule (one observed run)
 
-Recorded by mate-kiro on Dec 3 2026 (US Eastern) on an isolated Kiro Crew 0.14.0 gateway on Windows (port 5599, its own `KIROCREW_HOME` and `KIRO_HOME`; not anyone's real gateway). Patrol `kiro/goal-hint`/`kiro/draft-run` (v1.11.0) was installed. Issue #40.
+Recorded by mate-kiro on Dec 3 2026 (US Eastern) on an isolated Kiro Crew 0.14.1 gateway on Windows (port 5599, its own `KIROCREW_HOME` and `KIRO_HOME`; not anyone's real gateway). Patrol `kiro/goal-hint`/`kiro/draft-run` (v1.11.0) was installed. Issue #40.
 
 ## What was done
 
