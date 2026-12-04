@@ -691,3 +691,17 @@ Quick start step 1 asks a first-time user to clone TabQuest, pick a branch, inst
 3. WHILE the setup panel is shown and `setupCommand` is present, THE Patrol_Log_Page SHALL show it in a read-only, keyboard-focusable text field labelled "One-command setup (run it in a terminal)", with a sentence saying that the script downloads and builds TabQuest and that the app does not run it.
 4. THE `GET state` response SHALL NOT include `setupCommand` while the CLI is found.
 5. THE Backend SHALL NOT run the Setup_Script or make a network request for it.
+
+## v1.9 release bookkeeping: one version (MuditxGarg/tabquest-patrol#32)
+
+`app.json` and `ui/package.json` still said 0.1.0 and the MCP server reported 1.3.0 while the README described v1.1 to v1.9. Crew shows the manifest version to the user.
+
+### Requirement 41: One version everywhere
+
+**User Story:** As a judge or user, I want the version Crew shows to be the version the README and the changelog describe, so that I know which features I am looking at.
+
+#### Acceptance Criteria
+
+1. THE Manifest `version`, `ui/package.json` `version`, the root package entry of `ui/package-lock.json` and the Patrol_MCP_Server `serverInfo.version` SHALL be the same `MAJOR.MINOR.PATCH` value.
+2. THE repository SHALL have a `CHANGELOG.md` whose entries are headed `## <version> - <date>`, newest first, each naming the pull requests it shipped.
+3. THE newest `CHANGELOG.md` entry SHALL be the version of 41.1, and its `MAJOR.MINOR` SHALL be the newest `## vMAJOR.MINOR` section of this requirements document.
