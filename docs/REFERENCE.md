@@ -97,7 +97,7 @@ Expect a scheduled run to start up to 59 minutes after its time: that is Crew's 
 
 ## Platforms
 
-macOS, Linux and Windows are supported by design. CI runs the backend and UI suites and the build on `ubuntu-latest`, `windows-latest` and `macos-latest`. A live run with the real CLI and a browser has been checked only on Windows (this walkthrough and `docs/live-acceptance.md`). Installing in Crew has been checked on Windows (0.14.0) and macOS (0.14.1, by Hades).
+macOS, Linux and Windows are supported by design. CI runs the backend and UI suites and the build on `ubuntu-latest`, `windows-latest` and `macos-latest`. A live run with the real CLI and a browser has been checked only on Windows (this walkthrough and `docs/live-acceptance.md`). Installing in Crew has been checked on Windows (0.14.0, and 0.14.1 from Dec 3 19:01 ET) and macOS (0.14.1, by Hades).
 
 ## Live acceptance
 
