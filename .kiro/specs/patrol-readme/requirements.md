@@ -119,3 +119,21 @@ Background: the rows for #30, #32 and #34 were written from memory; the #34 row 
 5. THE Doc_Tests SHALL fail WHEN a row's end is later than the author time of the commit that last wrote that row (`git blame`), so that no row is dated in the future of when it was written.
 6. THE Doc_Tests SHALL fail, and not skip, WHEN a listed commit is not in the checked-out history. CI SHALL check out the full history.
 7. THE KIRO_LOG SHALL say, in one line under its header, which rows were corrected after review and from what source.
+
+### Requirement 10: Stated versions and counts match the repository (issue #44)
+
+**User Story:** As a judge, I want every version and count that the README and the Devpost text state to be the real one, so that a number in the submission is evidence and not a leftover.
+
+Background: on the stack tip of v1.12.0 the README still said "current version 1.9.0"; the Devpost counts had been edited by hand three times in one evening, with no test.
+
+#### Acceptance Criteria
+
+1. THE README SHALL state the current version as `(current version X.Y.Z)`, and THE Doc_Tests SHALL fail WHEN X.Y.Z differs from `app.json` `version`.
+2. THE Devpost text (`docs/DEVPOST_CREW.md`) SHALL state the version range as `1.0 to X.Y`, and THE Doc_Tests SHALL fail WHEN X.Y differs from the major and minor parts of `app.json` `version`.
+3. THE Devpost text SHALL state the number of specs, of EARS requirements, of numbered correctness properties, of Hypothesis property test files and of KIRO_LOG rows, and THE Doc_Tests SHALL fail WHEN any of them differs from the repository, counted as:
+   - specs: the folders under `.kiro/specs/` that hold a `requirements.md`;
+   - requirements: the lines `### Requirement N:` in those `requirements.md` files;
+   - properties: the distinct numbers N of the headings `### Property N:` or `#### Property N:` in each spec's `design.md`, summed over the specs;
+   - property test files: the files `backend/tests/properties/test_property_*.py`;
+   - KIRO_LOG rows: the table rows of `docs/KIRO_LOG.md` whose first cell begins with a date `YYYY-MM-DD`.
+4. THE Doc_Tests SHALL fail WHEN one of those statements is missing from the Devpost text, so that a reworded sentence cannot escape the check.

@@ -47,3 +47,10 @@
   - [x] 10.1 Requirement 1.1 and Property 2 reworded; doc test red first
     - _Requirements: 1.1_
   - [x] 10.2 `docs/evidence/cron-scheduled-run.md`; reference, walkthrough, README, steering and Devpost text state what was seen and that 03:00 was not watched
+
+- [ ] 11. Stated versions and counts match the repository (issue #44)
+  - [ ] 11.1 `doc_counts.py` and doc tests for Requirement 10 and Property 11 (Hypothesis, 200 examples); red on the README of d573251
+    - _Requirements: 10.1-10.4_
+  - [ ] 11.2 README current version from `app.json`; Devpost counts for this branch, including its own KIRO_LOG row
+    - _Requirements: 10.1, 10.3_
+  - [ ] 11.3 Mutants of the counters and the comparison; backend suite; KIRO_LOG row

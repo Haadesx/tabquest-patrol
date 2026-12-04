@@ -126,3 +126,14 @@ Known limit: Requirement 9.5 compares a row with the commit that last wrote it. 
 For any start and end minute, label and non-empty list of commit minutes and written-at minute: `row_problems` is empty if and only if every commit minute is at or after the start, the end is at or before the written-at minute, the end is not before the start, and, for a commit-times label, the start and end equal the earliest and latest commit minute.
 
 **Validates: Requirements 9.3, 9.4, 9.5**
+
+
+## Stated versions and counts (Requirement 10, issue #44)
+
+`backend/tests/doc_counts.py` holds pure functions over text: `count_requirements(texts)`, `count_properties(texts)` (distinct numbers per design, summed), `count_log_rows(text)` and `stated_counts(text)`, which reads the numbers from the Devpost sentences ("N specs with M EARS requirements and P numbered correctness properties", "F Hypothesis property test files", "R rows in the Kiro session log", "1.0 to X.Y"). `backend/tests/test_doc_counts.py` reads the files and compares. A statement that `stated_counts` cannot find is reported as missing (Requirement 10.4), never skipped. Only headings count: a requirement or property named in prose, a deeper heading (`#####`) or a line indented as a quote or code is not a heading.
+
+### Property 11: The counters count exactly the headings and rows
+
+For any list of spec texts built from requirement headings, property headings at level 3 or 4 (a number may repeat inside one design), and decoy lines (prose naming "Requirement N" or "Property N", `##### Property N:`, indented headings, `### Requirements`): `count_requirements` returns the number of requirement headings and `count_properties` the number of distinct property numbers per text, summed. For any KIRO_LOG text built from header lines, a separator row and dated and undated rows, `count_log_rows` returns the number of dated rows. For any numbers written into the Devpost sentences, `stated_counts` returns those numbers.
+
+**Validates: Requirements 10.2, 10.3, 10.4**
