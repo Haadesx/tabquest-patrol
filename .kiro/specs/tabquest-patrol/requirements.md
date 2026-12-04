@@ -753,3 +753,20 @@ Found in a harsh-judge pass: the store keeps up to 20 runs per Target (`MAX_RUNS
 3. THE history SHALL be built by a pure Patrol_Core function from the stored Runs.
 4. THE Patrol_Log_Page SHALL show, under each patrolled room, a native disclosure "Run history (N runs)" ("1 run" for one) that lists each entry as one line of text, `<start time>: <status label> (<change>)`. The change is "baseline", or the non-zero `new`, `fixed` and `unseen` counts such as "2 new, 1 fixed", or "no change"; for a Run that is not usable it is the exit code ("exit 2") when there is one.
 5. THE `patrol_report` MCP tool SHALL return the same `history`, since it calls the same handler.
+
+## v1.13: issue text (MuditxGarg/tabquest-patrol#46)
+
+Found in a harsh-judge pass: after a trap is found, the next step for a team is to file it, and Patrol left that to the person. The Fix_Draft is a fix proposal for a developer. It has no steps to reproduce, no expected and actual result, and no WCAG criterion.
+
+### Requirement 45: The Draft fix gives the Finding as issue text
+
+**User Story:** As an accessibility tester who found a trap with Patrol, I want a ready bug report for it, so that I can file it in my team's tracker without rewriting the URL, the container and the keys by hand.
+
+#### Acceptance Criteria
+
+1. THE `draft-fix` response SHALL include `issue` with `title` and `body`, built by a pure Patrol_Core function from the Target URL, the Finding, the Run's `startedAt` and the regression test file name (or none).
+2. THE `issue.title` SHALL be one line of at most 120 characters: "Keyboard trap" for a `trap` Finding or "Blocked goal" for a `blocked` Finding, then ` in “<container>”` WHEN the Finding has a container, then ` on <Target URL>`. Untrusted_Text in it SHALL pass through `plain_line`.
+3. THE `issue.body` SHALL be Markdown with, in this order: a line naming TabQuest Patrol, the bounded key set and the Run's start time; "Steps to reproduce": `1. Open <Target URL>.`, then one numbered step per run of equal consecutive replay keys, `Press `<key>`.` for one press and `Press `<key>` <n> times.` for n > 1, so that the steps expand back to the replay keys in order (WHEN there are no replay keys, one step says none were recorded and names the five keys); "Expected": for a `trap`, that focus can leave the container by keyboard and returns to its opener, citing WCAG 2.1.2 No Keyboard Trap; for a `blocked` Finding, that the goal can be reached and operated with the keyboard alone, citing WCAG 2.1.1 Keyboard; "Actual": what happened, and the Finding's `explanation` quoted as data; "Regression test": the regression test file name WHEN codegen produced one, otherwise that none was generated; and the bounded-audit sentence.
+4. Untrusted_Text in `issue.body` SHALL pass through `md_text`, so that page text never begins a Markdown line or adds one.
+5. THE Draft fix dialog SHALL show, under a heading "Issue text", the title in a read-only text field labelled "Issue title" and the body in a read-only text area labelled "Issue body (Markdown)", both reachable by Tab, with a sentence saying that Patrol files nothing itself.
+6. THE `patrol_draft_fix` MCP tool SHALL return the same `issue`, since it calls the same handler.
