@@ -36,3 +36,10 @@
   - [x] 8.2 Split the README into the front page and `docs/WALKTHROUGH.md`, `docs/REFERENCE.md`, `docs/KIRO_BUILD.md`, `docs/DEVELOPMENT.md`
     - _Requirements: 8.1-8.6_
   - [x] 8.3 Mutants of the new tests; backend suite; KIRO_LOG row
+
+- [ ] 9. KIRO_LOG times agree with git (review of #35)
+  - [ ] 9.1 Doc tests for Requirement 9 and Property 10 (Hypothesis, 200 examples); red on the KIRO_LOG of aa0b3e3
+    - _Requirements: 9.1-9.6_
+  - [ ] 9.2 Correct the rows against git and the session records; correction line; CI checks out the full history
+    - _Requirements: 9.2, 9.6, 9.7_
+  - [ ] 9.3 Mutants of the new tests; backend suite
