@@ -259,14 +259,19 @@
 }
 
 /* Requirement 43.3: the regression test text in the Draft fix dialog */
-.draft-fix-spec {
+.draft-fix-spec,
+.draft-fix-issue {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 1rem;
 }
 
-.draft-fix-spec textarea {
+.draft-fix-issue h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+
+.draft-fix-spec textarea,
+.draft-fix-issue textarea,
+.draft-fix-issue input {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.85rem;
   resize: vertical;

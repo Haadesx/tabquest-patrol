@@ -1079,3 +1079,19 @@ The UI renders `<details><summary>Run history (N runs)</summary><ol>...</ol></de
 *For any* list of stored Runs (usable, truncated, error and not-run mixed), `run_history` returns one entry per Run in reverse order with the same `runId` and `status`; each usable entry's change equals the counts of `report_diff` against the latest earlier usable Run, or `baseline` when there is none; every unusable entry's change is `null`; and the newest usable entry's counts equal the counts of the report's `diff`. Hypothesis, 200 examples, `backend/tests/properties/test_property_40.py`.
 
 **Validates: Requirements 44.1, 44.2, 44.3**
+
+## v1.13: issue text (Requirement 45)
+
+`pc.build_issue(target_url=, finding=, started_at=, regression_file_name=)` returns `{"title", "body"}` and does no I/O. The route calls it next to `build_fix_draft` with the same Finding and the regression test's `fileName` (or `None`), and adds it to the response as `issue`; `patrol_draft_fix` gets it for free. The steps fold equal consecutive keys (`Tab Tab Tab Enter` becomes "Press `Tab` 3 times." and "Press `Enter`."), because a replay is often a long run of Tab presses and one step per press would bury the one key that matters. Keys outside the five TabQuest keys are dropped, as in the Fix_Draft.
+
+The title is plain text, since trackers show titles as text: `plain_line` on each untrusted part, and the whole clipped to 120 characters. The body uses `md_text` on the URL, the container and the explanation, so a `#`, a backtick or a line break from the page is escaped or folded into a space and can never start a heading, a list item or a code block.
+
+The dialog adds a `<section aria-labelledby>` with an `<h3>`, a read-only `<input>` and a read-only `<textarea>`, the same pattern as the regression test field (Requirement 43.3). Patrol makes no network requests, so it does not file the issue; the person copies the fields.
+
+### Properties
+
+#### Property 41: Issue text reproduces the Finding and quotes the page as data
+
+*For any* `trap` or `blocked` Finding (any container, including none and text with Markdown characters and line breaks; any replay keys; any explanation), Target URL, start time and optional regression file name: the title is one line of at most 120 characters that begins with "Keyboard trap" for a trap and "Blocked goal" for a blocked Finding; the numbered steps after "Open" expand back to the replay keys (TabQuest keys only) in order, and no two consecutive steps press the same key; every body line is empty or begins with a fixed part of the template, never with page text; the body cites WCAG 2.1.2 exactly for a trap and 2.1.1 exactly for a blocked Finding; and the regression file name appears exactly when one is given. Hypothesis, 200 examples, `backend/tests/properties/test_property_41.py`.
+
+**Validates: Requirements 45.2, 45.3, 45.4**

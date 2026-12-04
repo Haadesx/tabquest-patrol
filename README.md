@@ -12,11 +12,11 @@ Patrol runs the [TabQuest](https://github.com/Haadesx/Kiroween26) CLI, which pre
 
 ![The Patrol log in Kiro Crew 0.14.0: five Targets on the TabQuest fixtures site, each room named by its task, with the text table below](docs/evidence/crew-0140-patrol-log-v12.png)
 
-_The Patrol log with five Targets on one URL: the chained door is a trap, the open doors reached their goal, the cracked mirror is a run that failed, the fog is an inconclusive run. Captured by mate-kiro on Dec 3 2026 in an isolated Kiro Crew 0.14.0 gateway on Windows (Patrol at ee3d617, #8). Run history, opened by keyboard (v1.12, same gateway, Dec 3): [capture](docs/evidence/crew-0140-run-history-v112.png). More: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on macOS._
+_The Patrol log with five Targets on one URL: the chained door is a trap, the open doors reached their goal, the cracked mirror is a run that failed, the fog is an inconclusive run. Captured by mate-kiro on Dec 3 2026 in an isolated Kiro Crew 0.14.0 gateway on Windows (Patrol at ee3d617, #8). Run history, opened by keyboard (v1.12, same gateway, by then on Crew 0.14.1, Dec 3; the file name says 0140): [capture](docs/evidence/crew-0140-run-history-v112.png). Issue text in the Draft fix dialog (v1.13, same gateway on Crew 0.14.1, Dec 3, branch `kiro/issue-text`; the file name says 0140): [capture](docs/evidence/crew-0140-issue-text-v113.png). More: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on macOS._
 
 ## Quick start
 
-Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
+Verified by mate-kiro on Windows on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET, on Kiro Crew 0.14.1: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`, on Kiro Crew 0.14.0. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
 
 1. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; the walkthrough has the macOS and Linux form.
 
@@ -38,7 +38,7 @@ Who ran each step, and what is still unverified: [the full walkthrough](docs/WAL
 - **Patrols**: one TabQuest CLI run per Target, stored and summarised into a verdict, shown as a haunted room with a text table beside it.
 - **Run diff and history**: `new`, `fixed` and `unchanged` Findings against the previous usable run, and each Target's past runs with what changed in each, so you can see when a trap appeared. A truncated run fixes nothing; what it did not reach is "Not seen".
 - **Regression notifications**: a Crew notification for each new trap or blocked Finding, with the URL, the container and the keys that reproduce it. A truncated run sends one "inconclusive" notice, never a trap alert.
-- **Draft fix**: a Markdown fix for each trap or blocked Finding (Escape closes, focus returns to the opener, a real close `<button>`, `dialog.showModal()`), naming the Playwright regression test that TabQuest generated.
+- **Draft fix**: a Markdown fix for each trap or blocked Finding (Escape closes, focus returns to the opener, a real close `<button>`, `dialog.showModal()`), with the same Finding as issue text to copy into a tracker (steps to reproduce, expected and actual, the WCAG criterion), naming the Playwright regression test that TabQuest generated.
 - **Manage Targets on the page**, keyboard-only: an Add a Target form and a Remove button that asks first.
 - **A patrol agent** that reaches the app only through the app's own MCP tools, and a `nightly-patrol` cron that ships **paused**.
 - **One-command setup** of TabQuest from the setup panel.
@@ -50,7 +50,7 @@ Reference (routes, agent tools, verdicts, storage, the cron): [docs/REFERENCE.md
 The app was specified and built with Kiro, spec first for every version. The Kiro artifacts, with their paths:
 
 - Specs, each with EARS requirements, a design with numbered correctness properties, and tasks:
-  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 44;
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 45;
   - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
   - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README, the `docs/` pages and their doc tests.
 - Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules, checked against the code by doc tests).
@@ -65,7 +65,7 @@ How the work went: every behaviour change starts as a requirement; logic is chec
 - the agent's HTTP calls were refused (403 `Token required` without a dashboard credential), so Kiro wrote the MCP server;
 - Patrol's own setup panel dropped keyboard focus to the page body.
 
-The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.12.0). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.13.0). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Limits
 

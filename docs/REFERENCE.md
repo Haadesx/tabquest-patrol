@@ -34,7 +34,7 @@ All under `/api/apps/tabquest-patrol/`. They need the dashboard's signed-in sess
 | `POST run` | Run the CLI for one Target (`targetId`) or for all of them. Each result carries `notification`: the type (`none`, `regression` or `inconclusive`), the alert count and how many alerts were delivered. |
 | `GET report[?targetId=]` | Verdict, diff and counts (`new`, `fixed`, `unchanged`, `unseen`) per Target, with its `taskLabel` and `history`: every stored run, newest first, with its change against the previous usable run (v1.12). |
 | `POST codegen` | Generate a Playwright regression spec from the latest trace. |
-| `POST draft-fix` | Takes `targetId` and `findingKey` (a `key` from the report diff). Returns a Markdown fix draft for a trap or blocked Finding of the latest usable run, plus the codegen spec path relative to the app storage directory and, up to 64 KiB, the spec's text (`regressionTest.source`) to save into the TabQuest checkout's `tests/generated/`. Refuses an inconclusive run. |
+| `POST draft-fix` | Takes `targetId` and `findingKey` (a `key` from the report diff). Returns a Markdown fix draft for a trap or blocked Finding of the latest usable run, plus the codegen spec path relative to the app storage directory and, up to 64 KiB, the spec's text (`regressionTest.source`) to save into the TabQuest checkout's `tests/generated/`. Also returns `issue` (v1.13): a `title` and a Markdown `body` with steps to reproduce, expected and actual results and the WCAG criterion, to copy into a tracker. Refuses an inconclusive run. |
 | `GET state` / `POST state` | Target count, TABQUEST_HOME source and whether the CLI was found; set TABQUEST_HOME. |
 
 ## Agent tools
@@ -97,7 +97,7 @@ Expect a scheduled run to start up to 59 minutes after its time: that is Crew's 
 
 ## Platforms
 
-macOS, Linux and Windows are supported by design. CI runs the backend and UI suites and the build on `ubuntu-latest`, `windows-latest` and `macos-latest`. A live run with the real CLI and a browser has been checked only on Windows (this walkthrough and `docs/live-acceptance.md`). Installing in Crew has been checked on Windows (0.14.0) and macOS (0.14.1, by Hades).
+macOS, Linux and Windows are supported by design. CI runs the backend and UI suites and the build on `ubuntu-latest`, `windows-latest` and `macos-latest`. A live run with the real CLI and a browser has been checked only on Windows (this walkthrough and `docs/live-acceptance.md`). Installing in Crew has been checked on Windows (0.14.0, and 0.14.1 from Dec 3 19:01 ET) and macOS (0.14.1, by Hades).
 
 ## Live acceptance
 

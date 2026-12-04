@@ -4,7 +4,7 @@ inclusion: always
 
 # Tech
 
-- Platforms: Windows, macOS and Linux. CI runs the test suites on all three. A live install and CLI run has been checked on Windows (Crew 0.14.0) and an install on macOS (Crew 0.14.1); say in the README exactly what was run where.
+- Platforms: Windows, macOS and Linux. CI runs the test suites on all three. A live install and CLI run has been checked on Windows (Crew 0.14.0, then 0.14.1) and an install on macOS (Crew 0.14.1); say in the README exactly what was run where.
 - Backend language: Python, running in-gateway through `backend.hooks` (`routes`, `on_startup`, `on_shutdown`). Routes are served under `/api/apps/tabquest-patrol/`.
 - Pure logic (trace summarising, run diff, finding identity, store validation) lives in `backend/patrol_core.py` with no gateway imports. It is tested with plain `pytest`, and property tests use Hypothesis with at least 200 examples each.
 - The TabQuest CLI runs through `subprocess` with an argument list, a timeout and never `shell=True`: `node <TABQUEST_HOME>/packages/cli/dist/bin.js explore <task.json> --base <url> --out <trace.json>`.

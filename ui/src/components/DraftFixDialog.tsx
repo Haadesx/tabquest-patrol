@@ -23,6 +23,7 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
   const onCloseRef = useRef(onClose)
   const titleId = useId()
   const specId = useId()
+  const issueId = useId()
   const [draft, setDraft] = useState<DraftFixResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -118,6 +119,16 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
           )}
           {draft.regressionTest?.sourceProblem !== undefined && (
             <p>Regression test text not shown: {draft.regressionTest.sourceProblem}</p>
+          )}
+          {draft.issue !== undefined && (
+            <section className="draft-fix-issue" aria-labelledby={`${issueId}-h`}>
+              <h3 id={`${issueId}-h`}>Issue text</h3>
+              <p>Copy these into your issue tracker. Patrol files nothing itself.</p>
+              <label htmlFor={`${issueId}-title`}>Issue title</label>
+              <input id={`${issueId}-title`} type="text" readOnly spellCheck={false} value={draft.issue.title} />
+              <label htmlFor={`${issueId}-body`}>Issue body (Markdown)</label>
+              <textarea id={`${issueId}-body`} readOnly rows={10} spellCheck={false} value={draft.issue.body} />
+            </section>
           )}
         </>
       )}

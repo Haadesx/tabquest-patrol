@@ -895,6 +895,13 @@ def draft_fix(body: Any) -> Response:
         "closeControl": presence,
         "markdown": markdown,
         "regressionTest": test_info,
+        # Requirement 45: the Finding as issue text, for the person to copy into a tracker.
+        "issue": pc.build_issue(
+            target_url=target["url"],
+            finding=finding,
+            started_at=run.get("startedAt"),
+            regression_file_name=test_info["fileName"] if test_info else None,
+        ),
     }
     if problem is not None:
         out["regressionTestProblem"] = {"code": problem.get("code"), "message": scrub_text(str(problem.get("message", "")))}

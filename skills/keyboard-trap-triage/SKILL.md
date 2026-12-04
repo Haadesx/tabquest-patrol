@@ -54,7 +54,7 @@ Each report also has `history`: every stored run, newest first, with its `change
 
 When reporting a trap, name the container, list the `replay` keys in order, and give these three fixes. Prefer the native `dialog.showModal()` for a modal, give the close control a name (`<button type="button" aria-label="Close">`), and bind no action to a `<div>` click handler.
 
-The `patrol_draft_fix` tool (the `draft-fix` route's handler; `targetId` and `findingKey`) builds these fixes as Markdown for one trap or blocked Finding, says whether the trace reached a close control, and names the Playwright regression test from codegen. It refuses an inconclusive run.
+The `patrol_draft_fix` result also holds `issue` (`title` and a Markdown `body` with steps to reproduce, expected and actual results and the WCAG criterion): when the person asks for a bug report, hand over that text as it is; Patrol files nothing itself. The `patrol_draft_fix` tool (the `draft-fix` route's handler; `targetId` and `findingKey`) builds these fixes as Markdown for one trap or blocked Finding, says whether the trace reached a close control, and names the Playwright regression test from codegen. It refuses an inconclusive run.
 
 ## Notifications
 

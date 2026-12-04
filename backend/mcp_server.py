@@ -38,7 +38,7 @@ from typing import Any, Callable, TextIO
 from . import routes, storage
 
 SERVER_NAME = "patrol"
-SERVER_VERSION = "1.12.0"  # equals app.json version (Requirement 41)
+SERVER_VERSION = "1.13.0"  # equals app.json version (Requirement 41)
 PROTOCOL_VERSION = "2024-11-05"
 
 #: Environment override for the Storage_Dir, for tests and local runs only.
