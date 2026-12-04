@@ -703,5 +703,5 @@ Quick start step 1 asks a first-time user to clone TabQuest, pick a branch, inst
 #### Acceptance Criteria
 
 1. THE Manifest `version`, `ui/package.json` `version`, the root package entry of `ui/package-lock.json` and the Patrol_MCP_Server `serverInfo.version` SHALL be the same `MAJOR.MINOR.PATCH` value.
-2. THE repository SHALL have a `CHANGELOG.md` whose entries are headed `## <version> - <date>`, newest first, each naming the pull requests it shipped.
+2. THE repository SHALL have a `CHANGELOG.md` whose entries are headed `## <version> - <date>`, newest first, each naming the pull requests it shipped (for the versions made before this repository used pull requests, the Haadesx/Kiroween26 issue).
 3. THE newest `CHANGELOG.md` entry SHALL be the version of 41.1, and its `MAJOR.MINOR` SHALL be the newest `## vMAJOR.MINOR` section of this requirements document.
