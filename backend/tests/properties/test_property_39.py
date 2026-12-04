@@ -1,6 +1,6 @@
 """Property 39: the Verify steps name the file and the command.
 
-Validates: Requirement 43.1 (spec .kiro/specs/tabquest-patrol/, issue #36).
+Validates: Requirements 43.1 and 43.6 (spec .kiro/specs/tabquest-patrol/, issue #36).
 """
 
 from __future__ import annotations
@@ -54,3 +54,30 @@ def test_property_39_no_test_no_steps(finding, problem):
     )
     verify = _verify(md)
     assert "tests/generated/" not in verify and COMMAND not in verify and "TABQUEST_TASK_URL" not in verify
+
+
+SHOWN = "The Draft fix dialog shows its text"
+
+
+@given(
+    finding=finding,
+    name=file_name,
+    problem=s.one_of(s.none(), s.text(min_size=1, max_size=40)),
+)
+def test_property_39_verify_matches_whether_the_source_is_shown(finding, name, problem):
+    """Requirement 43.6 (review of #37): the dialog is said to show the text only when it does."""
+    md = pc.build_fix_draft(
+        target_url="https://x.test/",
+        finding=finding,
+        close_control="absent",
+        regression_test=f"codegen/t-1a2b3c/{name}",
+        regression_source_problem=problem,
+    )
+    verify = _verify(md)
+    assert (SHOWN in verify) == (problem is None), verify
+    assert verify.count(f"tests/generated/{name}") == 1, verify
+    assert verify.count(COMMAND) == 1, verify
+    if problem is not None:
+        assert "does not show its text" in verify
+        assert pc.md_text(problem) in verify
+        assert "open the Draft fix again" in verify

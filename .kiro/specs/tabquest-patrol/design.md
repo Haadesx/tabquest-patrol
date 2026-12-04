@@ -1062,6 +1062,6 @@ The dialog shows `source` in a `<textarea readOnly>` with the label naming the t
 
 #### Property 39: The Verify steps name the file and the command
 
-*For any* `trap` or `blocked` Finding and any codegen file name made of letters, digits, `.`, `-` and `_` ending in `.spec.ts`, the Fix_Draft's Verify section contains `tests/generated/<fileName>` once, `pnpm exec playwright test tests/generated` once and `TABQUEST_TASK_URL`; with no regression test it contains none of them. Hypothesis, 200 examples, `backend/tests/properties/test_property_39.py`.
+*For any* `trap` or `blocked` Finding and any codegen file name made of letters, digits, `.`, `-` and `_` ending in `.spec.ts`, the Fix_Draft's Verify section contains `tests/generated/<fileName>` once, `pnpm exec playwright test tests/generated` once and `TABQUEST_TASK_URL`; with no regression test it contains none of them. For any source problem text, the Verify section says "The Draft fix dialog shows its text" exactly when no source problem is given; with a problem it says the text is not shown, quotes the problem as data and still names `tests/generated/<fileName>` and the command once. Hypothesis, 200 examples each, `backend/tests/properties/test_property_39.py`.
 
-**Validates: Requirement 43.1**
+**Validates: Requirements 43.1, 43.6**
