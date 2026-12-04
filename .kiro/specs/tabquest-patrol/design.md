@@ -1125,3 +1125,17 @@ A new `RunTime` component renders `<time dateTime={value}>{formatTime(value)}</t
 *For any* instant from 1970 to 2099 (milliseconds included), any offset from -14:00 to +14:00 in whole minutes and a fraction of 0 to 6 digits: the ISO string of that instant in that offset, as an oracle writes it from the requirement (not by calling Patrol code), is shown as the instant's UTC fields truncated to the second followed by ` UTC`, and the result matches `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$`. *For any* string that does not match the stored form (missing seconds or offset, a space for `T`, an out-of-range field, free text), the result is the string itself. Checked with a seeded generator, 200 cases each, in `ui/tests/runTime.test.tsx`.
 
 **Validates: Requirements 46.1, 46.2, 46.5**
+
+## v1.13.3: short visible labels and the room card (Requirement 47)
+
+The accessible names stay as they were, so every existing name-based test keeps its meaning; only what is painted changes. `runButtonLabel(r)` gives `Patrol <taskLabel>` (or `Patrol`), a prefix of `runButtonText(r)`, and the button gets `aria-label={runButtonText(r)}`. The Remove opener shows `Remove` with `aria-label={removeButtonText(r)}`. `displayUrl(url)` drops a leading `http://` or `https://` (case-insensitive) and nothing else, so the room's visible URL is a substring of its accessible name.
+
+Layout, no new behaviour: `.room-wrap` becomes the card (panel background, one border, the trap and blocked double border moved to it with `:has()`), the room button loses its own panel, and the Patrol and Remove buttons sit in one `.room-actions` row under the "Latest run" line. The heading gets a size step, the status label is the largest text in a card, the URL and the run time are smaller. New colours are checked for WCAG contrast in `ui/tests/shortLabels.test.tsx` (at least 4.5:1 for text on the card and the page background, 3:1 for borders).
+
+### Properties
+
+#### Property 44: Visible button text is in the accessible name and never repeats a full URL
+
+*For any* list of 1 to 5 Targets (URLs with http or https, optional ports, paths, queries and fragments; task labels absent, empty or made of letters, digits and `-`), rendered by the page with any verdict status: for every `<button>`, each text run it paints appears in its accessible name in order; the per-Target Patrol and Remove buttons' visible text is a prefix of their names; no button's visible text contains a Target URL with its scheme; and every accessible name equals what it was before this change (`runButtonText`, `removeButtonText`, `<status label>: <Target name>`). Checked with a seeded generator, 200 cases, in `ui/tests/shortLabels.test.tsx`.
+
+**Validates: Requirements 47.1-47.6**

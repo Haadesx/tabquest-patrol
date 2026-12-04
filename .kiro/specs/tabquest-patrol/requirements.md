@@ -584,7 +584,7 @@ Found in a harsh-judge pass of the v1.4 stack. The Patrol_Log_Page had no contro
 
 #### Acceptance Criteria
 
-1. THE Patrol_Log_Page SHALL show a "Remove <Target name>" button for each Target, where <Target name> is the URL and task label of Requirement 20, so that two Targets on one URL never share a Remove button name.
+1. THE Patrol_Log_Page SHALL show a Remove button for each Target whose accessible name is "Remove <Target name>" (its visible text is set by Requirement 47), where <Target name> is the URL and task label of Requirement 20, so that two Targets on one URL never share a Remove button name.
 2. WHEN a Remove button is pressed, THE Patrol_Log_Page SHALL send no request and SHALL show a confirmation for that Target only, with a "Remove" button and a "Keep" button, and SHALL move focus to "Keep".
 3. WHEN "Keep" is pressed or Escape is pressed inside the confirmation, THE Patrol_Log_Page SHALL close the confirmation and return focus to that Target's Remove button.
 4. WHEN "Remove" in the confirmation is pressed, THE Patrol_Log_Page SHALL send `DELETE targets?targetId=<id>` with the id URL-encoded, refresh the Patrol log, announce "Removed <Target name>." and move focus to the page heading.
@@ -789,3 +789,18 @@ Found in a harsh-judge pass: every run time on the page was the stored value as 
 3. THE "Latest run" line of each Haunted_Room and the "Latest run" cell of the Text_Table SHALL put the shown time in a `<time>` element whose `dateTime` attribute is the stored value, WHEN there is a Run.
 4. EACH run history line (Requirement 44.4) SHALL begin with the time shown as in criteria 1 and 2.
 5. THE conversion SHALL be a pure function of the stored value, with the same result on every machine and in every time zone.
+
+### Requirement 47: Short visible button labels
+
+Found in the phase 3 review of the v1.13.2 capture: each per-Target "Patrol" and "Remove" button showed the whole Target URL, so a room of four Targets repeated `https://haadesx.github.io/Kiroween26/fixtures/` eight times in buttons and each button wrapped onto two or three lines.
+
+**User Story:** As a keyboard or speech-input user of the Patrol log, I want short button labels that still name their Target to a screen reader, so that the page is quick to scan and every button can be spoken by the words I see.
+
+#### Acceptance Criteria
+
+1. THE visible text of each per-Target "Patrol" button SHALL be `Patrol <taskLabel>`, or `Patrol` WHEN the Target has no `taskLabel`; its accessible name SHALL stay as Requirement 20 gives it (`Patrol <taskLabel> on <URL>`, or `Patrol <URL>`).
+2. THE visible text of each Remove button SHALL be `Remove`; its accessible name SHALL stay `Remove <Target name>` (Requirement 32.1).
+3. THE room button SHALL show the Target URL without its `http://` or `https://` prefix; its accessible name SHALL stay as Requirements 7.4 and 20.5 give it, with the full URL.
+4. FOR every button on the Patrol_Log_Page, each run of visible text SHALL appear in that button's accessible name, in the order shown (WCAG 2.5.3, Label in Name), and THE visible text of the per-Target "Patrol" and Remove buttons SHALL begin their accessible names.
+5. THE visible text of no button SHALL contain a Target URL with its scheme.
+6. THIS requirement SHALL change no route, no stored data and no accessible name.
