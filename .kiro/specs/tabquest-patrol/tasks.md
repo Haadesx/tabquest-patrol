@@ -575,6 +575,6 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.9 bookkeeping: one version (MuditxGarg/tabquest-patrol#32)
 
-- [ ] 58. Spec first: Requirement 41
-- [ ] 59. Version 1.9.0 in `app.json`, `ui/package.json`, `ui/package-lock.json` and `SERVER_VERSION`; `CHANGELOG.md`; `backend/tests/test_version.py` red on the old values; README links the changelog; KIRO_LOG row
+- [x] 58. Spec first: Requirement 41
+- [x] 59. Version 1.9.0 in `app.json`, `ui/package.json`, `ui/package-lock.json` and `SERVER_VERSION`; `CHANGELOG.md`; `backend/tests/test_version.py` red on the old values; README links the changelog; KIRO_LOG row
   - _Requirements: 41.1-41.3_
