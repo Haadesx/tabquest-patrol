@@ -588,8 +588,8 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.11: runnable regression test (MuditxGarg/tabquest-patrol#36)
 
-- [ ] 63. Spec first: Requirement 43, design note, Property 39
-- [ ] 64. `build_fix_draft` Verify steps; `draft_fix` returns `regressionTest.source`; dialog field; tests red first (Property 39, route, UI); mutation check; rebuild `ui/dist`
+- [x] 63. Spec first: Requirement 43, design note, Property 39
+- [x] 64. `build_fix_draft` Verify steps; `draft_fix` returns `regressionTest.source`; dialog field; tests red first (Property 39, route, UI); mutation check; rebuild `ui/dist`
   - **Property 39**
   - _Requirements: 43.1-43.4_
-- [ ] 65. Live: follow the new draft word for word in Crew on the test gateway (copy the field into the TabQuest checkout, run it before and after the fix); version 1.11.0, changelog, KIRO_LOG row
+- [x] 65. Live: follow the new draft word for word in Crew on the test gateway (copy the field into the TabQuest checkout, run it before and after the fix); version 1.11.0, changelog, KIRO_LOG row
