@@ -1051,3 +1051,17 @@ The setup panel renders the command in a `<textarea readOnly>` with a visible la
 ## v1.10: goal-text URL hint (Requirement 42)
 
 The cause is the input, not the code: Patrol passes the Target URL as both `startUrl` and `--base`, and the explorer explores whatever that page links to within the default bounds (the same bounds as the provided task files). Changing the bounds would not help an index page: more time only explores more pages. So the fix is guidance at the point of entry. `AddTargetForm` renders a `<p id=hint>` only in goal mode and joins the hint and error ids in `aria-describedby`. No property: two modes and an optional error are four cases, and the UI tests cover each.
+
+## v1.11: runnable regression test (Requirement 43)
+
+TabQuest's Playwright config only finds tests inside the checkout, so the spec has to be inside it. The Backend must not write outside the Storage_Dir (Requirement 11.5), so it does not copy the file into TABQUEST_HOME; it hands the text to the person instead. `draft_fix` reads the generated spec (UTF-8, at most 64 KiB) and returns it as `regressionTest.source`. `build_fix_draft` gets the spec's file name and writes the steps of Requirement 43.1; the file name comes from codegen and is passed through `plain_line` with backticks replaced, like the path before.
+
+The dialog shows `source` in a `<textarea readOnly>` with the label naming the target path, the same pattern as the setup command (Requirement 40.3).
+
+### Properties
+
+#### Property 39: The Verify steps name the file and the command
+
+*For any* `trap` or `blocked` Finding and any codegen file name made of letters, digits, `.`, `-` and `_` ending in `.spec.ts`, the Fix_Draft's Verify section contains `tests/generated/<fileName>` once, `pnpm exec playwright test tests/generated` once and `TABQUEST_TASK_URL`; with no regression test it contains none of them. Hypothesis, 200 examples, `backend/tests/properties/test_property_39.py`.
+
+**Validates: Requirement 43.1**

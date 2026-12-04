@@ -720,3 +720,18 @@ Reproduced with TabQuest 37007ca on Windows: a goal-text Target's task starts at
 2. WHILE "Task file path" is chosen, THE hint SHALL NOT be shown or referenced.
 3. WHEN the field also shows an error, THE field's `aria-describedby` SHALL reference both the error and, in goal-text mode, the hint.
 4. THE `patrol_add_target` MCP tool's description of `goalText` SHALL give the same advice.
+
+## v1.11: a Draft fix's regression test runs as the draft says (MuditxGarg/tabquest-patrol#36)
+
+Found by following a Draft fix for the cursed-checkout trap on the test gateway: it said "Run it with Playwright" for `codegen/<id>/<id>.spec.ts` "relative to the app storage directory". Run from the TabQuest checkout, `pnpm exec playwright test <that file>` printed `No tests found`, and the draft did not say where the storage directory is (the routes hide it). TabQuest's own documented flow works: the file copied to `tests/generated/` of the TabQuest checkout, `pnpm exec playwright test tests/generated` failed before the fix (Escape left dialog "Join the Coven" open) and passed with `TABQUEST_TASK_URL=.../cursed-checkout/?fixed=1`.
+
+### Requirement 43: The regression test can be run from the draft alone
+
+**User Story:** As a developer fixing a trap that Patrol found, I want the Draft fix to give me the regression test and the exact steps to run it, so that I can watch it fail now and pass after my fix.
+
+#### Acceptance Criteria
+
+1. WHEN codegen produced a regression spec, THE Fix_Draft Verify section SHALL say to save the spec as `tests/generated/<fileName>` in the TabQuest checkout that TABQUEST_HOME points at, to run `pnpm exec playwright test tests/generated` in that checkout, that it fails while the problem is on the page and passes once it is fixed, and that `TABQUEST_TASK_URL` points the test at another copy of the page.
+2. THE `draft-fix` response's `regressionTest` SHALL include `source`, the spec's text, WHEN the file is at most 64 KiB; otherwise `source` SHALL be absent and `sourceProblem` SHALL say the file is too large to show.
+3. WHEN `regressionTest.source` is present, THE Draft fix dialog SHALL show it in a read-only, keyboard-focusable text field labelled "Regression test: save as tests/generated/<fileName> in your TabQuest checkout".
+4. THE Fix_Draft SHALL NOT contain the absolute Storage_Dir path (Requirement 11 still holds).
