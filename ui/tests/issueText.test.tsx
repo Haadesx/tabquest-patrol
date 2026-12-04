@@ -101,7 +101,8 @@ describe('Requirement 45.5: issue text in the Draft fix dialog', () => {
   })
 
   it('shows no issue section when the response has no issue (an older backend)', async () => {
-    const { issue: _drop, ...older } = draft
+    const older: DraftFixResponse = { ...draft }
+    delete older.issue
     serve(older)
     const dialog = await openDialog()
     expect(within(dialog).queryByRole('region', { name: 'Issue text' })).toBeNull()

@@ -185,6 +185,8 @@ export interface DraftFixResponse {
   /** v1.11 (Requirement 43.2): `source` is the spec text, or `sourceProblem` says why it is left out. */
   regressionTest: { path: string; fileName: string; source?: string; sourceProblem?: string } | null
   regressionTestProblem?: { code: string; message: string }
+  /** v1.13 (Requirement 45): the Finding as issue text; absent from an older backend. */
+  issue?: { title: string; body: string }
 }
 
 /** A "Draft fix" button belongs to a trap or blocked finding still present in a diffed run that is not inconclusive. */
