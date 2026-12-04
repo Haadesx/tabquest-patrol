@@ -634,6 +634,42 @@ def deep_copy(value: Any) -> Any:
     return copy.deepcopy(value)
 
 
+def run_history(runs: Any) -> list[dict]:
+    """Requirement 44: one entry per stored Run, newest first, with its change.
+
+    A usable Run's change is ``report_diff`` against the latest earlier usable Run
+    (``baseline`` when there is none); an ``error`` or ``not-run`` Run has none.
+    """
+    if not isinstance(runs, list):
+        return []
+    out: list[dict] = []
+    previous: RunRecord | None = None
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        verdict = run.get("verdict") if isinstance(run.get("verdict"), dict) else {}
+        findings = verdict.get("findings") if isinstance(verdict.get("findings"), list) else []
+        change: dict | None = None
+        if is_usable(run):
+            counts = {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0}
+            for e in report_diff(previous, run)["entries"]:
+                counts[e["status"]] += 1
+            change = {"baseline": previous is None, **counts}
+            previous = run
+        out.append(
+            {
+                "runId": run.get("runId"),
+                "startedAt": run.get("startedAt"),
+                "status": _status(run),
+                "exitCode": run.get("exitCode"),
+                "findingCount": len(findings),
+                "change": change,
+            }
+        )
+    out.reverse()
+    return out
+
+
 # --------------------------------------------------------------------------
 # v1.1: regression notifications
 # --------------------------------------------------------------------------

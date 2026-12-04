@@ -701,6 +701,7 @@ def _report_for(store: pc.Store, target: dict) -> dict:
             "runId": None,
             "diff": None,
             "counts": {"new": 0, "fixed": 0, "unchanged": 0, "unseen": 0},
+            "history": [],
         }
     latest = runs[-1]
     usable = [r for r in runs if r["verdict"]["status"] not in ("error", "not-run")]
@@ -728,6 +729,7 @@ def _report_for(store: pc.Store, target: dict) -> dict:
         "runId": latest["runId"],
         "diff": diff,
         "diffBasis": basis,
+        "history": pc.run_history(runs),  # Requirement 44
         "counts": counts,
     }
 

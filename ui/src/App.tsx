@@ -4,6 +4,7 @@ import { useAppApi } from '@kirocrew/app-sdk'
 import HauntedRoom from './components/HauntedRoom'
 import TextTable from './components/TextTable'
 import DiffPanel from './components/DiffPanel'
+import RunHistory from './components/RunHistory'
 import EmptyState from './components/EmptyState'
 import LiveRegion from './components/LiveRegion'
 import SetupPanel from './components/SetupPanel'
@@ -171,6 +172,7 @@ export default function App(): ReactElement {
                   {runButtonText(r)}
                 </button>
                 <RemoveTarget report={r} disabled={busy} onRemove={removeTarget} />
+                <RunHistory report={r} />
               </div>
             ))}
           </div>
