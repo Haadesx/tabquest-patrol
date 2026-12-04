@@ -957,10 +957,16 @@ def build_fix_draft(
     out.append(f"- {check}")
     if regression_test:
         safe_path = plain_line(regression_test, 200).replace("`", "'")
-        out.append(
-            f"- Regression test from TabQuest codegen: `{safe_path}` (relative to the app storage "
-            "directory). Run it with Playwright before and after the fix."
-        )
+        name = safe_path.replace("\\", "/").rsplit("/", 1)[-1]
+        out += [
+            f"- Regression test from TabQuest codegen: `{safe_path}` in the app storage directory. "
+            "The Draft fix dialog shows its text. To run it:",
+            f"  1. Save it as `tests/generated/{name}` in the TabQuest checkout that TABQUEST_HOME points at.",
+            "  2. In that checkout run `pnpm exec playwright test tests/generated`. It fails while the "
+            "problem is on the page and passes once it is fixed.",
+            "  3. To test another copy of the page, for example a local build with your fix, set "
+            "`TABQUEST_TASK_URL` to its URL first.",
+        ]
     else:
         reason = md_text(regression_problem) if regression_problem else "codegen did not run"
         out.append(f"- No regression test was generated: {reason}.")

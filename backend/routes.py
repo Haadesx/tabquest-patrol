@@ -32,6 +32,7 @@ EXPLORE_TIMEOUT_S = 180.0
 CODEGEN_TIMEOUT_S = 60.0
 MAX_TASK_FILE_BYTES = 1024 * 1024
 MAX_SPEC_BYTES = 1024 * 1024
+MAX_SPEC_SOURCE_BYTES = 64 * 1024  # Requirement 43.2: largest spec whose text draft-fix returns
 MESSAGE_TAIL_CHARS = 300
 MAX_FINDING_KEY_CHARS = 4096
 
@@ -856,6 +857,14 @@ def draft_fix(body: Any) -> Response:
         spec, failed = _generate_spec(store, target_id, trace_rel)
         if spec is not None:
             test_info = {"path": f"{storage.CODEGEN_DIR}/{target_id}/{spec.name}", "fileName": spec.name}
+            # Requirement 43.2: the text itself, so the person can save it into the TabQuest checkout.
+            if spec.stat().st_size <= MAX_SPEC_SOURCE_BYTES:
+                try:
+                    test_info["source"] = spec.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    test_info["sourceProblem"] = "the spec could not be read as UTF-8 text"
+            else:
+                test_info["sourceProblem"] = "the spec is too large to show here (over 64 KiB)"
         elif failed is not None:
             problem = failed.body["error"]
     else:

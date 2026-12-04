@@ -163,7 +163,8 @@ export interface DraftFixResponse {
   kind: string
   closeControl: 'native-button' | 'non-native' | 'absent' | 'unknown'
   markdown: string
-  regressionTest: { path: string; fileName: string } | null
+  /** v1.11 (Requirement 43.2): `source` is the spec text, or `sourceProblem` says why it is left out. */
+  regressionTest: { path: string; fileName: string; source?: string; sourceProblem?: string } | null
   regressionTestProblem?: { code: string; message: string }
 }
 

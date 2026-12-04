@@ -189,7 +189,8 @@ def test_draft_fix_for_a_trap_with_regression_test(configured, monkeypatch):
     assert r.status == 200, r.body
     b = r.body
     assert b["kind"] == "trap" and b["closeControl"] == "unknown"  # the fake trace has no nodes
-    assert b["regressionTest"] == {"path": f"codegen/{tid}/fake.spec.ts", "fileName": "fake.spec.ts"}
+    test = {k: v for k, v in b["regressionTest"].items() if k != "source"}  # source: Requirement 43.2
+    assert test == {"path": f"codegen/{tid}/fake.spec.ts", "fileName": "fake.spec.ts"}
     assert (configured / "codegen" / tid / "fake.spec.ts").is_file()
     md = b["markdown"]
     assert "Join the Coven" in md and "`Shift+Tab` \u2192 `Enter`" in md
