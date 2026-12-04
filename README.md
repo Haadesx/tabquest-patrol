@@ -50,7 +50,7 @@ Reference (routes, agent tools, verdicts, storage, the cron): [docs/REFERENCE.md
 The app was specified and built with Kiro, spec first for every version. The Kiro artifacts, with their paths:
 
 - Specs, each with EARS requirements, a design with numbered correctness properties, and tasks:
-  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 41;
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 42;
   - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
   - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README, the `docs/` pages and their doc tests.
 - Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules, checked against the code by doc tests).
@@ -73,7 +73,7 @@ The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what eac
 - The `nightly-patrol` cron ships **paused**. It ran end to end when triggered by hand on a test gateway, but nobody has watched it fire on its 03:00 schedule.
 - Live runs with the real CLI and a browser were checked on Windows only. CI runs the test suites on Windows, macOS and Linux, and Hades installed the app on macOS (Crew 0.14.1).
 - Not verified: the dashboard App Store trust prompt, Chromium's download on a clean machine, and the setup script on macOS and Linux.
-- A "goal text" Target (Patrol writes the task from the text the page must show) was slow and inconclusive on the fixtures; the provided task files are the reliable path.
+- A "goal text" Target (Patrol writes the task from the text the page must show) needs the URL of the page where the flow happens. From a site index it explores every linked page and usually ends inconclusive; the form says so.
 - The page does not run anything by itself: you start each patrol, or the agent does when you ask it.
 
 ## Licence

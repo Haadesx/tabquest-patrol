@@ -103,3 +103,19 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 5. THE "How Kiro built this" section SHALL name the app's MCP server with its paths (`app.json` `mcpServers`, `backend/mcp_server.py`) besides the artifacts of Requirement 6.1.
 6. THE "Limits" section SHALL state that a result is a bounded keyboard audit and not a compliance check, that the cron ships paused, and which platforms the live runs covered.
 7. Every OS in the CI matrices of `.github/workflows/ci.yml` SHALL be named in the "Platforms" section, and no Markdown file SHALL say that Windows is unverified while Windows is in those matrices.
+
+### Requirement 9: KIRO_LOG times agree with git (review of #35)
+
+**User Story:** As a judge, I want each KIRO_LOG time to be a real time, so that the log is evidence and not an estimate.
+
+Background: the rows for #30, #32 and #34 were written from memory; the #34 row said 20:10-20:35 while its commits were made 19:25-19:30, and the row was written before 20:10.
+
+#### Acceptance Criteria
+
+1. Each KIRO_LOG row SHALL begin with a time cell `YYYY-MM-DD HH:MM-HH:MM` or `YYYY-MM-DD HH:MM` (a hyphen or an en dash between the times), optionally followed by `(commit times)` or `(commit time)`, with the end not before the start.
+2. WHEN a row names Kiro sessions, its range SHALL lie inside the recorded bounds of those sessions (the session folder's creation to its last write). WHEN a row's range was not read from the clock or from a session record, THE row SHALL use the author times of its first and last listed commit and SHALL be labelled `(commit times)`, or `(commit time)` for one commit.
+3. THE Doc_Tests SHALL fail WHEN a listed commit's author time (ET) is before the row's start, because a commit cannot hold work of a session that had not started.
+4. THE Doc_Tests SHALL fail WHEN a row labelled `(commit times)` or `(commit time)` does not span exactly the earliest to the latest author time of its listed commits.
+5. THE Doc_Tests SHALL fail WHEN a row's end is later than the author time of the commit that last wrote that row (`git blame`), so that no row is dated in the future of when it was written.
+6. THE Doc_Tests SHALL fail, and not skip, WHEN a listed commit is not in the checked-out history. CI SHALL check out the full history.
+7. THE KIRO_LOG SHALL say, in one line under its header, which rows were corrected after review and from what source.

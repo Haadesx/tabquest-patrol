@@ -187,7 +187,8 @@ describe('Add a Target form (Requirement 31)', () => {
     expect(within(f).getByRole('alert')).toHaveTextContent(message)
     expect(field).toHaveFocus()
     expect(field).toHaveAttribute('aria-invalid', 'true')
-    expect(field).toHaveAccessibleDescription(message)
+    // in goal mode the URL hint is part of the description too (Requirement 42.3)
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(message))
     expect(mockApi.post).not.toHaveBeenCalled()
   })
 
