@@ -109,3 +109,20 @@ The link check resolves each relative link from the folder of the file it appear
 For the README and the `docs/` pages: each OS label in the `runs-on` matrices of `ci.yml` (`ubuntu-latest`, `windows-latest`, `macos-latest`) appears in the Platforms section, and no page contains "Windows is unverified" or "Windows is not verified".
 
 **Validates: Requirement 8.7**
+
+
+## KIRO_LOG times (Requirement 9, review of #35)
+
+`backend/tests/test_kiro_log.py` parses each row of `docs/KIRO_LOG.md`: the time cell, the session names in the surface cell and the short SHAs in the commit cell. It reads each listed commit's author time with `git log -1 --format=%at` and the commit that last wrote each row with `git blame --line-porcelain`. Times are converted to ET as UTC-5: every row is in December 2026, when New York is on EST (the test asserts the dates are inside that period, so a summer row cannot be checked against the wrong offset). Minutes are compared; seconds are dropped, as in the log.
+
+The pure check `row_problems(start, end, label, commit_times, written_at)` returns the list of broken rules, so the git reading and the rules are tested apart.
+
+Session bounds come from `~/.kiro/sessions/<workspace>/<session>/` (creation time and last write) on the machine that ran the session. CI cannot read them, so the tests check only what git proves; the session times were checked by hand when the rows were corrected (#35).
+
+Known limit: Requirement 9.5 compares a row with the commit that last wrote it. A later edit of the row moves that time forward, so the rule stops a row dated in the future of its first writing only until the row is edited again; an uncommitted edit is compared with the current time. Mutant L3 of the #35 review (an old row's end moved forward in the working tree) survives for this reason.
+
+### Property 10: The KIRO_LOG row check accepts exactly the honest rows
+
+For any start and end minute, label and non-empty list of commit minutes and written-at minute: `row_problems` is empty if and only if every commit minute is at or after the start, the end is at or before the written-at minute, the end is not before the start, and, for a commit-times label, the start and end equal the earliest and latest commit minute.
+
+**Validates: Requirements 9.3, 9.4, 9.5**
