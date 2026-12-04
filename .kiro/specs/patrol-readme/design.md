@@ -119,6 +119,8 @@ The pure check `row_problems(start, end, label, commit_times, written_at)` retur
 
 Session bounds come from `~/.kiro/sessions/<workspace>/<session>/` (creation time and last write) on the machine that ran the session. CI cannot read them, so the tests check only what git proves; the session times were checked by hand when the rows were corrected (#35).
 
+Known limit: Requirement 9.5 compares a row with the commit that last wrote it. A later edit of the row moves that time forward, so the rule stops a row dated in the future of its first writing only until the row is edited again; an uncommitted edit is compared with the current time. Mutant L3 of the #35 review (an old row's end moved forward in the working tree) survives for this reason.
+
 ### Property 10: The KIRO_LOG row check accepts exactly the honest rows
 
 For any start and end minute, label and non-empty list of commit minutes and written-at minute: `row_problems` is empty if and only if every commit minute is at or after the start, the end is at or before the written-at minute, the end is not before the start, and, for a commit-times label, the start and end equal the earliest and latest commit minute.

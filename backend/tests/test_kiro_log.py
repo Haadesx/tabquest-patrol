@@ -137,6 +137,16 @@ def test_log_says_which_rows_were_corrected():
     assert re.search(r"[Cc]orrected after review", head), "KIRO_LOG has no correction line under its header (Requirement 9.7)"
 
 
+def test_a_commit_missing_from_the_history_fails():
+    # Requirement 9.6: never a skip, never a silent pass.
+    try:
+        _author_minute("0000000")
+    except AssertionError as error:
+        assert "not in the checked-out history" in str(error)
+    else:
+        raise AssertionError("a missing commit was accepted")
+
+
 def test_parse_reads_both_dash_forms_and_labels():
     text = (
         "| 2026-12-02 02:15\u201302:27 | s | w | a | 9b72148 |\n"

@@ -42,4 +42,4 @@
     - _Requirements: 9.1-9.6_
   - [x] 9.2 Correct the rows against git and the session records; correction line; CI checks out the full history
     - _Requirements: 9.2, 9.6, 9.7_
-  - [ ] 9.3 Mutants of the new tests; backend suite
+  - [x] 9.3 Mutants of the new tests (14 of 15 caught; L3 survives, a known limit in the design); backend suite
