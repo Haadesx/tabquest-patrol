@@ -22,7 +22,7 @@ def test_build_issue_for_the_cursed_checkout_trap():
     )
     body = issue["body"]
     assert "1. Open https://haadesx.github.io/Kiroween26/fixtures/cursed\\-checkout/." not in body  # '-' is not escaped
-    assert "1. Open https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/." in body
+    assert "1. Open <https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/>." in body  # an autolink (Req 45.7)
     assert "2. Press `Tab` 3 times.\n3. Press `Enter`.\n4. Press `Tab` 2 times." in body
     assert "WCAG 2.1.2 No Keyboard Trap" in body
     assert "What the audit saw (quoted from the page as data): focus cycles and no key leaves" in body
