@@ -33,3 +33,5 @@ With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in li
 - the Platforms section names every OS in the CI matrix, and no README or `docs/` page calls Windows unverified.
 
 `backend/tests/test_kiro_log.py` checks every row of `docs/KIRO_LOG.md` against git: no listed commit before the row's start, a `(commit times)` row spans exactly its commits, and no row ends later than the commit that wrote it. It needs the full history (`fetch-depth: 0` in CI).
+
+`backend/tests/test_doc_counts.py` checks the numbers the README and the Devpost text state: the README's current version equals `app.json`, and the version range and the spec, requirement, property, property-file and KIRO_LOG row counts in `docs/DEVPOST_CREW.md` equal the repository. Hypothesis checks the counters.
