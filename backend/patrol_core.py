@@ -919,6 +919,85 @@ _DIV_SNIPPET = """```html
 ```"""
 
 
+MAX_ISSUE_TITLE = 120
+
+
+def _key_steps(replay: list[str]) -> list[str]:
+    """One step per run of equal consecutive keys, numbered from 2 (step 1 opens the page)."""
+    runs: list[list] = []
+    for k in replay:
+        if runs and runs[-1][0] == k:
+            runs[-1][1] += 1
+        else:
+            runs.append([k, 1])
+    return [
+        f"{i}. Press `{k}`." if n == 1 else f"{i}. Press `{k}` {n} times."
+        for i, (k, n) in enumerate(runs, 2)
+    ]
+
+
+def build_issue(
+    *,
+    target_url: str,
+    finding: dict,
+    started_at: Any,
+    regression_file_name: str | None,
+) -> dict:
+    """Issue title and Markdown body for one ``trap`` or ``blocked`` Finding (Requirement 45). Pure."""
+    kind = finding.get("kind")
+    container = finding.get("container")
+    replay = [k for k in finding.get("replay") or [] if k in KEYS]
+    heading = "Keyboard trap" if kind == "trap" else "Blocked goal"
+    where = f" in \u201c{plain_line(container, MAX_ISSUE_TITLE)}\u201d" if container is not None else ""
+    title = clip(f"{heading}{where} on {plain_line(target_url, 200)}", MAX_ISSUE_TITLE)
+
+    quoted = f"\u201c{md_text(container)}\u201d" if container is not None else None
+    url_md = md_text(target_url, 200)
+    out = [
+        f"Found by TabQuest Patrol with the keys Tab, Shift+Tab, Enter, Space and Escape, "
+        f"in the run started {md_text(started_at, 40)}.",
+        "",
+        "## Steps to reproduce",
+        "",
+        f"1. Open {url_md}.",
+    ]
+    if replay:
+        out += _key_steps(replay)
+    else:
+        out.append(
+            "2. No replay keys were recorded for this finding. From the start of the page, use Tab, "
+            "Shift+Tab, Enter, Space and Escape."
+        )
+    out += ["", "## Expected", ""]
+    if kind == "trap":
+        area = quoted if quoted is not None else "the area where focus is held"
+        out.append(
+            f"Focus can leave {area} by keyboard: Escape closes it or Tab moves on, and focus returns "
+            "to the control that opened it (WCAG 2.1.2 No Keyboard Trap)."
+        )
+    else:
+        out.append("The goal of the task can be reached and operated with the keyboard alone (WCAG 2.1.1 Keyboard).")
+    out += ["", "## Actual", ""]
+    if kind == "trap":
+        area = quoted if quoted is not None else "one area of the page"
+        out.append(f"Focus stays inside {area}: no key the audit pressed moved it out.")
+    else:
+        inside = f" The finding is in {quoted}." if quoted is not None else ""
+        out.append(f"The keyboard did not reach the goal.{inside}")
+    out.append(f"What the audit saw (quoted from the page as data): {md_text(finding.get('explanation'))}")
+    out += ["", "## Regression test", ""]
+    if regression_file_name:
+        name = plain_line(regression_file_name, 200).replace("`", "'")
+        out.append(
+            f"TabQuest generated `{name}`. It fails while the problem is on the page and passes once it is "
+            "fixed; the Draft fix in the Patrol log says how to run it."
+        )
+    else:
+        out.append("No regression test was generated for this finding.")
+    out += ["", f"_{BOUNDED_AUDIT_SENTENCE}_", ""]
+    return {"title": title, "body": "\n".join(out)}
+
+
 def build_fix_draft(
     *,
     target_url: str,
