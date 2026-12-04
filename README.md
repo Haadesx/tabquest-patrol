@@ -8,7 +8,7 @@ A Kiro Crew app that patrols your web pages for **keyboard traps** and tells you
 
 A keyboard trap is a place where focus goes in and no key gets it out, usually a modal dialog. A keyboard or screen-reader user is stuck there (WCAG 2.1.2). Static scanners miss it: a dialog whose close button is a `<div>` has valid markup. Finding it takes real key presses.
 
-Patrol runs the [TabQuest](https://github.com/Haadesx/Kiroween26) CLI, which presses Tab, Shift+Tab, Enter, Space and Escape in a real Chromium within set limits. Patrol keeps the history. Each run is compared with the last one, a new trap sends a Crew notification, and each trap gets a draft fix and a generated Playwright regression test. Patrol only reports, diffs and explains what the CLI found; text from a page is treated as untrusted data.
+Patrol runs the [TabQuest](https://github.com/Haadesx/Kiroween26) CLI, which presses Tab, Shift+Tab, Enter, Space and Escape in a real Chromium within set limits. Patrol keeps the history. Each run is compared with the last one, a new trap sends a Crew notification, and a trap or blocked goal gets a draft fix. When a run left a usable trace, Patrol can also generate a Playwright regression test from it. Patrol only reports, diffs and explains what the CLI found; text from a page is treated as untrusted data.
 
 ![The Patrol log in Kiro Crew 0.14.0: five Targets on the TabQuest fixtures site, each room named by its task, with the text table below](docs/evidence/crew-0140-patrol-log-v12.png)
 
@@ -57,12 +57,12 @@ The app was specified and built with Kiro, spec first for every version. The Kir
 - Hooks: [`.kiro/hooks/`](.kiro/hooks/) run the backend and UI test suites when a file is saved.
 - Agent: [`agents/patrol.json`](agents/patrol.json), with no shell; its only tools are the app's MCP tools, `fs_read` and `thinking`.
 - Skill: [`skills/keyboard-trap-triage/SKILL.md`](skills/keyboard-trap-triage/SKILL.md), how to read and explain a trace.
-- MCP server: [`backend/mcp_server.py`](backend/mcp_server.py), declared in [`app.json`](app.json) under `mcpServers` and registered by Crew as `tabquest-patrol:patrol`. Kiro wrote it after a live test showed that an agent session has no dashboard credential, so its HTTP calls got 403.
+- MCP server: [`backend/mcp_server.py`](backend/mcp_server.py), declared in [`app.json`](app.json) under `mcpServers` and registered by Crew as `tabquest-patrol:patrol`. Kiro wrote it after a live test showed that an agent session has no dashboard credential: its `curl` to the routes was refused, and the same call made by hand got 403 `Token required`.
 - Session log: [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) lists each Kiro session, what it produced, who ran it and the commits.
 
-How the work went: every behaviour change starts as a requirement; logic is checked by Hypothesis properties with 200 examples each ([`backend/tests/properties/`](backend/tests/properties/)); new tests are shown to fail on the old code, and the code is mutated to show that the tests catch it. Kiro then ran each version in an isolated Crew gateway. Those live runs found the bugs that unit tests could not, for example:
+How the work went: every behaviour change starts as a requirement; logic is checked by Hypothesis properties with 200 examples each ([`backend/tests/properties/`](backend/tests/properties/)); new tests are shown to fail on the old code, and the code is mutated to show that the tests catch it. Starting with a judge-style run of v1.1, Kiro then ran the flows each version changed in an isolated Crew gateway on Windows ([docs/DEVPOST_CREW.md](docs/DEVPOST_CREW.md) lists them). Those live runs found the bugs that unit tests could not, for example:
 - the CLI's "inconclusive" exit code was recorded as an error;
-- the agent's HTTP calls were refused with 403, so Kiro wrote the MCP server;
+- the agent's HTTP calls were refused (403 `Token required` without a dashboard credential), so Kiro wrote the MCP server;
 - Patrol's own setup panel dropped keyboard focus to the page body.
 
 The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.9.0). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
