@@ -6,7 +6,7 @@ Back to the [README](../README.md). Every step says who ran it and where.
 
 Every step below says who ran it and where. Steps marked **(unverified)** have not been run by anyone on this team.
 
-The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Crew 0.14.0, a gateway with its own `KIROCREW_HOME`, Node 22+, and a TabQuest checkout at `Haadesx/Kiroween26` `dev` 9145b7f. Hades separately installed and enabled the app in the Crew 0.14.1 desktop app on macOS; the screenshots by Hades in the README caption are from that install.
+The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Crew 0.14.0, a gateway with its own `KIROCREW_HOME`, Node 22+, and a TabQuest checkout at `Haadesx/Kiroween26` `dev` 9145b7f. Hades separately installed and enabled the app in the Crew 0.14.1 desktop app on macOS; the captures by Hades in the [Captures](#captures) table are from that install.
 
 1. **Build TabQuest** (verified). The quick way is the script shipped with Patrol, `scripts/setup_tabquest.py` (v1.9). Once Patrol is installed (steps 2 to 5), the setup panel shows the exact command for your machine, using the gateway's own Python. It needs git, Node 22+ and pnpm. It clones `Haadesx/Kiroween26` at 37007ca (tag `v1.0-submission`), runs `pnpm install --frozen-lockfile` and `pnpm build`, installs Playwright's Chromium, checks that the CLI runs and that Chromium launches, and prints the `TABQUEST_HOME` value. A second run on the same folder reuses its checkout. A folder that is neither empty nor its own checkout is refused and left unchanged.
 
@@ -62,6 +62,12 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 9. **Read the result.** Open a room with Enter, close it with Escape. The diff below the table lists `new`, `fixed`, `unchanged` and, after a truncated run, `unseen` Findings. `Draft fix` opens the fix suggestion (opened keyboard-only on Crew 0.14.0, Windows, in a signed-in headless Chromium, for a trap and a blocked Finding: Enter opens it with focus on Close, Escape closes it and focus goes back to the button).
 
 10. **Ask the agent** (verified on Crew 0.14.0, Windows, v1.3). From a terminal: `kirocrew chat --agent tabquest-patrol--patrol -m "<request>"`. Verified with the `nightly-patrol` message as the request: the agent called `patrol_state`, `patrol_targets`, `patrol_run` for each Target and `patrol_report`, with no approval prompt, and reported each verdict. Adding a Target through the agent (`patrol_add_target`) asks for approval each time; that path was not run, because a non-interactive chat cannot approve.
+
+## Quick start runs
+
+The README's Quick start, as it was run. Verified by mate-kiro on Windows on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET, on Kiro Crew 0.14.1: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`, on Kiro Crew 0.14.0. Re-run end to end on Dec 4 at 00:46-00:56 ET on a brand-new `KIROCREW_HOME` (Kiro Crew 0.14.1, `main` 94df7ca): steps 1 to 5 as written, with the setup command run into an empty folder (21 s).
+
+Step 5: on the Dec 3 machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it. On the Dec 4 fresh install the *first* patrol ended Inconclusive at the task's 90 s limit (696 key presses; cause not found, and in two re-tests the first run was normal: #56) and the next two found the trap in 27-29 s; if yours is Inconclusive, press "Patrol all targets" again. Its Run history keeps both runs: [capture](evidence/crew-0141-fresh-install-history.png).
 
 ## What is verified and what is not
 
