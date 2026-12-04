@@ -174,3 +174,38 @@ describe('Draft fix dialog', () => {
     expect(await within(dialog).findByText(/not generated: The TabQuest CLI is not built/)).toBeInTheDocument()
   })
 })
+
+
+// v1.11 (issue #36), Requirement 43.3: the regression test text is in the dialog, ready to save.
+describe('Requirement 43.3: the regression test source', () => {
+  const source = "import { expect, test } from '@playwright/test';\ntest('trap', async () => {});\n"
+  const label = 'Regression test: save as tests/generated/cursed-checkout.spec.ts in your TabQuest checkout'
+
+  it('shows the source in a read-only field reached by Tab', async () => {
+    serve([report([entry('trap')])], async () => ({ ...draftBody, regressionTest: { ...draftBody.regressionTest!, source } }))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /^Draft fix: trap/ }))
+    const dialog = await screen.findByRole('dialog')
+    const field = (await within(dialog).findByLabelText(label)) as HTMLTextAreaElement
+    expect(field.tagName).toBe('TEXTAREA')
+    expect(field).toHaveAttribute('readonly')
+    expect(field.value).toBe(source)
+    for (let i = 0; i < 10 && document.activeElement !== field; i++) await user.tab()
+    expect(field).toHaveFocus()
+  })
+
+  it('shows the reason instead when the source is left out', async () => {
+    serve([report([entry('trap')])], async () => ({
+      ...draftBody,
+      regressionTest: { ...draftBody.regressionTest!, sourceProblem: 'the spec is too large to show here (over 64 KiB)' },
+    }))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /^Draft fix: trap/ }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByLabelText('Fix draft (Markdown)')
+    expect(within(dialog).queryByLabelText(label)).toBeNull()
+    expect(dialog).toHaveTextContent('too large to show here')
+  })
+})

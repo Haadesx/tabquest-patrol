@@ -257,3 +257,56 @@ def test_report_diff_basis_names_the_later_status(configured, monkeypatch):
 @pytest.mark.parametrize("body", [None, "x", 3])
 def test_draft_fix_rejects_non_objects(configured, body):
     assert routes.draft_fix(body).status == 400
+
+
+# v1.11 (issue #36), Requirement 43: the regression test can be run from the draft alone.
+@needs_node
+def test_draft_fix_returns_the_spec_source_and_the_steps(configured, monkeypatch):
+    tid = add_target()
+    _run(monkeypatch, tid, [TRAP, BLOCKED, LOOP], None)
+    monkeypatch.setenv("FAKE_EXIT", "0")
+    r = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")})
+    assert r.status == 200, r.body
+    spec = configured / "codegen" / tid / "fake.spec.ts"
+    test = r.body["regressionTest"]
+    assert test["path"] == f"codegen/{tid}/fake.spec.ts" and test["fileName"] == "fake.spec.ts"
+    assert test["source"] == spec.read_text(encoding="utf-8")
+    assert "sourceProblem" not in test
+    md = r.body["markdown"]
+    assert "`tests/generated/fake.spec.ts`" in md and "`pnpm exec playwright test tests/generated`" in md
+    text = dump(r)
+    assert str(configured) not in text and str(configured).replace("\\", "/") not in text
+
+
+@needs_node
+def test_draft_fix_leaves_out_a_spec_over_64_kib(configured, monkeypatch):
+    tid = add_target()
+    _run(monkeypatch, tid, [TRAP], None)
+    monkeypatch.setenv("FAKE_EXIT", "0")
+    real = routes._generate_spec
+
+    def bigger(store, target_id, trace_rel):
+        spec, failed = real(store, target_id, trace_rel)
+        spec.write_text("x" * (64 * 1024 + 1), encoding="utf-8")
+        return spec, failed
+
+    monkeypatch.setattr(routes, "_generate_spec", bigger)
+    test = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")}).body["regressionTest"]
+    assert "source" not in test and "too large" in test["sourceProblem"]
+
+
+@needs_node
+def test_draft_fix_spec_of_exactly_64_kib_is_shown(configured, monkeypatch):
+    tid = add_target()
+    _run(monkeypatch, tid, [TRAP], None)
+    monkeypatch.setenv("FAKE_EXIT", "0")
+    real = routes._generate_spec
+
+    def exact(store, target_id, trace_rel):
+        spec, failed = real(store, target_id, trace_rel)
+        spec.write_text("x" * (64 * 1024), encoding="utf-8")
+        return spec, failed
+
+    monkeypatch.setattr(routes, "_generate_spec", exact)
+    test = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")}).body["regressionTest"]
+    assert len(test["source"]) == 64 * 1024
