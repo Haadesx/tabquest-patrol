@@ -30,3 +30,9 @@
     - _Requirements: 7.1-7.5_
   - [x] 7.2 Fix `structure.md` and `product.md`; README Development list; KIRO_LOG row
     - _Requirements: 7.1-7.5, 6.3_
+- [x] 8. README for judges (issue #30)
+  - [x] 8.1 Doc tests for Requirement 8 and Property 9; existing tests read their sections from `docs/`; red on the README of #29
+    - _Requirements: 8.1-8.7_
+  - [x] 8.2 Split the README into the front page and `docs/WALKTHROUGH.md`, `docs/REFERENCE.md`, `docs/KIRO_BUILD.md`, `docs/DEVELOPMENT.md`
+    - _Requirements: 8.1-8.6_
+  - [x] 8.3 Mutants of the new tests; backend suite; KIRO_LOG row

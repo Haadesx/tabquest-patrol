@@ -19,9 +19,9 @@ backend/setup_hint.py         the setupCommand text for GET state (builds a stri
 backend/tests/                pytest and Hypothesis tests (test_readme.py checks the README and this file)
 ui/                           React dashboard page "Patrol log" (Vite, externals); ui/dist is committed
 scripts/                      test-backend.mjs (hook runner), live_acceptance.py (opt-in live run), setup_tabquest.py (one-command TabQuest setup the person runs; the app never runs it)
-docs/                         KIRO_LOG.md, live-acceptance.md, evidence/
+docs/                         WALKTHROUGH.md, REFERENCE.md, KIRO_BUILD.md, DEVELOPMENT.md (moved out of the README), KIRO_LOG.md, live-acceptance.md, evidence/
 LICENSE                       MIT
-README.md                     quick start, walkthrough, verified/unverified table, "How Kiro built this"
+README.md                     front page for judges: who it is for, why, quick start, features, "How Kiro built this", limits
 .kiro/specs/                  specs: tabquest-patrol, patrol-ci, patrol-readme
 .kiro/hooks/                  backend and UI test hooks
 .refs/                        Kiro Crew docs (read-only references; local, gitignored)
