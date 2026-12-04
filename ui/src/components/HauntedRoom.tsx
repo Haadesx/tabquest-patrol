@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactElement } from 'react'
 import { statusInfo, describeVerdict, hasIntentionalLoop, INTENTIONAL_LOOP_NOTE, targetName } from '../roomModel'
 import type { Report, ShapeId } from '../roomModel'
+import RunTime from './RunTime'
 
 function Shape({ shape }: { shape: ShapeId }): ReactElement {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round' as const }
@@ -81,7 +82,7 @@ export default function HauntedRoom({ report }: Props): ReactElement {
           <span>{INTENTIONAL_LOOP_NOTE}</span>
         </p>
       )}
-      <p className="room-time">Latest run: {report.latestRunAt ?? 'never'}</p>
+      <p className="room-time">Latest run: <RunTime value={report.latestRunAt} /></p>
       <div id={detailId} className="room-detail" hidden={!open}>
         <p>{describeVerdict(report.verdict)}</p>
         {report.verdict.status === 'error' && <p>{report.verdict.message ?? 'The run failed.'}</p>}
