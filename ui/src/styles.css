@@ -249,6 +249,8 @@
   max-width: min(48rem, 92vw);
   max-height: 85vh;
   overflow: auto;
+  /* the dashboard's reset sets margin: 0, which pinned the modal to the top left (seen live, #58) */
+  margin: auto;
 }
 
 .patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }
