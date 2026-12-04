@@ -2,6 +2,10 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.13.2 - 2026-12-04
+
+- Run times are readable: `2026-12-04 01:31:13 UTC` instead of the stored `2026-12-04T01:31:13.480005Z`, under each room, in the text table and in the run history. The room and the table keep the stored value in a `<time>` element; a value Patrol cannot read is shown as it is (#52).
+
 ## 1.13.1 - 2026-12-04
 
 - The Target URL in the issue text and the Draft fix is now a working link on GitHub. It was Markdown-escaped like page text, so a URL with `_` or `#` opened a different path (`a\_b` became `a%5C_b`). It is now written as `<url>`; a URL that cannot be written that way exactly is escaped as before (#48).
