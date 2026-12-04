@@ -26,7 +26,7 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - 41 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 40 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
+- 42 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
 Starting with a judge-style run of v1.1, Kiro installed the app in an isolated Crew gateway on Windows (Crew 0.14.0 up to v1.8, 0.14.1 from v1.9) and ran the flows each version changed: install, trust, enable and patrols with an inconclusive notice (v1.2); the agent and a hand-triggered cron (v1.3); failure messages and a keyboard pass (v1.4); adding and removing Targets (v1.5); the Draft fix dialog (v1.6); the setup panel and the setup command (v1.7 to v1.9); a goal-text Target (v1.10); the Draft fix test, red then green (v1.11); the Run history list (v1.12); the Draft fix issue text (v1.13). The v1.11 review fix changed only the backend, and v1.13.1 only the issue and draft text; neither was re-run in Crew. Those runs found the bugs the unit tests could not: the refused agent calls, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
@@ -55,7 +55,7 @@ The person on camera is Mudit. Record it on the test gateway or your own, with o
 | 0-5 s | The Patrol log in Crew: haunted rooms and the text table | "This is TabQuest Patrol, a Kiro Crew app that watches pages for keyboard traps." |
 | 5-12 s | Press "Patrol all targets" with the keyboard; the cursed-checkout room turns into a chained door | "It drives a real browser with only the keyboard. Here focus gets stuck in the 'Join the Coven' dialog." |
 | 12-18 s | The bell: "New keyboard trap at ...", and the diff list showing `new` | "Patrol compares every run with the last one and alerts on what is new." |
-| 18-25 s | Enter on "Draft fix": the fix and the regression test text | "Draft fix gives a fix and a Playwright test generated from the run. On this checkout the test failed before the fix and passed after." |
+| 18-25 s | Enter on "Draft fix": the fix, the regression test text, then Tab to "Issue text" | "Draft fix gives a fix, a bug report to paste, and a Playwright test generated from the run. On this checkout that test failed before the fix and passed after." |
 | 25-30 s | The `.kiro/specs` folder and the KIRO_LOG in the repo | "Built spec-first with Kiro, with Hypothesis properties, and its flows run live in a test Crew gateway on Windows." |
 
 For the bell shot the trap must be **new**, and a Target's first run is a baseline that sends no alert. One way: add a Target with a copy of `tasks/cursed-checkout.task.json` whose `startUrl` is `/cursed-checkout/?fixed=1` and patrol it once (no trap). Then change `startUrl` to `/cursed-checkout/` and patrol again: the trap is new. Checked on the test gateway on Dec 3 at 20:19 ET: the first run was `completed` with no alert, and the second was `trap` with 2 notifications delivered (a new trap in "Join the Coven" and a new blocked goal).
