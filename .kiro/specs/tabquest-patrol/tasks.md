@@ -578,3 +578,10 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 - [x] 58. Spec first: Requirement 41
 - [x] 59. Version 1.9.0 in `app.json`, `ui/package.json`, `ui/package-lock.json` and `SERVER_VERSION`; `CHANGELOG.md`; `backend/tests/test_version.py` red on the old values; README links the changelog; KIRO_LOG row
   - _Requirements: 41.1-41.3_
+
+## v1.10: goal-text URL hint (MuditxGarg/tabquest-patrol#34)
+
+- [ ] 60. Spec first: Requirement 42 with the reproduced cause
+- [ ] 61. Hint in `AddTargetForm` with `aria-describedby`; UI tests red first; MCP `goalText` description; rebuild `ui/dist`
+  - _Requirements: 42.1-42.4_
+- [ ] 62. Live check in Crew on the test gateway: a goal-text Target on the checkout page gives a verdict; README and walkthrough state the cause; version 1.10.0 and changelog; KIRO_LOG row

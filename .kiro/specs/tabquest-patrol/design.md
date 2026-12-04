@@ -1047,3 +1047,7 @@ The setup panel renders the command in a `<textarea readOnly>` with a visible la
 ## v1.9 bookkeeping: one version (Requirement 41)
 
 `backend/tests/test_version.py` reads the four version values and the changelog headings and compares them. No property: the check has no input space, only fixed files. `SERVER_VERSION` stays a constant in `backend/mcp_server.py` (the MCP server must not depend on reading `app.json` at start-up), and the test keeps it equal to the manifest.
+
+## v1.10: goal-text URL hint (Requirement 42)
+
+The cause is the input, not the code: Patrol passes the Target URL as both `startUrl` and `--base`, and the explorer explores whatever that page links to within the default bounds (the same bounds as the provided task files). Changing the bounds would not help an index page: more time only explores more pages. So the fix is guidance at the point of entry. `AddTargetForm` renders a `<p id=hint>` only in goal mode and joins the hint and error ids in `aria-describedby`. No property: two modes and an optional error are four cases, and the UI tests cover each.

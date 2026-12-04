@@ -705,3 +705,18 @@ Quick start step 1 asks a first-time user to clone TabQuest, pick a branch, inst
 1. THE Manifest `version`, `ui/package.json` `version`, the root package entry of `ui/package-lock.json` and the Patrol_MCP_Server `serverInfo.version` SHALL be the same `MAJOR.MINOR.PATCH` value.
 2. THE repository SHALL have a `CHANGELOG.md` whose entries are headed `## <version> - <date>`, newest first, each naming the pull requests it shipped (for the versions made before this repository used pull requests, the Haadesx/Kiroween26 issue).
 3. THE newest `CHANGELOG.md` entry SHALL be the version of 41.1, and its `MAJOR.MINOR` SHALL be the newest `## vMAJOR.MINOR` section of this requirements document.
+
+## v1.10: goal-text Targets need the page of the flow (MuditxGarg/tabquest-patrol#34)
+
+Reproduced with TabQuest 37007ca on Windows: a goal-text Target's task starts at the Target URL. With the fixtures index as the URL, the explorer also followed the links to every other fixture page and hit its own 90 s bound (25 macro states, 2990 key presses, `truncated`, exit 3, inconclusive). The same goal text with the checkout page as the URL gave a verdict in 28 s (exit 1, the same trap as the provided task file). Nothing in the form says which URL to give.
+
+### Requirement 42: The form says which URL a goal-text Target needs
+
+**User Story:** As a user adding a Target by goal text, I want to know that the URL must be the page where the flow happens, so that my patrol ends with a verdict and not an inconclusive run.
+
+#### Acceptance Criteria
+
+1. WHILE "Goal text" is the chosen task mode, THE Add a Target form SHALL show the hint "Give the URL of the page where this flow happens, not a site index. From an index, Patrol also explores every linked page and often stops at its limits with an inconclusive result.", and the goal-text field SHALL reference the hint with `aria-describedby`.
+2. WHILE "Task file path" is chosen, THE hint SHALL NOT be shown or referenced.
+3. WHEN the field also shows an error, THE field's `aria-describedby` SHALL reference both the error and, in goal-text mode, the hint.
+4. THE `patrol_add_target` MCP tool's description of `goalText` SHALL give the same advice.
