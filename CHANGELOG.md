@@ -10,6 +10,7 @@ TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first
 ## 1.11.0 - 2026-12-03
 
 - Draft fix: the regression test can be run from the draft alone. The dialog shows the spec's text, and the draft says to save it as `tests/generated/<file>` in the TabQuest checkout and run `pnpm exec playwright test tests/generated`. Before this, the draft said "run it with Playwright" from a storage folder it did not name, and that printed "No tests found" (#36).
+- Draft fix: a regression spec that vanishes or cannot be read no longer breaks the draft, and the draft says the dialog shows the spec's text only when it does; otherwise it says why and where to copy the file from (review of #37).
 
 ## 1.10.0 - 2026-12-03
 

@@ -767,11 +767,16 @@ def _generate_spec(store: pc.Store, target_id: str, trace_rel: str) -> tuple[Pat
         return None, error(504, "timeout", "the TabQuest CLI codegen timed out and was terminated")
     if result.exit_code != 0:
         return None, error(502, "codegen-failed", f"codegen exited with code {result.exit_code}")
-    specs = sorted(out_dir.glob("*.spec.ts"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not specs:
-        return None, error(502, "codegen-failed", "codegen produced no spec file")
-    spec = specs[0]
-    if spec.stat().st_size > MAX_SPEC_BYTES:
+    try:
+        specs = sorted(out_dir.glob("*.spec.ts"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if not specs:
+            return None, error(502, "codegen-failed", "codegen produced no spec file")
+        spec = specs[0]
+        too_large = spec.stat().st_size > MAX_SPEC_BYTES
+    except OSError:
+        # Requirement 43.5: a spec that vanishes while it is listed is a codegen problem, not a crash.
+        return None, error(502, "codegen-failed", "the generated spec could not be read")
+    if too_large:
         return None, error(502, "codegen-failed", "the generated spec is too large")
     return spec, None
 
@@ -860,13 +865,16 @@ def draft_fix(body: Any) -> Response:
         if spec is not None:
             test_info = {"path": f"{storage.CODEGEN_DIR}/{target_id}/{spec.name}", "fileName": spec.name}
             # Requirement 43.2: the text itself, so the person can save it into the TabQuest checkout.
-            if spec.stat().st_size <= MAX_SPEC_SOURCE_BYTES:
-                try:
+            # Requirement 43.5: a spec that vanished or cannot be read keeps the draft.
+            try:
+                if spec.stat().st_size <= MAX_SPEC_SOURCE_BYTES:
                     test_info["source"] = spec.read_text(encoding="utf-8")
-                except (OSError, UnicodeDecodeError):
-                    test_info["sourceProblem"] = "the spec could not be read as UTF-8 text"
-            else:
-                test_info["sourceProblem"] = "the spec is too large to show here (over 64 KiB)"
+                else:
+                    test_info["sourceProblem"] = "the spec is too large to show here (over 64 KiB)"
+            except UnicodeDecodeError:
+                test_info["sourceProblem"] = "the spec is not UTF-8 text"
+            except OSError:
+                test_info["sourceProblem"] = "the spec file could not be read"
         elif failed is not None:
             problem = failed.body["error"]
     else:
@@ -878,6 +886,7 @@ def draft_fix(body: Any) -> Response:
         close_control=presence,
         regression_test=test_info["path"] if test_info else None,
         regression_problem=problem["message"] if problem else None,
+        regression_source_problem=test_info.get("sourceProblem") if test_info else None,
     )
     out: dict[str, Any] = {
         "targetId": target_id,

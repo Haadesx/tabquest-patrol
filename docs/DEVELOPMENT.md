@@ -31,3 +31,5 @@ With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in li
 - the README links every `docs/` page;
 - "How Kiro built this" names the MCP server's paths and "Limits" states the audit, cron and platform limits;
 - the Platforms section names every OS in the CI matrix, and no README or `docs/` page calls Windows unverified.
+
+`backend/tests/test_kiro_log.py` checks every row of `docs/KIRO_LOG.md` against git: no listed commit before the row's start, a `(commit times)` row spans exactly its commits, and no row ends later than the commit that wrote it. It needs the full history (`fetch-depth: 0` in CI).

@@ -593,11 +593,14 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - **Property 39**
   - _Requirements: 43.1-43.4_
 - [x] 65. Live: follow the new draft word for word in Crew on the test gateway (copy the field into the TabQuest checkout, run it before and after the fix); version 1.11.0, changelog, KIRO_LOG row
+- [x] 66. Review of #37: a spec that vanishes or cannot be read keeps the draft (stat and read inside the handler, in `draft_fix` and `_generate_spec`); the Verify text agrees with whether the dialog has the source; route regressions for each branch and Property 39 extended, red first; mutation check
+  - **Property 39**
+  - _Requirements: 43.5, 43.6_
 
 ## v1.12: run history (MuditxGarg/tabquest-patrol#42)
 
-- [x] 66. Spec first: Requirement 44, design note, Property 40
-- [x] 67. `pc.run_history`, `history` in `GET report`; Property 40 and route tests red first; UI disclosure with UI tests red first; mutation check; rebuild `ui/dist`
+- [x] 67. Spec first: Requirement 44, design note, Property 40
+- [x] 68. `pc.run_history`, `history` in `GET report`; Property 40 and route tests red first; UI disclosure with UI tests red first; mutation check; rebuild `ui/dist`
   - **Property 40**
   - _Requirements: 44.1-44.5_
-- [x] 68. Live in Crew on the test gateway (a Target with several runs, keyboard only); version 1.12.0, changelog, README, KIRO_LOG row
+- [x] 69. Live in Crew on the test gateway (a Target with several runs, keyboard only); version 1.12.0, changelog, README, KIRO_LOG row

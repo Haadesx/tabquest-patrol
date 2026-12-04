@@ -22,11 +22,11 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - The page is keyboard-first itself. It has a text table beside the haunted rooms, and focus is never dropped. Kiro found and fixed two places where the app's own page lost focus.
 
 **How Kiro built it.** Spec first for every version, 1.0 to 1.12:
-- 3 specs with 56 EARS requirements and 52 numbered correctness properties;
+- 3 specs with 57 EARS requirements and 53 numbered correctness properties;
 - 39 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 29 rows in the Kiro session log, each with its commits.
+- 31 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
 Each version was then run in an isolated Crew gateway. Those runs found the bugs the unit tests could not: the 403s, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
