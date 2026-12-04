@@ -36,7 +36,7 @@ Who ran each step, and what is still unverified: [the full walkthrough](docs/WAL
 ## Features
 
 - **Patrols**: one TabQuest CLI run per Target, stored and summarised into a verdict, shown as a haunted room with a text table beside it.
-- **Run diff**: `new`, `fixed` and `unchanged` Findings against the previous usable run. A truncated run fixes nothing; what it did not reach is "Not seen".
+- **Run diff and history**: `new`, `fixed` and `unchanged` Findings against the previous usable run, and each Target's past runs with what changed in each, so you can see when a trap appeared. A truncated run fixes nothing; what it did not reach is "Not seen".
 - **Regression notifications**: a Crew notification for each new trap or blocked Finding, with the URL, the container and the keys that reproduce it. A truncated run sends one "inconclusive" notice, never a trap alert.
 - **Draft fix**: a Markdown fix for each trap or blocked Finding (Escape closes, focus returns to the opener, a real close `<button>`, `dialog.showModal()`), naming the Playwright regression test that TabQuest generated.
 - **Manage Targets on the page**, keyboard-only: an Add a Target form and a Remove button that asks first.
@@ -50,7 +50,7 @@ Reference (routes, agent tools, verdicts, storage, the cron): [docs/REFERENCE.md
 The app was specified and built with Kiro, spec first for every version. The Kiro artifacts, with their paths:
 
 - Specs, each with EARS requirements, a design with numbered correctness properties, and tasks:
-  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 43;
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 44;
   - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
   - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README, the `docs/` pages and their doc tests.
 - Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules, checked against the code by doc tests).

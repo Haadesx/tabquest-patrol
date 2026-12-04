@@ -44,6 +44,8 @@ Precedence when a trace holds several kinds: trap, then blocked, then focus-lost
 
 The first run of a Target is a baseline. Every finding is `new`. Say "baseline", not "regressions". Later runs diff against the previous usable run into `new`, `fixed` and `unchanged`. When the latest run is truncated (inconclusive), earlier Findings it did not reach are `unseen`: say they were not reached, never that they are fixed.
 
+Each report also has `history`: every stored run, newest first, with its `change` against the previous usable run (`baseline`, or `new`/`fixed`/`unchanged`/`unseen` counts; `null` for an `error` or `not-run` run). To say since when a trap is present, find the oldest run in the unbroken series of runs whose change did not mark it fixed, and quote that run's `startedAt`. Do not guess a date the history does not show.
+
 ## Fix patterns for a trap
 
 1. Escape closes the container.
