@@ -2,6 +2,10 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.10.0 - 2026-12-03
+
+- Goal-text Targets: the Add a Target form and the agent's `patrol_add_target` tool say to give the URL of the page where the flow happens, not a site index. From the fixtures index a goal-text patrol explored every linked page and ended inconclusive at its 90 s limit; from the checkout page it gave a verdict in 28 s (#34).
+
 ## 1.9.0 - 2026-12-03
 
 - One-command TabQuest setup: `scripts/setup_tabquest.py` clones TabQuest at a pinned commit, builds it, installs Chromium and prints `TABQUEST_HOME`; the setup panel shows the command for your machine (#28, #29).
