@@ -26,7 +26,7 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - 40 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 36 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
+- 37 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
 Starting with a judge-style run of v1.1, Kiro installed the app in an isolated Crew 0.14.0 gateway on Windows and ran the flows each version changed: install, trust, enable and patrols with an inconclusive notice (v1.2); the agent and a hand-triggered cron (v1.3); failure messages and a keyboard pass (v1.4); adding and removing Targets (v1.5); the Draft fix dialog (v1.6); the setup panel and the setup command (v1.7 to v1.9); a goal-text Target (v1.10); the Draft fix test, red then green (v1.11); the Run history list (v1.12); the Draft fix issue text (v1.13). The v1.11 review fix changed only the backend and was not re-run in Crew. Those runs found the bugs the unit tests could not: the refused agent calls, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
