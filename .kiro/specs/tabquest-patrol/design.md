@@ -1043,3 +1043,7 @@ The setup panel renders the command in a `<textarea readOnly>` with a visible la
 *For any* three non-empty parts (paths with spaces, quotes, `$`, backticks, semicolons and non-ASCII letters), `quote_posix` joined with spaces splits back with `shlex.split` into exactly the three parts, and the PowerShell form, read with PowerShell's single-quote rules (`''` inside quotes is one `'`), gives exactly the three parts after the leading `&`. Hypothesis, 200 examples, `backend/tests/properties/test_property_38.py`.
 
 **Validates: Requirement 40.2**
+
+## v1.9 bookkeeping: one version (Requirement 41)
+
+`backend/tests/test_version.py` reads the four version values and the changelog headings and compares them. No property: the check has no input space, only fixed files. `SERVER_VERSION` stays a constant in `backend/mcp_server.py` (the MCP server must not depend on reading `app.json` at start-up), and the test keeps it equal to the manifest.

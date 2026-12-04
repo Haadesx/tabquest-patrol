@@ -572,3 +572,9 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - **Property 38**
   - _Requirements: 40.1-40.5_
 - [x] 57. Real run from an empty folder on Windows, then a second run on the same folder; README Quick start and walkthrough use the script; KIRO_LOG row
+
+## v1.9 bookkeeping: one version (MuditxGarg/tabquest-patrol#32)
+
+- [x] 58. Spec first: Requirement 41
+- [x] 59. Version 1.9.0 in `app.json`, `ui/package.json`, `ui/package-lock.json` and `SERVER_VERSION`; `CHANGELOG.md`; `backend/tests/test_version.py` red on the old values; README links the changelog; KIRO_LOG row
+  - _Requirements: 41.1-41.3_
