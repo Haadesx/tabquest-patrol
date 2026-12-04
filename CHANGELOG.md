@@ -2,6 +2,10 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.13.1 - 2026-12-04
+
+- The Target URL in the issue text and the Draft fix is now a working link on GitHub. It was Markdown-escaped like page text, so a URL with `_` or `#` opened a different path (`a\_b` became `a%5C_b`). It is now written as `<url>`; a URL that cannot be written that way exactly is escaped as before (#48).
+
 ## 1.13.0 - 2026-12-03
 
 - Issue text: the Draft fix dialog also gives the Finding as a bug report to copy into a tracker: a title, steps to reproduce with the replay keys (repeats folded, such as "Press `Tab` 3 times"), expected and actual results with the WCAG criterion (2.1.2 for a trap, 2.1.1 for a blocked goal), the run time and the regression test file. `POST draft-fix` and the agent's `patrol_draft_fix` return it as `issue`. Patrol still files nothing itself (#46).

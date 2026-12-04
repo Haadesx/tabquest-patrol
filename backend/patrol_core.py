@@ -874,6 +874,27 @@ def md_text(text: Any, limit: int = MAX_QUOTED_TEXT) -> str:
     return _MD_SPECIAL.sub(r"\\\1", plain_line(text, limit))
 
 
+MAX_LINK_URL = 200
+_NOT_IN_AUTOLINK = re.compile(r"[<>`\\]")
+_CHAR_REFERENCE = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#[xX][0-9A-Fa-f]+);")
+
+
+def md_url(url: Any) -> str:
+    """A Target URL for Markdown (Requirements 16.14 and 45.7, issue #48).
+
+    A Linkable_URL becomes the CommonMark autolink ``<url>``: no backslash escape or other inline
+    syntax applies inside it, so the link is the URL as typed. Anything else goes through ``md_text``.
+    """
+    if (
+        is_http_url(url)
+        and len(url) <= MAX_LINK_URL
+        and not _NOT_IN_AUTOLINK.search(url)
+        and not _CHAR_REFERENCE.search(url)
+    ):
+        return f"<{url}>"
+    return md_text(url, MAX_LINK_URL)
+
+
 _NO_CONTAINER_SENTENCE = "Not looked for: the finding has no container."
 
 _PRESENCE_SENTENCE = {
@@ -952,7 +973,7 @@ def build_issue(
     title = clip(f"{heading}{where} on {plain_line(target_url, 200)}", MAX_ISSUE_TITLE)
 
     quoted = f"\u201c{md_text(container)}\u201d" if container is not None else None
-    url_md = md_text(target_url, 200)
+    url_md = md_url(target_url)
     out = [
         f"Found by TabQuest Patrol with the keys Tab, Shift+Tab, Enter, Space and Escape, "
         f"in the run started {md_text(started_at, 40)}.",
@@ -1023,7 +1044,7 @@ def build_fix_draft(
     out: list[str] = [
         f"# Draft fix: {heading} in {where}" if container is not None else f"# Draft fix: {heading}",
         "",
-        f"- Target: {md_text(target_url, 200)}",
+        f"- Target: {md_url(target_url)}",
         f"- Finding kind: `{kind}`",
         f"- Container: {where}",
         f"- Replay keys: {keys_md}",
