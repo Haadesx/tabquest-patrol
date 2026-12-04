@@ -129,7 +129,8 @@
   grid-column: 2;
   color: var(--muted);
   font-size: 0.85rem;
-  overflow-wrap: anywhere;
+  /* break after a slash (<wbr>), and mid-word only for a segment longer than the card */
+  overflow-wrap: break-word;
 }
 
 .room-task {

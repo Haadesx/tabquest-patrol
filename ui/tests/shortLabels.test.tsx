@@ -139,7 +139,8 @@ describe('Property 44: visible button text is in the accessible name and never r
         const runs = visibleRuns(b)
         const name = accName(b)
         expect(runsInName(runs, name), `${ctx}: "${runs.join(' | ')}" not in "${name}"`).toBe(true)
-        const painted = runs.join(' ')
+        // Joined with no separator: one URL may be painted as several text nodes (<wbr> after each slash).
+        const painted = runs.join('')
         for (const u of urls) expect(painted.includes(u), `${ctx}: button paints ${u}`).toBe(false)
       }
 

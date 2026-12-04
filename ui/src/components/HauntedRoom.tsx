@@ -73,7 +73,16 @@ export default function HauntedRoom({ report }: Props): ReactElement {
       >
         <Shape shape={info.shape} />
         <span className="room-label">{info.label}</span>
-        <span className="room-url">{displayUrl(report.url)}</span>
+        <span className="room-url">
+          {displayUrl(report.url)
+            .split(/(?<=\/)/)
+            .map((part, i) => (
+              <span key={i}>
+                {part}
+                <wbr />
+              </span>
+            ))}
+        </span>
         {report.taskLabel && <span className="room-task">{report.taskLabel}</span>}
       </button>
       {warded && (
