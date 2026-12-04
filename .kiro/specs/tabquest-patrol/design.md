@@ -1109,3 +1109,19 @@ The dialog adds a `<section aria-labelledby>` with an `<h3>`, a read-only `<inpu
 *For any* string (http and https URLs with Markdown punctuation, `<`, `>`, backticks, backslashes, character references, spaces and line breaks, other schemes, and arbitrary text): `md_url` returns one line; WHEN the string is a Linkable_URL (decided by an oracle written from the glossary, not by calling Patrol code) it returns exactly `<` + the string + `>`, and that matches the CommonMark autolink grammar `<scheme:chars>` (scheme of 2 to 32 characters, then no control character, space, `<` or `>`); otherwise it returns `md_text(string, 200)`. The issue body's open step is `1. Open ` + `md_url(url)` + `.` and the Fix_Draft's target line is `- Target: ` + `md_url(url)`. Hypothesis, 200 examples, `backend/tests/properties/test_property_42.py`.
 
 **Validates: Requirements 16.14, 45.7**
+
+## v1.13.2: readable run times (Requirement 46)
+
+`formatTime(value)` in `ui/src/roomModel.ts` was the identity, and the room and the table printed `latestRunAt` directly. It now matches the value against `^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$`, checks that each field is in range (so `2026-02-30` or hour `25` is not silently rolled over), builds the instant with `Date.UTC` minus the offset, and writes its UTC fields as `YYYY-MM-DD HH:MM:SS UTC`. It does not call `new Date(string)`: string parsing differs between engines, and a local-time reading would make the output depend on the machine. A value that does not match is returned unchanged; `null` gives `never`.
+
+UTC, not local time: the Backend stores UTC (`routes.now_iso`), the page is the same for everyone on a team, and the tests need no time zone. The label says UTC so the reader does not have to know what `Z` means. Seconds are kept so two runs a few seconds apart stay distinct in the history; only the microseconds go.
+
+A new `RunTime` component renders `<time dateTime={value}>{formatTime(value)}</time>`, or the text `never`; the room's "Latest run" line and the table cell use it. The history line stays one string (Requirement 44.4) and calls `formatTime`.
+
+### Properties
+
+#### Property 43: A run time is the same instant, written in UTC to the second
+
+*For any* instant from 1970 to 2099 (milliseconds included), any offset from -14:00 to +14:00 in whole minutes and a fraction of 0 to 6 digits: the ISO string of that instant in that offset, as an oracle writes it from the requirement (not by calling Patrol code), is shown as the instant's UTC fields truncated to the second followed by ` UTC`, and the result matches `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$`. *For any* string that does not match the stored form (missing seconds or offset, a space for `T`, an out-of-range field, free text), the result is the string itself. Checked with a seeded generator, 200 cases each, in `ui/tests/runTime.test.tsx`.
+
+**Validates: Requirements 46.1, 46.2, 46.5**
