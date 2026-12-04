@@ -124,6 +124,8 @@ export interface StateInfo {
   latestRunAt: string | null
   tabquestHome?: string
   cliProblem?: { code: string; message: string }
+  /** v1.9 (Requirement 40): the one-command setup line, present while the CLI is missing. */
+  setupCommand?: string
 }
 
 export function countEntries(entries: readonly DiffEntry[]): Counts {

@@ -12,19 +12,9 @@ _Patrol log with five Targets on one URL. Captured by mate-kiro on Dec 3 2026 fr
 
 ## Quick start
 
-Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Re-run the same day on a brand-new `KIROCREW_HOME`: steps 2 and 3 with Patrol installed from the GitHub URL at `main` 80d0fc7, steps 4 and 5 with the v1.7 fix (the run took 30 s, same trap); step 1 reused an existing TabQuest build. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
+Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
 
-1. Build TabQuest, which does the exploring:
-
-   ```powershell
-   git clone https://github.com/Haadesx/Kiroween26 tabquest
-   cd tabquest
-   git switch dev
-   pnpm install --frozen-lockfile
-   pnpm build
-   ```
-
-2. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; walkthrough step 3 has the macOS and Linux form.
+1. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; walkthrough step 3 has the macOS and Linux form.
 
    ```powershell
    kirocrew app install https://github.com/MuditxGarg/tabquest-patrol.git
@@ -32,8 +22,9 @@ Verified by mate-kiro on Windows with Kiro Crew 0.14.0 on Dec 3 2026, from a gat
    kirocrew app enable tabquest-patrol
    ```
 
-3. Open the Patrol log (the ghost icon in the dashboard sidebar) and give the setup panel the path of the `tabquest` checkout.
-4. In the Add a Target form at the bottom, enter `https://haadesx.github.io/Kiroween26/fixtures/`, choose "Task file path", enter `<tabquest>/tasks/cursed-checkout.task.json` (`<tabquest>` is the checkout from step 1) and press Add Target.
+2. Open the Patrol log (the ghost icon in the dashboard sidebar). Its setup panel shows a "One-command setup" line for your machine. Run it in a terminal: it downloads TabQuest, which does the exploring, at a pinned commit, builds it, installs Playwright's Chromium and prints `TABQUEST_HOME = <path>`. You run it; Patrol does not.
+3. Paste that path into the setup panel and press Save TABQUEST_HOME.
+4. In the Add a Target form at the bottom, enter `https://haadesx.github.io/Kiroween26/fixtures/`, choose "Task file path", enter `<tabquest>/tasks/cursed-checkout.task.json` (`<tabquest>` is the path from step 2) and press Add Target.
 5. Press "Patrol all targets". On the verified machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it.
 
 Who ran each step, and what is still unverified (for example, the App Store trust prompt): [the full walkthrough](#try-it-a-judges-walkthrough).
@@ -65,7 +56,11 @@ Every step below says who ran it and where. Steps marked **(unverified)** have n
 
 The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Crew 0.14.0, a gateway with its own `KIROCREW_HOME`, Node 22+, and a TabQuest checkout at `Haadesx/Kiroween26` `dev` 9145b7f. Hades separately installed and enabled the app in the Crew 0.14.1 desktop app on macOS; the screenshots linked above are from that install.
 
-1. **Build TabQuest** (verified). The CLI needs Chromium from Playwright. It was already installed on the verified machine. On a clean machine, `pnpm exec playwright install chromium` should fetch it **(unverified)**.
+1. **Build TabQuest** (verified). The quick way is the script shipped with Patrol, `scripts/setup_tabquest.py` (v1.9). Once Patrol is installed (steps 2 to 5), the setup panel shows the exact command for your machine, using the gateway's own Python. It needs git, Node 22+ and pnpm. It clones `Haadesx/Kiroween26` at 37007ca (tag `v1.0-submission`), runs `pnpm install --frozen-lockfile` and `pnpm build`, installs Playwright's Chromium, checks that the CLI runs and that Chromium launches, and prints the `TABQUEST_HOME` value. A second run on the same folder reuses its checkout. A folder that is neither empty nor its own checkout is refused and left unchanged.
+
+   Verified on Windows: a run from an empty folder (21 s), a second run on it (10 s), refusals of a non-empty folder and of a TabQuest checkout at another commit, and the setup panel's command run exactly as shown. Chromium was already in Playwright's cache on that machine, so the browser download on a clean machine is **unverified**, and so are runs of the script on macOS and Linux.
+
+   By hand instead (the same steps):
 
    ```powershell
    git clone https://github.com/Haadesx/Kiroween26 tabquest
@@ -73,6 +68,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
    git switch dev
    pnpm install --frozen-lockfile
    pnpm build
+   pnpm --filter @tabquest/explorer exec playwright install chromium
    ```
 
 2. **Install Patrol** from GitHub (verified, about 10 s):
@@ -99,7 +95,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 
 5. **Open the Patrol log**: the ghost icon in the dashboard sidebar, or `/apps/tabquest-patrol` (verified). The page is served from the committed `ui/dist/index.mjs`. After the CLI install there was no `ui/node_modules`, so the manifest's `onInstall` build (`cd ui && npm install && npm run build`) did not run in this flow. Whether it runs on other install paths is **unverified**.
 
-6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel. Paste the checkout path there. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`. Typing the path and pressing Enter was verified keyboard-only on Crew 0.14.0, Windows, in a signed-in headless Chromium (v1.7): focus moves to the "Patrol log" heading and the page announces "TABQUEST_HOME saved. The TabQuest CLI was found." A folder without a built CLI keeps the panel and the focus, and the page announces the problem.
+6. **Point it at TabQuest.** While `TABQUEST_HOME` is unset or the CLI is missing, the Patrol log shows a setup panel with the one-command setup line from step 1 in a read-only field (Tab reaches it and selects the whole command). Paste the checkout path into the field below it. The page itself sends `POST state` with `{"tabquestHome": "<path>"}`. Typing the path and pressing Enter was verified keyboard-only on Crew 0.14.0, Windows, in a signed-in headless Chromium (v1.7): focus moves to the "Patrol log" heading and the page announces "TABQUEST_HOME saved. The TabQuest CLI was found." A folder without a built CLI keeps the panel and the focus, and the page announces the problem.
 
 7. **Add Targets** with the "Add a Target" form at the bottom of the Patrol log (v1.5, verified keyboard-only in a signed-in headless Chromium on Crew 0.14.0, Windows). Enter the page URL, pick "Task file path" and enter a task file on the gateway machine, for example `C:/path/to/tabquest/tasks/cursed-checkout.task.json`, then press Add Target. An empty field, a refused URL, or a task file that is missing, is not JSON or is not a valid task is named in the form, and the field gets focus. Each Target has a "Remove <Target>" button that asks first (Remove or Keep; Escape keeps).
 
@@ -127,6 +123,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | Regression (trap) notification delivered through the gateway | Verified for an agent or cron run (v1.3): the bell got "New keyboard trap at https://haadesx.github.io/Kiroween26/fixtures/" with the container and replay keys, sent by the Relay. For a run started on the Patrol log page, route tests only |
 | Add and remove a Target with the page's form and Remove button | Verified keyboard-only on Crew 0.14.0, Windows (v1.5, headless Chromium): required-field and refused-URL messages with focus on the field, add, run (focus stayed on the run button), Remove with Keep, Escape and confirm. A missing, non-JSON and schema-invalid task file each showed the route's message with focus on the field (v1.6 check) |
 | Draft fix dialog | Verified keyboard-only on Crew 0.14.0, Windows (v1.6, headless Chromium) after a live patrol of the fixtures: the trap and the blocked drafts opened with Enter, focus on Close, Escape closed the dialog and focus returned to the Draft fix button. The codegen spec path in the draft was not run with Playwright |
+| One-command TabQuest setup (`scripts/setup_tabquest.py`, v1.9) | Verified on Windows: empty folder to a working CLI and a Chromium launch in 21 s, a second run that reused the checkout, two refusals that changed nothing, and the setup panel's command run exactly as shown, then a patrol with that checkout (trap in "Join the Coven"). Chromium download on a clean machine, macOS and Linux: unverified |
 | Dashboard App Store install and trust prompt on 0.14.0, REST `POST /api/apps/install` | Unverified |
 | The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
 | The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
@@ -260,7 +257,9 @@ With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in li
 - this list has one line per doc test;
 - every path in `.kiro/steering/structure.md` exists and every backend module is listed;
 - the steering route list equals the registered routes;
-- the steering describes the agent's MCP tools, never the HTTP routes, and does not call the paused cron a schedule.
+- the steering describes the agent's MCP tools, never the HTTP routes, and does not call the paused cron a schedule;
+- "How Kiro built this" names the spec's last requirement;
+- the walkthrough names the setup script's pinned commit and tag, and the Quick start names the one-command setup.
 
 ## How Kiro built this
 
@@ -268,7 +267,7 @@ The app was specified and built with Kiro. The Kiro artifacts, with their paths:
 
 - Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules).
 - Specs, each with requirements, design (correctness properties) and tasks:
-  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 35;
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 40;
   - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
   - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README and its doc tests.
 - Hooks: [`.kiro/hooks/`](.kiro/hooks/) (the test suites on save, below).
@@ -306,6 +305,8 @@ Hypothesis found one bug in the MCP server: a raw U+0085 in a reply, which a rea
 **v1.7, the setup panel keeps focus (#24).** Kiro re-ran the Quick start on a brand-new gateway, installing from the GitHub URL. Saving the path in the setup panel worked, but the panel disappeared with the focused control in it, and focus fell to the page body: the `focus-lost` Finding this app reports on other pages. Kiro specified the behaviour first (Requirement 37), wrote UI tests (3 of 4 failed on the old code), fixed it and re-checked it in Crew. 8 mutants of the change were each caught by a test.
 
 **v1.8, a setup message for every shell (#26).** The same Quick start re-run showed that the setup panel's "CLI not built" message gave the POSIX command `cd $TABQUEST_HOME && pnpm build`, which goes to the wrong folder in PowerShell. Kiro specified shell-neutral wording first (Requirement 38, Property 36); the unit test and the property failed on the old text. The message now names the two commands from Quick start step 1. Kiro checked it in the setup panel on the test gateway. 7 mutants of the change were each caught by a test.
+
+**v1.9, one-command setup (#28).** Setting up TabQuest was the slowest part of trying Patrol, and its Chromium step had never been checked. Kiro specified a user-run setup script first (Requirements 39 and 40, Properties 37 and 38). The script clones TabQuest at a pinned commit, builds it, installs Chromium, checks the CLI and a browser launch, and never changes a folder it did not create. The setup panel shows the command for the gateway's OS. Property 37 checks that a refused folder stays byte-for-byte the same. Property 38 checks that the shown command reads back into its parts in PowerShell and in a POSIX shell. Of 22 mutants, 20 were caught at first; the two survivors showed test gaps, which Kiro closed. The script was then run on Windows from an empty folder, run again, and run from the setup panel's exact command before a live patrol.
 
 ## Licence
 

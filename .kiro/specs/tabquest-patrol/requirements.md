@@ -654,3 +654,40 @@ Found in the Quick start re-run on Windows (Dec 3): with `TABQUEST_HOME` pointin
 1. IF `<TABQUEST_HOME>/packages/cli/dist/bin.js` does not exist, THEN THE Backend error SHALL say to open a terminal in the TabQuest checkout that `TABQUEST_HOME` points at and run `pnpm install --frozen-lockfile`, then `pnpm build`, the same commands as Quick start step 1.
 2. THE messages of every `resolve_cli` error (`tabquest-home-unset`, `cli-not-built`, `node-missing`) SHALL NOT contain shell syntax: no `$`, no `&&`, no `%`, no backtick.
 3. THE `cli-not-built` error code and the `GET state` response fields are unchanged; Requirement 4.27 still holds.
+
+## v1.9: one-command TabQuest setup (MuditxGarg/tabquest-patrol#28)
+
+Quick start step 1 asks a first-time user to clone TabQuest, pick a branch, install, build and, on a clean machine, fetch Playwright's Chromium by hand (that step was never verified), then work out the `TABQUEST_HOME` path. It is the biggest barrier to trying Patrol. The Backend makes no outbound requests (Requirement 11.10, `permissions.network: false`), so the download belongs in a script the person runs, not in the Backend.
+
+- **Setup_Script**: `scripts/setup_tabquest.py`, a standard-library Python script that the person runs in a terminal.
+- **Pinned_Ref**: the TabQuest commit the Setup_Script checks out: `37007ca7c884723c596c2ffd45de3744aa9bd981` (tag `v1.0-submission`) of `https://github.com/Haadesx/Kiroween26`.
+- **Destination**: the folder the Setup_Script sets up, given as its one positional argument (default `tabquest` in the user's home folder).
+
+### Requirement 39: The Setup_Script builds a working TabQuest checkout in one command
+
+**User Story:** As a judge trying Patrol for the first time, I want one command that gets a built TabQuest checkout and tells me the `TABQUEST_HOME` value, so that setup does not stop me before I see a patrol.
+
+#### Acceptance Criteria
+
+1. WHEN the Destination does not exist or is an empty folder, THE Setup_Script SHALL clone the TabQuest repository into it, check out the Pinned_Ref detached, run `pnpm install --frozen-lockfile` and `pnpm build` in it, install Playwright's Chromium for the `@tabquest/explorer` package, and then verify the result.
+2. THE verification SHALL run `node packages/cli/dist/bin.js --help` and require exit code 0, and SHALL launch and close Chromium through the checkout's own `playwright` package. Only when both pass SHALL THE Setup_Script print the absolute Destination path as the `TABQUEST_HOME` value, with the instruction to paste it into the Patrol log setup panel.
+3. WHEN the Destination is a git checkout of the TabQuest repository whose `HEAD` is the Pinned_Ref, THE Setup_Script SHALL reuse it without cloning, and SHALL run the install, build, browser and verification steps again. Running the Setup_Script twice with the same Destination SHALL therefore succeed twice.
+4. WHEN the Destination holds only a `.git` folder of the TabQuest repository with no checked-out files (a clone that stopped before its checkout), THE Setup_Script SHALL check out the Pinned_Ref in it and continue.
+5. IF the Destination is a file, a non-empty folder that is not a TabQuest checkout, or a TabQuest checkout at another commit, THEN THE Setup_Script SHALL stop before running any command, exit with code 2, leave the Destination unchanged, and print a message that names the Destination and says to choose another folder (for another commit: or to check out the Pinned_Ref there first).
+6. THE Setup_Script SHALL NOT delete, move or overwrite any file or folder that existed before it ran, other than what git, pnpm and Playwright change inside a Destination it cloned or reused.
+7. BEFORE any other step, THE Setup_Script SHALL check that `git`, `node` (major version 22 or later) and `pnpm` are on `PATH`; IF one is missing or `node` is older, THEN it SHALL exit with code 2 and name the tool, the version it needs and where to get it, before touching the Destination.
+8. IF a step's command exits with a non-zero code, THEN THE Setup_Script SHALL exit with code 1 and print the step, the command and its exit code, and say that nothing was deleted and that running the same command again repeats only safe steps.
+9. THE Setup_Script SHALL start every process with an argument list and `shell=False`, and SHALL NOT build a command line by joining strings.
+10. THE Setup_Script SHALL use only the Python standard library and run on Windows, macOS and Linux with Python 3.10 or later.
+
+### Requirement 40: The setup panel shows the one command
+
+**User Story:** As a judge looking at the setup panel, I want the exact command for my machine, so that I can copy it without working out where the app was installed.
+
+#### Acceptance Criteria
+
+1. WHILE the TabQuest CLI is not found, THE `GET state` response SHALL include `setupCommand`: a command line that runs the Setup_Script of the installed app with the gateway's own Python (`sys.executable`) and a suggested Destination (`tabquest` in the gateway user's home folder).
+2. ON Windows THE `setupCommand` SHALL be a PowerShell command (`& '<python>' '<script>' '<destination>'`, each part in single quotes with `'` doubled); ON other systems it SHALL be a POSIX shell command with each part quoted by `shlex.quote`. Reading the command back with the matching shell's quoting rules SHALL give exactly the three parts.
+3. WHILE the setup panel is shown and `setupCommand` is present, THE Patrol_Log_Page SHALL show it in a read-only, keyboard-focusable text field labelled "One-command setup (run it in a terminal)", with a sentence saying that the script downloads and builds TabQuest and that the app does not run it.
+4. THE `GET state` response SHALL NOT include `setupCommand` while the CLI is found.
+5. THE Backend SHALL NOT run the Setup_Script or make a network request for it.

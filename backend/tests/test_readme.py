@@ -260,3 +260,19 @@ def test_steering_describes_the_current_agent():
         assert "GET .../state" not in text, p.name
     if all(c.get("enabled") is False for c in MANIFEST.get("crons", [])):
         assert "schedules" not in (STEERING / "product.md").read_text(encoding="utf-8")
+
+# v1.9 (issue #28): the spec range named in "How Kiro built this" and the setup script pin.
+def test_readme_names_the_specs_last_requirement():
+    spec = (ROOT / ".kiro" / "specs" / "tabquest-patrol" / "requirements.md").read_text(encoding="utf-8")
+    last = max(int(n) for n in re.findall(r"^### Requirement (\d+):", spec, re.M))
+    m = re.search(r"the app, Requirements 1 to (\d+);", README)
+    assert m and int(m.group(1)) == last, (m and m.group(1), last)
+
+
+def test_readme_matches_the_setup_script_pin():
+    from backend.tests import setup_script
+
+    script = setup_script.load()
+    walkthrough = _section("Try it: a judge's walkthrough")
+    assert script.PINNED_REF[:7] in walkthrough and script.PINNED_LABEL in walkthrough
+    assert "One-command setup" in _section("Quick start")

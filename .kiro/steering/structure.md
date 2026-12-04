@@ -15,9 +15,10 @@ backend/mcp_server.py         the patrol stdio MCP server: patrol_state, _target
 backend/mcp_launch.py         entry point Crew starts for the MCP server (python3 backend/mcp_launch.py)
 backend/patrol_core.py        pure logic, no gateway imports (verdict, diff, identity, validation)
 backend/storage.py            store, trace and outbox file I/O, atomic writes, cross-process locks
+backend/setup_hint.py         the setupCommand text for GET state (builds a string; never runs the script)
 backend/tests/                pytest and Hypothesis tests (test_readme.py checks the README and this file)
 ui/                           React dashboard page "Patrol log" (Vite, externals); ui/dist is committed
-scripts/                      test-backend.mjs (hook runner), live_acceptance.py (opt-in live run)
+scripts/                      test-backend.mjs (hook runner), live_acceptance.py (opt-in live run), setup_tabquest.py (one-command TabQuest setup the person runs; the app never runs it)
 docs/                         KIRO_LOG.md, live-acceptance.md, evidence/
 LICENSE                       MIT
 README.md                     quick start, walkthrough, verified/unverified table, "How Kiro built this"
