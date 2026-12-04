@@ -16,7 +16,7 @@ _Two traps and a goal reached on v1.13.3, captured by mate-kiro in an isolated K
 
 ![The Draft fix dialog for the trap in "Join the Coven", opened with Enter, with focus on Close](docs/evidence/crew-0141-draft-fix-v1133.png)
 
-_The Draft fix for that trap, opened with Enter (same gateway and commit)._
+_The Draft fix for that trap, opened with Enter (same gateway, Patrol 9963c84)._
 
 ## Quick start
 

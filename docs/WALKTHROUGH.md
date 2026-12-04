@@ -89,7 +89,7 @@ Every image under `docs/evidence/`, newest first, with who captured it, where an
 | Capture | What it shows | Origin |
 | --- | --- | --- |
 | [crew-0141-patrol-log-v1133.png](evidence/crew-0141-patrol-log-v1133.png) | The Patrol log on v1.13.3: two traps, a goal reached, readable run times, focus on a run button | mate-kiro, isolated gateway on Crew 0.14.1, Dec 4 2026 (02:16 ET), `kiro/short-labels` at cd051ad (#59); the README hero |
-| [crew-0141-draft-fix-v1133.png](evidence/crew-0141-draft-fix-v1133.png) | The Draft fix dialog for the "Join the Coven" trap, opened with Enter, focus on Close | mate-kiro, same gateway and commit, Dec 4 2026 |
+| [crew-0141-draft-fix-v1133.png](evidence/crew-0141-draft-fix-v1133.png) | The Draft fix dialog for the "Join the Coven" trap, opened with Enter, focus on Close | mate-kiro, same gateway, Dec 4 2026 (02:23 ET), kiro/short-labels at 9963c84, which centres the modal in Crew (#59) |
 | [crew-0141-run-times-v1132.png](evidence/crew-0141-run-times-v1132.png) | Readable run times; a run history opened with Enter | mate-kiro, isolated gateway, Crew 0.14.1 CLI, Dec 4 2026, `kiro/readable-time` (v1.13.2) |
 | [crew-0141-fresh-install-history.png](evidence/crew-0141-fresh-install-history.png) | The Run history after the Dec 4 fresh install: an Inconclusive first run, then the trap twice | mate-kiro, a brand-new isolated gateway, Crew 0.14.1, Dec 4 2026, `main` 94df7ca (#53) |
 | [crew-0140-issue-text-v113.png](evidence/crew-0140-issue-text-v113.png) | Issue text in the Draft fix dialog | mate-kiro, isolated gateway on Crew 0.14.1, Dec 3 2026, `kiro/issue-text` (v1.13) |
