@@ -12,7 +12,7 @@ Patrol runs the [TabQuest](https://github.com/Haadesx/Kiroween26) CLI, which pre
 
 ![The Patrol log in Kiro Crew 0.14.0: five Targets on the TabQuest fixtures site, each room named by its task, with the text table below](docs/evidence/crew-0140-patrol-log-v12.png)
 
-_The Patrol log with five Targets on one URL: the chained door is a trap, the open doors reached their goal, the cracked mirror is a run that failed, the fog is an inconclusive run. Captured by mate-kiro on Dec 3 2026 in an isolated Kiro Crew 0.14.0 gateway on Windows (Patrol at ee3d617, #8). More: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on macOS._
+_The Patrol log with five Targets on one URL: the chained door is a trap, the open doors reached their goal, the cracked mirror is a run that failed, the fog is an inconclusive run. Captured by mate-kiro on Dec 3 2026 in an isolated Kiro Crew 0.14.0 gateway on Windows (Patrol at ee3d617, #8). Run history, opened by keyboard (v1.12, same gateway, Dec 3): [capture](docs/evidence/crew-0140-run-history-v112.png). More: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on macOS._
 
 ## Quick start
 
