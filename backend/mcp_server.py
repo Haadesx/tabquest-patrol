@@ -38,7 +38,7 @@ from typing import Any, Callable, TextIO
 from . import routes, storage
 
 SERVER_NAME = "patrol"
-SERVER_VERSION = "1.9.0"  # equals app.json version (Requirement 41)
+SERVER_VERSION = "1.10.0"  # equals app.json version (Requirement 41)
 PROTOCOL_VERSION = "2024-11-05"
 
 #: Environment override for the Storage_Dir, for tests and local runs only.
@@ -91,7 +91,12 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "url": _string("Page to audit, http or https", MAX_URL_CHARS),
                 "taskPath": _string("Absolute path of a TabQuest task JSON file", MAX_PATH_CHARS),
-                "goalText": _string("Visible text that means the goal was reached", MAX_GOAL_CHARS),
+                "goalText": _string(
+                    "Visible text that means the goal was reached. With goalText, give the url of the page "
+                    "where this flow happens, not a site index: from an index Patrol also explores every "
+                    "linked page and often stops at its limits with an inconclusive result.",
+                    MAX_GOAL_CHARS,
+                ),
             },
             "required": ["url"],
             "additionalProperties": False,

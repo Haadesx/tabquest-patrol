@@ -274,3 +274,10 @@ def test_one_thread_reenters_the_store_lock(data_dir):
     """A read inside a mutation does not deadlock on its own file lock."""
     seen = storage.mutate_store(lambda s: storage.read_store()["schemaVersion"])
     assert seen == storage.read_store()["schemaVersion"]
+
+
+def test_add_target_goal_text_description_names_the_page_of_the_flow():
+    # spec Requirement 42.4 (issue #34)
+    tool = next(t for t in mcp_server.TOOLS if t["name"] == "patrol_add_target")
+    text = tool["inputSchema"]["properties"]["goalText"]["description"]
+    assert "page where this flow happens" in text and "not a site index" in text and "inconclusive" in text

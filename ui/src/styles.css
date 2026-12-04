@@ -246,6 +246,14 @@
   border-color: #ff9e9e;
 }
 
+/* Requirement 42: goal-text URL hint */
+.field-hint {
+  color: var(--fg);
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0;
+  max-width: 40rem;
+}
+
 .field-error {
   color: #ffd0d0;
   margin: 0;

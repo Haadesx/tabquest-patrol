@@ -52,6 +52,10 @@ export default function AddTargetForm({ onAdd, disabled }: Props): ReactElement 
   }
 
   const errorId = `${id}-error`
+  const hintId = `${id}-goal-hint`
+  // Requirement 42: a goal-text task starts at the Target URL, so the URL must be the page of the flow.
+  const valueDescribedBy =
+    [problem?.field === 'value' ? errorId : '', mode === 'goal' ? hintId : ''].filter(Boolean).join(' ') || undefined
   const valueLabel = mode === 'goal' ? 'Goal text the page must show' : 'Path to a .task.json file on the gateway machine'
 
   return (
@@ -92,8 +96,14 @@ export default function AddTargetForm({ onAdd, disabled }: Props): ReactElement 
             value={value}
             onChange={(e) => setValue(e.target.value)}
             aria-invalid={problem?.field === 'value' ? true : undefined}
-            aria-describedby={problem?.field === 'value' ? errorId : undefined}
+            aria-describedby={valueDescribedBy}
           />
+          {mode === 'goal' && (
+            <p id={hintId} className="field-hint">
+              Give the URL of the page where this flow happens, not a site index. From an index, Patrol also explores
+              every linked page and often stops at its limits with an inconclusive result.
+            </p>
+          )}
         </div>
         {problem !== null && (
           <p id={errorId} className="field-error" role="alert">
