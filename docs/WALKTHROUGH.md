@@ -26,7 +26,7 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 2. **Install Patrol** from GitHub (verified, about 10 s):
 
    ```powershell
-   kirocrew app install https://github.com/MuditxGarg/tabquest-patrol.git
+   kirocrew app install https://github.com/Haadesx/tabquest-patrol.git
    ```
 
 3. **Trust it.** Crew refuses to enable a third-party app until you trust it. A plain `kirocrew app enable` printed `blocked by execution policy: third-party app execution is disabled`.
