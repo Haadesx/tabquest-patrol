@@ -4,6 +4,9 @@
   --panel: #231f2e;
   --accent: #b9a6ff;
   --border: #8f86a8;
+  /* v1.13.3: secondary text (URL, run time, history); contrast checked in ui/tests/shortLabels.test.tsx */
+  --muted: #bdb5d1;
+  --card-edge: #3b3450;
   color: var(--fg);
   background: var(--bg);
   padding: 1.5rem;
@@ -19,6 +22,26 @@
 .patrol h3,
 .patrol h4 {
   margin: 0.5rem 0;
+}
+
+/* v1.13.3: one size step between the page title, section titles and card text */
+.patrol h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.patrol h2 {
+  font-size: 1.25rem;
+}
+
+.patrol header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.patrol .actions {
+  margin-top: 1rem;
 }
 
 .patrol button,
@@ -51,30 +74,39 @@
 
 .rooms {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin: 1.25rem 0 1.5rem;
+  align-items: start;
 }
 
+/* v1.13.3 (Requirement 47): the wrap is the card; the room button sits inset in it */
 .room-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  background: var(--panel);
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  padding: 0.9rem;
 }
 
 .room {
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
-.room-button {
+.patrol .room-button {
   display: grid;
   grid-template-columns: 56px 1fr;
-  gap: 0 0.75rem;
+  gap: 0.1rem 0.85rem;
+  align-items: center;
   text-align: left;
   width: 100%;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 0.75rem;
 }
 
 .room-shape {
@@ -89,22 +121,50 @@
 
 .room-label {
   font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.3;
 }
 
 .room-url {
-  overflow-wrap: anywhere;
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.85rem;
+  /* break after a slash (<wbr>), and mid-word only for a segment longer than the card */
+  overflow-wrap: break-word;
 }
 
 .room-task {
   grid-column: 2;
-  font-style: italic;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.room-trap,
-.room-blocked {
+.patrol .room-trap .room-button,
+.patrol .room-blocked .room-button {
   border-style: double;
   border-width: 5px;
+  border-color: var(--accent);
+}
+
+.room-time {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.patrol .run-button {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.room-actions .confirm-remove {
+  flex-basis: 100%;
 }
 
 .room-detail {
@@ -189,6 +249,8 @@
   max-width: min(48rem, 92vw);
   max-height: 85vh;
   overflow: auto;
+  /* the dashboard's reset sets margin: 0, which pinned the modal to the top left (seen live, #58) */
+  margin: auto;
 }
 
 .patrol dialog.draft-fix::backdrop { background: rgba(10, 6, 16, 0.75); }
@@ -250,6 +312,8 @@
 .run-history summary {
   cursor: pointer;
   padding: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .run-history ol {
@@ -288,10 +352,6 @@
 .field-error {
   color: #ffd0d0;
   margin: 0;
-}
-
-.room-wrap > button {
-  margin: 0.35rem 0.35rem 0 0;
 }
 
 .confirm-remove {

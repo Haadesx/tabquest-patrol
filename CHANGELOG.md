@@ -2,6 +2,10 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.13.3 - 2026-12-04
+
+- Shorter buttons: each Target's run button reads "Patrol <task>" and its Remove button "Remove"; the room shows the URL without `https://`. Screen readers still hear the full URL and task in every name, and each name begins with the words on the button (WCAG 2.5.3). Each Target is now one card with its run and Remove buttons on one row; title, status, URL and run time have distinct sizes. No route or stored data changed (#58).
+
 ## 1.13.2 - 2026-12-04
 
 - Run times are readable: `2026-12-04 01:31:13 UTC` instead of the stored `2026-12-04T01:31:13.480005Z`, under each room, in the text table and in the run history. The room and the table keep the stored value in a `<time>` element; a value Patrol cannot read is shown as it is (#52).

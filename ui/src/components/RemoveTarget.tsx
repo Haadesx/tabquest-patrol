@@ -62,8 +62,9 @@ export default function RemoveTarget({ report, disabled, onRemove }: Props): Rea
           if (!disabled && !busy) setConfirming(true)
         }}
         aria-disabled={disabled || busy || undefined}
+        aria-label={removeButtonText(report)}
       >
-        {removeButtonText(report)}
+        Remove
       </button>
       {confirming && (
         <div className="confirm-remove" role="group" aria-labelledby={`${id}-q`} onKeyDown={onKeyDown}>

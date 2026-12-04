@@ -235,6 +235,16 @@ export function runButtonText(r: { url: string; taskLabel?: string }): string {
   return r.taskLabel ? `Patrol ${r.taskLabel} on ${r.url}` : `Patrol ${r.url}`
 }
 
+/** The run button's visible text, a prefix of its name `runButtonText` (Requirement 47.1). */
+export function runButtonLabel(r: { taskLabel?: string }): string {
+  return r.taskLabel ? `Patrol ${r.taskLabel}` : 'Patrol'
+}
+
+/** The URL as the room paints it: without `http://` or `https://`, nothing else changed (Requirement 47.3). */
+export function displayUrl(url: string): string {
+  return url.replace(/^https?:\/\//i, '')
+}
+
 // ---- v1.5: manage Targets on the page (issue #16) ---------------------------
 
 export type TaskMode = 'goal' | 'path'

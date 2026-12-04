@@ -11,7 +11,7 @@ import SetupPanel from './components/SetupPanel'
 import DraftFixDialog from './components/DraftFixDialog'
 import AddTargetForm from './components/AddTargetForm'
 import RemoveTarget from './components/RemoveTarget'
-import { STATUS_TABLE, readableError, runButtonText, targetName } from './roomModel'
+import { STATUS_TABLE, readableError, runButtonLabel, runButtonText, targetName } from './roomModel'
 import type { DiffEntry, Report, ReportsResponse, StateInfo, TargetRequest, TargetsResponse } from './roomModel'
 import css from './styles.css?inline'
 
@@ -168,10 +168,18 @@ export default function App(): ReactElement {
             {reports.map((r) => (
               <div key={r.targetId} className="room-wrap">
                 <HauntedRoom report={r} />
-                <button type="button" onClick={() => void run(r.targetId)} aria-disabled={busy || undefined}>
-                  {runButtonText(r)}
-                </button>
-                <RemoveTarget report={r} disabled={busy} onRemove={removeTarget} />
+                <div className="room-actions">
+                  <button
+                    type="button"
+                    className="run-button"
+                    onClick={() => void run(r.targetId)}
+                    aria-disabled={busy || undefined}
+                    aria-label={runButtonText(r)}
+                  >
+                    {runButtonLabel(r)}
+                  </button>
+                  <RemoveTarget report={r} disabled={busy} onRemove={removeTarget} />
+                </div>
                 <RunHistory report={r} />
               </div>
             ))}

@@ -50,7 +50,7 @@ Reference (routes, agent tools, verdicts, storage, the cron): [docs/REFERENCE.md
 The app was specified and built with Kiro, spec first for every version. The Kiro artifacts, with their paths:
 
 - Specs, each with EARS requirements, a design with numbered correctness properties, and tasks:
-  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 46;
+  - [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/): the app, Requirements 1 to 47;
   - [`.kiro/specs/patrol-ci/`](.kiro/specs/patrol-ci/): CI on pull requests;
   - [`.kiro/specs/patrol-readme/`](.kiro/specs/patrol-readme/): this README, the `docs/` pages and their doc tests.
 - Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech and structure rules, checked against the code by doc tests).
@@ -65,7 +65,7 @@ How the work went: every behaviour change starts as a requirement; logic is chec
 - the agent's HTTP calls were refused (403 `Token required` without a dashboard credential), so Kiro wrote the MCP server;
 - Patrol's own setup panel dropped keyboard focus to the page body.
 
-The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.13.2). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.13.3). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Limits
 
