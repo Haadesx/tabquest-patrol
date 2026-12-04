@@ -16,7 +16,7 @@ _The Patrol log with five Targets on one URL: the chained door is a trap, the op
 
 ## Quick start
 
-Verified by mate-kiro on Windows on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET, on Kiro Crew 0.14.1: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`, on Kiro Crew 0.14.0. You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
+Verified by mate-kiro on Windows on Dec 3 2026, from a gateway with its own `KIROCREW_HOME`. Steps 2 and 3 with v1.9 at 19:00-19:05 ET, on Kiro Crew 0.14.1: the setup panel's command, run as shown in PowerShell, set up TabQuest from nothing in 21 s, and a patrol with that checkout found the same trap. Earlier the same day Patrol was installed from the GitHub URL at `main` 80d0fc7 on a brand-new `KIROCREW_HOME`, on Kiro Crew 0.14.0. Re-run end to end on Dec 4 at 00:46-00:56 ET on a brand-new `KIROCREW_HOME` (Kiro Crew 0.14.1, `main` 94df7ca): steps 1 to 5 as written, with the setup command run into an empty folder (21 s). You need git, Node 22+ and pnpm. A brand-new gateway first shows Crew's own setup dialog; "Skip all" closes it.
 
 1. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; the walkthrough has the macOS and Linux form.
 
@@ -29,7 +29,7 @@ Verified by mate-kiro on Windows on Dec 3 2026, from a gateway with its own `KIR
 2. Open the Patrol log (the ghost icon in the dashboard sidebar). Its setup panel shows a "One-command setup" line for your machine. Run it in a terminal: it downloads TabQuest, which does the exploring, at a pinned commit, builds it, installs Playwright's Chromium and prints `TABQUEST_HOME = <path>`. You run it; Patrol does not.
 3. Paste that path into the setup panel and press Save TABQUEST_HOME.
 4. In the Add a Target form at the bottom, enter `https://haadesx.github.io/Kiroween26/fixtures/`, choose "Task file path", enter `<tabquest>/tasks/cursed-checkout.task.json` (`<tabquest>` is the path from step 2) and press Add Target.
-5. Press "Patrol all targets". On the verified machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it.
+5. Press "Patrol all targets". On the verified machine the run took 34 s and the room became a chained door: a keyboard trap in the dialog "Join the Coven". Open the room with Enter; Escape closes it. On the Dec 4 fresh install the *first* patrol ended Inconclusive at the task's 90 s limit (696 key presses, cause not found) and the next two found the trap in 27-29 s; if yours is Inconclusive, press "Patrol all targets" again. Its Run history keeps both runs: [capture](docs/evidence/crew-0141-fresh-install-history.png).
 
 Who ran each step, and what is still unverified: [the full walkthrough](docs/WALKTHROUGH.md).
 
