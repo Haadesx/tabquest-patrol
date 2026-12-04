@@ -89,3 +89,17 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 3. THE route list in `structure.md` SHALL name exactly the route paths that `routes.build_routes()` registers.
 4. THE steering SHALL describe the patrol agent as using the app's MCP tools and SHALL NOT say that the agent or the cron calls the HTTP routes.
 5. THE steering SHALL NOT say that the app schedules audits while the only cron in `app.json` ships with `enabled: false`.
+
+### Requirement 8: A README for judges, details in docs/ (issue #30)
+
+**User Story:** As a judge with five minutes, I want the README to tell me what Patrol is, for whom, why it matters, how to install it and how Kiro built it, with honest limits, so that I can score it without reading reference material first.
+
+#### Acceptance Criteria
+
+1. THE README SHALL contain, in this order: a statement of what Patrol is and who it is for, why it matters, an Evidence_Image, the "Quick start" (Requirement 5), "Features", "How Kiro built this" (Requirement 6) and "Limits".
+2. THE README SHALL be at most 150 lines.
+3. THE walkthrough with the verified/unverified table SHALL be in `docs/WALKTHROUGH.md`; the routes, agent tools, verdicts, notifications, storage, legend, cron, platform and live-acceptance sections SHALL be in `docs/REFERENCE.md`; the version-by-version Kiro history SHALL be in `docs/KIRO_BUILD.md`; the development commands and the list of doc tests SHALL be in `docs/DEVELOPMENT.md`. Requirements 1, 2, 4.1-4.2, 5.3 and 6.3 apply to the file that holds the section.
+4. THE README SHALL link each of those four files, and every relative link in them SHALL resolve from the file's own folder.
+5. THE "How Kiro built this" section SHALL name the app's MCP server with its paths (`app.json` `mcpServers`, `backend/mcp_server.py`) besides the artifacts of Requirement 6.1.
+6. THE "Limits" section SHALL state that a result is a bounded keyboard audit and not a compliance check, that the cron ships paused, and which platforms the live runs covered.
+7. Every OS in the CI matrices of `.github/workflows/ci.yml` SHALL be named in the "Platforms" section, and no Markdown file SHALL say that Windows is unverified while Windows is in those matrices.

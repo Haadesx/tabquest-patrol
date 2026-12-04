@@ -97,3 +97,15 @@ Every path the steering layout lists exists (or is gitignored and marked local),
 ## Testing strategy
 
 Run the doc tests against the old README (from `main` at 4af0e57) to confirm at least one fails (Requirement 4.4), then against the new README. Run the control-character test against f98f866's README (it must fail on line 25), then against the fixed one.
+
+## README for judges (Requirement 8, issue #30)
+
+The README keeps only what a judge needs first. Everything else moves, unchanged in substance, into four pages under `docs/`. The doc tests read each section from the file that now holds it, through one helper `doc_section(file, title)`, so no check is dropped: the routes table and the paused-cron wording are checked in `docs/REFERENCE.md`, the Quick start commands against `docs/WALKTHROUGH.md`, the doc-test list in `docs/DEVELOPMENT.md`. The running-phrase check reads every Markdown page of the README and `docs/`.
+
+The link check resolves each relative link from the folder of the file it appears in. A link from `docs/REFERENCE.md` to `evidence/x.png` is checked as `docs/evidence/x.png`.
+
+### Property 9: Platform statements match CI
+
+For the README and the `docs/` pages: each OS label in the `runs-on` matrices of `ci.yml` (`ubuntu-latest`, `windows-latest`, `macos-latest`) appears in the Platforms section, and no page contains "Windows is unverified" or "Windows is not verified".
+
+**Validates: Requirement 8.7**
