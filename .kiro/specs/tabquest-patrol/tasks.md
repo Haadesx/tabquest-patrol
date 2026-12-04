@@ -622,3 +622,11 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - **Property 42**
   - _Requirements: 16.14, 45.7_
 - [x] 76. Version 1.13.1, changelog, Devpost counts, KIRO_LOG row
+
+## v1.13.2: readable run times (MuditxGarg/tabquest-patrol#52)
+
+- [x] 77. Spec first: Requirement 46, design note, Property 43
+- [x] 78. `formatTime` and a `RunTime` component in the room, the table and the history; Property 43 and example tests red first; mutation check; rebuild `ui/dist`
+  - **Property 43**
+  - _Requirements: 46.1-46.5_
+- [x] 79. Live in Crew on the test gateway; version 1.13.2, changelog, README, Devpost counts, KIRO_LOG row

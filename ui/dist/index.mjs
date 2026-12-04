@@ -66,8 +66,44 @@ function describeVerdict(v) {
 	if (v.status === "inconclusive" && v.reason === "truncated") return TRUNCATED_MESSAGE;
 	return statusInfo(v.status).description;
 }
+var STORED_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/;
+/**
+* v1.13.2 (Requirement 46): a stored run time as `YYYY-MM-DD HH:MM:SS UTC`, the same instant to
+* the second. Pure and independent of the machine's time zone: it never parses with `new Date(s)`.
+* `null` is `never`; a value it cannot read (not the stored form, or a field out of range) is
+* returned unchanged rather than guessed.
+*/
 function formatTime(iso) {
-	return iso ?? "never";
+	if (iso === null) return "never";
+	const m = STORED_TIME.exec(iso);
+	if (m === null) return iso;
+	const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
+	const offH = m[10] === void 0 ? 0 : Number(m[10]);
+	const offM = m[11] === void 0 ? 0 : Number(m[11]);
+	if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59 || offH > 14 || offM > 59) return iso;
+	const daysInMonth = [
+		31,
+		y % 4 === 0 && y % 100 !== 0 || y % 400 === 0 ? 29 : 28,
+		31,
+		30,
+		31,
+		30,
+		31,
+		31,
+		30,
+		31,
+		30,
+		31
+	][mo - 1];
+	if (d < 1 || d > daysInMonth) return iso;
+	const sign = m[9] === "-" ? -1 : 1;
+	const local = /* @__PURE__ */ new Date(0);
+	local.setUTCFullYear(y, mo - 1, d);
+	local.setUTCHours(h, mi, s, 0);
+	const utc = /* @__PURE__ */ new Date(local.getTime() - sign * (offH * 60 + offM) * 6e4);
+	if (utc.getUTCFullYear() < 0 || utc.getUTCFullYear() > 9999) return iso;
+	const p = (n, w = 2) => String(n).padStart(w, "0");
+	return `${p(utc.getUTCFullYear(), 4)}-${p(utc.getUTCMonth() + 1)}-${p(utc.getUTCDate())} ${p(utc.getUTCHours())}:${p(utc.getUTCMinutes())}:${p(utc.getUTCSeconds())} UTC`;
 }
 var DRAFT_FIX_KINDS = ["trap", "blocked"];
 /** A "Draft fix" button belongs to a trap or blocked finding still present in a diffed run that is not inconclusive. */
@@ -179,6 +215,15 @@ function historyLine(e) {
 	if (e.change.fixed > 0) parts.push(`${e.change.fixed} fixed`);
 	if (e.change.unseen > 0) parts.push(`${e.change.unseen} not seen`);
 	return `${head} (${parts.length > 0 ? parts.join(", ") : "no change"})`;
+}
+// src/components/RunTime.tsx
+/** v1.13.2 (Requirement 46.3): a run time, readable, in a <time> element that keeps the stored value. */
+function RunTime({ value }) {
+	if (value === null) return /* @__PURE__ */ jsx(Fragment, { children: formatTime(null) });
+	return /* @__PURE__ */ jsx("time", {
+		dateTime: value,
+		children: formatTime(value)
+	});
 }
 // src/components/HauntedRoom.tsx
 function Shape({ shape }) {
@@ -335,7 +380,7 @@ function HauntedRoom({ report }) {
 			}),
 			/* @__PURE__ */ jsxs("p", {
 				className: "room-time",
-				children: ["Latest run: ", report.latestRunAt ?? "never"]
+				children: ["Latest run: ", /* @__PURE__ */ jsx(RunTime, { value: report.latestRunAt })]
 			}),
 			/* @__PURE__ */ jsxs("div", {
 				id: detailId,
@@ -401,7 +446,7 @@ function TextTable({ reports }) {
 				/* @__PURE__ */ jsx("td", { children: r.counts.new }),
 				/* @__PURE__ */ jsx("td", { children: r.counts.fixed }),
 				/* @__PURE__ */ jsx("td", { children: r.counts.unchanged }),
-				/* @__PURE__ */ jsx("td", { children: r.latestRunAt ?? "never" })
+				/* @__PURE__ */ jsx("td", { children: /* @__PURE__ */ jsx(RunTime, { value: r.latestRunAt }) })
 			] }, r.targetId)) })
 		]
 	});

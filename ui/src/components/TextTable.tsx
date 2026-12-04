@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { statusInfo } from '../roomModel'
 import type { Report } from '../roomModel'
+import RunTime from './RunTime'
 
 export default function TextTable({ reports }: { reports: Report[] }): ReactElement {
   return (
@@ -26,7 +27,9 @@ export default function TextTable({ reports }: { reports: Report[] }): ReactElem
             <td>{r.counts.new}</td>
             <td>{r.counts.fixed}</td>
             <td>{r.counts.unchanged}</td>
-            <td>{r.latestRunAt ?? 'never'}</td>
+            <td>
+              <RunTime value={r.latestRunAt} />
+            </td>
           </tr>
         ))}
       </tbody>

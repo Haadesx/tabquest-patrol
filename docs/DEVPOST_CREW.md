@@ -22,13 +22,13 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - The page is keyboard-first itself. It has a text table beside the haunted rooms. Kiro found and fixed two places where the app's own page dropped focus.
 
 **How Kiro built it.** Spec first for every version, 1.0 to 1.13:
-- 3 specs with 59 EARS requirements and 56 numbered correctness properties;
+- 3 specs with 60 EARS requirements and 57 numbered correctness properties;
 - 41 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 43 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
+- 46 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
-Starting with a judge-style run of v1.1, Kiro installed the app in an isolated Crew gateway on Windows (Crew 0.14.0 up to v1.8, 0.14.1 from v1.9) and ran the flows each version changed: install, trust, enable and patrols with an inconclusive notice (v1.2); the agent and a hand-triggered cron (v1.3); failure messages and a keyboard pass (v1.4); adding and removing Targets (v1.5); the Draft fix dialog (v1.6); the setup panel and the setup command (v1.7 to v1.9); a goal-text Target (v1.10); the Draft fix test, red then green (v1.11); the Run history list (v1.12); the Draft fix issue text (v1.13). The v1.11 review fix changed only the backend, and v1.13.1 only the issue and draft text; neither was re-run in Crew. Those runs found the bugs the unit tests could not: the refused agent calls, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
+Starting with a judge-style run of v1.1, Kiro installed the app in an isolated Crew gateway on Windows (Crew 0.14.0 up to v1.8, 0.14.1 from v1.9) and ran the flows each version changed: install, trust, enable and patrols with an inconclusive notice (v1.2); the agent and a hand-triggered cron (v1.3); failure messages and a keyboard pass (v1.4); adding and removing Targets (v1.5); the Draft fix dialog (v1.6); the setup panel and the setup command (v1.7 to v1.9); a goal-text Target (v1.10); the Draft fix test, red then green (v1.11); the Run history list (v1.12); the Draft fix issue text (v1.13); readable run times (v1.13.2). The v1.11 review fix changed only the backend, and v1.13.1 only the issue and draft text; neither was re-run in Crew. Those runs found the bugs the unit tests could not: the refused agent calls, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
 **Honest limits.** A result is a bounded keyboard audit, not a WCAG compliance check. Live runs were on Windows. CI covers Windows, macOS and Linux. The cron ships paused, and a run at its 03:00 time has not been watched.
 
@@ -39,7 +39,7 @@ Starting with a judge-style run of v1.1, Kiro installed the app in an isolated C
 | Diff, notifications, Draft fix, agent, cron | [docs/REFERENCE.md](REFERENCE.md), [docs/WALKTHROUGH.md](WALKTHROUGH.md) |
 | The cron fired on a schedule once | [docs/evidence/cron-scheduled-run.md](evidence/cron-scheduled-run.md) |
 | Draft fix test red then green | [docs/WALKTHROUGH.md](WALKTHROUGH.md) (Draft fix row), PR #37 |
-| Flows run in the isolated Crew gateway, by version | [docs/KIRO_BUILD.md](KIRO_BUILD.md), [docs/KIRO_LOG.md](KIRO_LOG.md) (rows for #7, #11, #13, #16, #22, #24, #26, #28, #34, #36, #42, #46) |
+| Flows run in the isolated Crew gateway, by version | [docs/KIRO_BUILD.md](KIRO_BUILD.md), [docs/KIRO_LOG.md](KIRO_LOG.md) (rows for #7, #11, #13, #16, #22, #24, #26, #28, #34, #36, #42, #46, #52) |
 | Agent `curl` refused, 403 `Token required`, `forbidden for app tokens` | [docs/WALKTHROUGH.md](WALKTHROUGH.md) (agent row), [docs/KIRO_BUILD.md](KIRO_BUILD.md) (v1.3), PR #12 |
 | Focus kept on the app's own page | [docs/KIRO_BUILD.md](KIRO_BUILD.md) (v1.5, v1.7) |
 | One-command setup, user-run; Chromium loads the Target URL | [docs/WALKTHROUGH.md](WALKTHROUGH.md) step 1, [docs/REFERENCE.md](REFERENCE.md), PR #29 |

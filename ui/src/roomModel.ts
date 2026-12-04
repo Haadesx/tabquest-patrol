@@ -168,8 +168,37 @@ export function describeVerdict(v: Verdict): string {
   return statusInfo(v.status).description
 }
 
+const STORED_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/
+
+/**
+ * v1.13.2 (Requirement 46): a stored run time as `YYYY-MM-DD HH:MM:SS UTC`, the same instant to
+ * the second. Pure and independent of the machine's time zone: it never parses with `new Date(s)`.
+ * `null` is `never`; a value it cannot read (not the stored form, or a field out of range) is
+ * returned unchanged rather than guessed.
+ */
 export function formatTime(iso: string | null): string {
-  return iso ?? 'never'
+  if (iso === null) return 'never'
+  const m = STORED_TIME.exec(iso)
+  if (m === null) return iso
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number)
+  const offH = m[10] === undefined ? 0 : Number(m[10])
+  const offM = m[11] === undefined ? 0 : Number(m[11])
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59 || offH > 14 || offM > 59) return iso
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1]
+  if (d < 1 || d > daysInMonth) return iso
+  const sign = m[9] === '-' ? -1 : 1
+  // setUTCFullYear, not Date.UTC: Date.UTC reads a year below 100 as 19xx.
+  const local = new Date(0)
+  local.setUTCFullYear(y, mo - 1, d)
+  local.setUTCHours(h, mi, s, 0)
+  const utc = new Date(local.getTime() - sign * (offH * 60 + offM) * 60000)
+  if (utc.getUTCFullYear() < 0 || utc.getUTCFullYear() > 9999) return iso
+  const p = (n: number, w = 2): string => String(n).padStart(w, '0')
+  return (
+    `${p(utc.getUTCFullYear(), 4)}-${p(utc.getUTCMonth() + 1)}-${p(utc.getUTCDate())} ` +
+    `${p(utc.getUTCHours())}:${p(utc.getUTCMinutes())}:${p(utc.getUTCSeconds())} UTC`
+  )
 }
 
 // ---- v1.1: draft fix --------------------------------------------------------

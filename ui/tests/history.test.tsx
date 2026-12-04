@@ -51,18 +51,18 @@ beforeEach(() => {
 describe('historyLine and historySummary', () => {
   it('writes one line per entry as the spec says', () => {
     expect(history.map(historyLine)).toEqual([
-      '2026-12-04T01:31:13Z: No keyboard exit (1 new)',
-      '2026-12-04T01:20:00Z: Patrol error (exit 2)',
-      '2026-12-04T01:10:00Z: Goal reached (2 new, 2 fixed)',
-      '2026-12-04T01:00:00Z: No keyboard exit (baseline)',
+      '2026-12-04 01:31:13 UTC: No keyboard exit (1 new)',
+      '2026-12-04 01:20:00 UTC: Patrol error (exit 2)',
+      '2026-12-04 01:10:00 UTC: Goal reached (2 new, 2 fixed)',
+      '2026-12-04 01:00:00 UTC: No keyboard exit (baseline)',
     ])
     expect(historyLine(entry({ change: { baseline: false, new: 0, fixed: 0, unchanged: 3, unseen: 0 } }))).toBe(
-      '2026-12-04T01:31:13Z: No keyboard exit (no change)',
+      '2026-12-04 01:31:13 UTC: No keyboard exit (no change)',
     )
     expect(historyLine(entry({ status: 'inconclusive', change: { baseline: false, new: 0, fixed: 0, unchanged: 0, unseen: 2 } }))).toBe(
-      '2026-12-04T01:31:13Z: Inconclusive (2 not seen)',
+      '2026-12-04 01:31:13 UTC: Inconclusive (2 not seen)',
     )
-    expect(historyLine(entry({ status: 'not-run', exitCode: null, change: null }))).toBe('2026-12-04T01:31:13Z: Not yet patrolled')
+    expect(historyLine(entry({ status: 'not-run', exitCode: null, change: null }))).toBe('2026-12-04 01:31:13 UTC: Not yet patrolled')
     expect(historySummary(4)).toBe('Run history (4 runs)')
     expect(historySummary(1)).toBe('Run history (1 run)')
   })

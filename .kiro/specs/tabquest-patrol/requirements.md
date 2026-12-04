@@ -773,3 +773,19 @@ Found in a harsh-judge pass: after a trap is found, the next step for a team is 
 5. THE Draft fix dialog SHALL show, under a heading "Issue text", the title in a read-only text field labelled "Issue title" and the body in a read-only text area labelled "Issue body (Markdown)", both reachable by Tab, with a sentence saying that Patrol files nothing itself.
 6. THE `patrol_draft_fix` MCP tool SHALL return the same `issue`, since it calls the same handler.
 7. WHEN the Target URL is a Linkable_URL, THE `issue.body` SHALL write it in `1. Open <URL>.` as the CommonMark autolink `<URL>`; otherwise it SHALL write it through `md_text` (issue #48).
+
+## v1.13.2: readable run times (MuditxGarg/tabquest-patrol#52)
+
+Found in a harsh-judge pass: every run time on the page was the stored value as is, such as `2026-12-04T01:31:13.480005Z`, under each room, in the Text_Table and at the start of each run history line.
+
+### Requirement 46: Run times are shown readably, in UTC
+
+**User Story:** As a user reading the Patrol log, I want run times I can read at a glance, so that I can tell when each run happened without decoding an ISO string.
+
+#### Acceptance Criteria
+
+1. THE Patrol_Log_Page SHALL show a Run time that is an ISO 8601 date-time with seconds and a `Z` or `±HH:MM` offset (the Backend stores `YYYY-MM-DDTHH:MM:SS.ffffffZ`) as `YYYY-MM-DD HH:MM:SS UTC`: the same instant in UTC, with any fraction of a second dropped.
+2. THE Patrol_Log_Page SHALL show `never` WHEN a Target has no Run, and SHALL show any other value unchanged, so that a time the page cannot read is never replaced by a guess.
+3. THE "Latest run" line of each Haunted_Room and the "Latest run" cell of the Text_Table SHALL put the shown time in a `<time>` element whose `dateTime` attribute is the stored value, WHEN there is a Run.
+4. EACH run history line (Requirement 44.4) SHALL begin with the time shown as in criteria 1 and 2.
+5. THE conversion SHALL be a pure function of the stored value, with the same result on every machine and in every time zone.
