@@ -631,7 +631,7 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
   - _Requirements: 46.1-46.5_
 - [x] 79. Live in Crew on the test gateway; version 1.13.2, changelog, README, Devpost counts, KIRO_LOG row
 
-## v1.13.3: short visible labels and the room card (phase 3, task 3)
+## v1.13.3: short visible labels and the room card (MuditxGarg/tabquest-patrol#58)
 
 - [x] 80. Spec first: Requirement 47, Requirement 32.1 reworded, design note, Property 44
 - [ ] 81. `runButtonLabel`, `displayUrl`, aria-labels on the Patrol and Remove buttons, room card CSS; Property 44 and contrast tests red first; mutation check; rebuild `ui/dist`

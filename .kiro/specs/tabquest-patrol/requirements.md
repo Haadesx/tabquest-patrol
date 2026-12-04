@@ -790,6 +790,8 @@ Found in a harsh-judge pass: every run time on the page was the stored value as 
 4. EACH run history line (Requirement 44.4) SHALL begin with the time shown as in criteria 1 and 2.
 5. THE conversion SHALL be a pure function of the stored value, with the same result on every machine and in every time zone.
 
+## v1.13.3: short visible button labels (MuditxGarg/tabquest-patrol#58)
+
 ### Requirement 47: Short visible button labels
 
 Found in the phase 3 review of the v1.13.2 capture: each per-Target "Patrol" and "Remove" button showed the whole Target URL, so a room of four Targets repeated `https://haadesx.github.io/Kiroween26/fixtures/` eight times in buttons and each button wrapped onto two or three lines.
