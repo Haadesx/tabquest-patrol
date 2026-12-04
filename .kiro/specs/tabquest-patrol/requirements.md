@@ -737,3 +737,19 @@ Found by following a Draft fix for the cursed-checkout trap on the test gateway:
 4. THE Fix_Draft SHALL NOT contain the absolute Storage_Dir path (Requirement 11 still holds).
 5. IF the generated spec disappears or cannot be read after codegen (its size, or its text), THEN THE `draft-fix` route SHALL still answer 200 with the Fix_Draft: `regressionTest` keeps `path` and `fileName`, `source` is absent and `sourceProblem` says the file could not be read; a spec that vanishes while codegen's output is listed becomes `regressionTestProblem` instead. (Review of #37: `spec.stat()` was outside the error handler, so a vanished file failed the whole response.)
 6. THE Fix_Draft Verify section SHALL say that the Draft fix dialog shows the spec's text only WHEN `regressionTest.source` is present. WHEN `source` is absent it SHALL say the text is not shown and why (the `sourceProblem`), tell the person to copy the file at `regressionTest.path` in the app storage directory to `tests/generated/<fileName>`, and say that opening the Draft fix again regenerates the file. (Review of #37: the draft said the dialog shows the source while `sourceProblem` said it was unavailable.)
+
+## v1.12: run history (MuditxGarg/tabquest-patrol#42)
+
+Found in a harsh-judge pass: the store keeps up to 20 runs per Target (`MAX_RUNS_PER_TARGET`), but the Patrol log and `GET report` show only the latest. A user cannot see when a trap appeared or when it was fixed, which is what a regression watch is for, and the agent cannot answer "since when?".
+
+### Requirement 44: Each Target shows its run history
+
+**User Story:** As a user watching a page over time, I want each Target's past runs with what changed in each, so that I can tell when a trap appeared and when it was fixed.
+
+#### Acceptance Criteria
+
+1. THE `GET report` response SHALL include, for each Target, `history`: one entry per stored Run, newest first, with `runId`, `startedAt`, `status`, `exitCode` and `findingCount`.
+2. FOR a usable Run, the entry SHALL include `change`: `baseline` true when no earlier usable Run exists, and otherwise the `new`, `fixed`, `unchanged` and `unseen` counts of `report_diff` against the latest earlier usable Run. FOR a Run that is not usable (`error`, `not-run`), `change` SHALL be `null`.
+3. THE history SHALL be built by a pure Patrol_Core function from the stored Runs.
+4. THE Patrol_Log_Page SHALL show, under each patrolled room, a native disclosure "Run history (N runs)" ("1 run" for one) that lists each entry as one line of text, `<start time>: <status label> (<change>)`. The change is "baseline", or the non-zero `new`, `fixed` and `unseen` counts such as "2 new, 1 fixed", or "no change"; for a Run that is not usable it is the exit code ("exit 2") when there is one.
+5. THE `patrol_report` MCP tool SHALL return the same `history`, since it calls the same handler.

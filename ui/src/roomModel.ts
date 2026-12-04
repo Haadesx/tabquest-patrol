@@ -99,6 +99,25 @@ export interface Report {
   diff: Diff | null
   diffBasis?: DiffBasis | null
   counts: Counts
+  /** v1.12 (Requirement 44): every stored run, newest first. */
+  history?: HistoryEntry[]
+}
+
+export interface HistoryChange {
+  baseline: boolean
+  new: number
+  fixed: number
+  unchanged: number
+  unseen: number
+}
+
+export interface HistoryEntry {
+  runId: string
+  startedAt: string
+  status: string
+  exitCode: number | null
+  findingCount: number
+  change: HistoryChange | null
 }
 
 export interface ReportsResponse {
@@ -268,4 +287,22 @@ export function readableError(e: unknown, fallback: string, names: Readonly<Reco
     if (typeof message === 'string' && message.trim()) return message.trim()
   }
   return `The request failed (HTTP ${status}).`
+}
+
+// ---- v1.12: run history (Requirement 44.4) ----------------------------------
+
+export function historySummary(runs: number): string {
+  return `Run history (${runs} ${runs === 1 ? 'run' : 'runs'})`
+}
+
+/** `<start time>: <status label> (<change>)`, as Requirement 44.4 writes it. */
+export function historyLine(e: HistoryEntry): string {
+  const head = `${formatTime(e.startedAt)}: ${statusInfo(e.status).label}`
+  if (e.change === null) return e.exitCode === null ? head : `${head} (exit ${e.exitCode})`
+  if (e.change.baseline) return `${head} (baseline)`
+  const parts: string[] = []
+  if (e.change.new > 0) parts.push(`${e.change.new} new`)
+  if (e.change.fixed > 0) parts.push(`${e.change.fixed} fixed`)
+  if (e.change.unseen > 0) parts.push(`${e.change.unseen} not seen`)
+  return `${head} (${parts.length > 0 ? parts.join(', ') : 'no change'})`
 }

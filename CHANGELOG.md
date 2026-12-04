@@ -2,6 +2,11 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.12.0 - 2026-12-03
+
+- Run history: each Target's stored runs (up to 20), newest first, with what changed in each against the previous usable run. Shown under each room on the Patrol log and returned by `GET report` and the agent's `patrol_report` (#42).
+- The `nightly-patrol` cron was seen firing on a schedule once on a test gateway; the docs say so (#40). Devpost write-up (#38).
+
 ## 1.11.0 - 2026-12-03
 
 - Draft fix: the regression test can be run from the draft alone. The dialog shows the spec's text, and the draft says to save it as `tests/generated/<file>` in the TabQuest checkout and run `pnpm exec playwright test tests/generated`. Before this, the draft said "run it with Playwright" from a storage folder it did not name, and that printed "No tests found" (#36).

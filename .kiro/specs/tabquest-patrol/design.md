@@ -1065,3 +1065,17 @@ The dialog shows `source` in a `<textarea readOnly>` with the label naming the t
 *For any* `trap` or `blocked` Finding and any codegen file name made of letters, digits, `.`, `-` and `_` ending in `.spec.ts`, the Fix_Draft's Verify section contains `tests/generated/<fileName>` once, `pnpm exec playwright test tests/generated` once and `TABQUEST_TASK_URL`; with no regression test it contains none of them. For any source problem text, the Verify section says "The Draft fix dialog shows its text" exactly when no source problem is given; with a problem it says the text is not shown, quotes the problem as data and still names `tests/generated/<fileName>` and the command once. Hypothesis, 200 examples each, `backend/tests/properties/test_property_39.py`.
 
 **Validates: Requirements 43.1, 43.6**
+
+## v1.12: run history (Requirement 44)
+
+`pc.run_history(runs)` walks the stored Runs oldest first, remembers the latest usable Run seen so far, and for each usable Run computes `report_diff(previous_usable, run)` and counts its entries by status; then it reverses the list. `_report_for` adds `history` to every report (an empty list for a Target that never ran). The report's own `diff` is the newest entry's change, so the two agree by construction: Property 40 checks that too.
+
+The UI renders `<details><summary>Run history (N runs)</summary><ol>...</ol></details>` under each room. `<details>` opens with Enter or Space and needs no script for the keyboard. Each `<li>` is text: the time, the room's status label (the same words as the legend), and the change.
+
+### Properties
+
+#### Property 40: History is the stored runs, with each change against the previous usable run
+
+*For any* list of stored Runs (usable, truncated, error and not-run mixed), `run_history` returns one entry per Run in reverse order with the same `runId` and `status`; each usable entry's change equals the counts of `report_diff` against the latest earlier usable Run, or `baseline` when there is none; every unusable entry's change is `null`; and the newest usable entry's counts equal the counts of the report's `diff`. Hypothesis, 200 examples, `backend/tests/properties/test_property_40.py`.
+
+**Validates: Requirements 44.1, 44.2, 44.3**

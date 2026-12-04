@@ -32,7 +32,7 @@ All under `/api/apps/tabquest-patrol/`. They need the dashboard's signed-in sess
 | `POST targets` | Add a Target: `url` plus exactly one of `taskPath` or `goalText`. |
 | `DELETE targets?targetId=` | Remove a Target and its traces. |
 | `POST run` | Run the CLI for one Target (`targetId`) or for all of them. Each result carries `notification`: the type (`none`, `regression` or `inconclusive`), the alert count and how many alerts were delivered. |
-| `GET report[?targetId=]` | Verdict, diff and counts (`new`, `fixed`, `unchanged`, `unseen`) per Target, with its `taskLabel`. |
+| `GET report[?targetId=]` | Verdict, diff and counts (`new`, `fixed`, `unchanged`, `unseen`) per Target, with its `taskLabel` and `history`: every stored run, newest first, with its change against the previous usable run (v1.12). |
 | `POST codegen` | Generate a Playwright regression spec from the latest trace. |
 | `POST draft-fix` | Takes `targetId` and `findingKey` (a `key` from the report diff). Returns a Markdown fix draft for a trap or blocked Finding of the latest usable run, plus the codegen spec path relative to the app storage directory and, up to 64 KiB, the spec's text (`regressionTest.source`) to save into the TabQuest checkout's `tests/generated/`. Refuses an inconclusive run. |
 | `GET state` / `POST state` | Target count, TABQUEST_HOME source and whether the CLI was found; set TABQUEST_HOME. |

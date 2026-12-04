@@ -246,6 +246,18 @@
   border-color: #ff9e9e;
 }
 
+/* Requirement 44.4: run history under each room */
+.run-history summary {
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.run-history ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+}
+
 /* Requirement 43.3: the regression test text in the Draft fix dialog */
 .draft-fix-spec {
   display: flex;
