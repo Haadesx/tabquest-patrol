@@ -70,7 +70,7 @@ The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what eac
 ## Limits
 
 - A result is a **bounded keyboard audit**, not a WCAG compliance check and not proof that a page is accessible. A clean run only says the bounded key sequences found nothing.
-- The `nightly-patrol` cron ships **paused**. It ran end to end when triggered by hand on a test gateway, but nobody has watched it fire on its 03:00 schedule.
+- The `nightly-patrol` cron ships **paused**. Resumed on a test gateway with a test time, it fired on schedule once and patrolled every Target ([record](docs/evidence/cron-scheduled-run.md)); a run at 03:00 has not been watched.
 - Live runs with the real CLI and a browser were checked on Windows only. CI runs the test suites on Windows, macOS and Linux, and Hades installed the app on macOS (Crew 0.14.1).
 - Not verified: the dashboard App Store trust prompt, Chromium's download on a clean machine, and the setup script on macOS and Linux.
 - A "goal text" Target (Patrol writes the task from the text the page must show) needs the URL of the page where the flow happens. From a site index it explores every linked page and usually ends inconclusive; the form says so.

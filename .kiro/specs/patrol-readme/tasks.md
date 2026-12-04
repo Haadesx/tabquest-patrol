@@ -43,3 +43,7 @@
   - [x] 9.2 Correct the rows against git and the session records; correction line; CI checks out the full history
     - _Requirements: 9.2, 9.6, 9.7_
   - [x] 9.3 Mutants of the new tests (14 of 15 caught; L3 survives, a known limit in the design); backend suite
+- [x] 10. The cron's one observed scheduled run (issue #40)
+  - [x] 10.1 Requirement 1.1 and Property 2 reworded; doc test red first
+    - _Requirements: 1.1_
+  - [x] 10.2 `docs/evidence/cron-scheduled-run.md`; reference, walkthrough, README, steering and Devpost text state what was seen and that 03:00 was not watched

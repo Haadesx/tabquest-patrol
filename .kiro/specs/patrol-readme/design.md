@@ -26,7 +26,7 @@ The README is rewritten; doc tests guard it. No runtime code changes.
 ## Doc tests (`backend/tests/test_readme.py`)
 
 - `test_routes_table_matches_registered_routes`: parse the rows of the "Routes" table whose first cell is `` `METHOD path...` ``, take the method and the path up to `?` or `[`, and compare the set with `{(r.method, r.path) for r in routes.build_routes()}` with the leading `/` removed.
-- `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" says the cron "ships paused" (bold allowed) and contains "never" (never observed). The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
+- `test_paused_cron_is_described_as_paused`: for each cron in `app.json` whose `enabled` is false, the README section headed "Nightly patrol" says the cron "ships paused" (bold allowed) and contains "never" (never observed). Since #40: instead of "never", the section links the scheduled-run record under `docs/evidence/`, names the test time, and says that 03:00 was not watched. The whole README contains no phrase from a small deny list that implies the cron runs: "runs nightly", "nightly patrols run", "patrols nightly", "nightly keyboard-trap patrols".
 - `test_local_links_exist`: every Markdown link or image target that is not a URL (`http`, `https`, `mailto`, or `#anchor`) resolves to an existing file under the repository root.
 - `test_markdown_has_no_control_characters`: `control_characters(text)` returns `(line, column, codepoint)` for each C0 character other than tab, LF and CR. The test runs it over every `*.md` file under the repository root (skipping `node_modules`, `.git`, `.venv`, `.hypothesis` and `.pytest_cache`) and fails with the file, line and code point of each hit.
 - `test_control_characters_finds_every_insertion` (Hypothesis, 200 examples): the scanner itself is checked, because a scanner that finds nothing would pass the file test.
@@ -54,7 +54,7 @@ The set of (method, path) pairs in the README routes table equals the set regist
 
 ### Property 2: A paused cron is never described as running
 
-For every cron with `enabled: false` in `app.json`, the README calls it paused, says it was never observed running, and uses no deny-listed running phrase.
+For every cron with `enabled: false` in `app.json`, the README calls it paused, says what scheduled run was observed (since #40: one, at a test time, record linked), and uses no deny-listed running phrase.
 
 **Validates: Requirements 1.1, 1.2, 4.2**
 

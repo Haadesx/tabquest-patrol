@@ -19,7 +19,7 @@ The README is the first thing a Kiroween judge reads for the Kiro Crew App bonus
 
 #### Acceptance Criteria
 
-1. THE README SHALL NOT state or imply that patrols run nightly or on a schedule. It SHALL say that the `nightly-patrol` cron ships paused and that nobody has resumed it and watched it run.
+1. THE README SHALL NOT state or imply that patrols run nightly or on a schedule by default. It SHALL say that the `nightly-patrol` cron ships paused, and SHALL state exactly what was observed of it running on a schedule: since #40, one scheduled run on the test gateway at a test time (19:52 ET, Dec 3 2026, started at 20:31 after Crew's jitter), with its record in `docs/evidence/`; a run at 03:00 has not been watched.
 2. WHEN `app.json` sets the `nightly-patrol` cron `enabled` to `false`, THE README SHALL contain the word "paused" in the section that describes the cron.
 3. THE README SHALL label as unverified every install path that nobody has run: the REST `curl` install, the dashboard "Install from local path" on Crew 0.14.0, and the `onInstall` build step.
 4. THE README SHALL state what CI (#5) proves on Ubuntu, Windows and macOS (backend tests, UI tests, typecheck, lint and build), and SHALL say that the live TabQuest CLI run was checked only on the Windows development machine.

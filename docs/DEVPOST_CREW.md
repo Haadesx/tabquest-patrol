@@ -11,7 +11,7 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - **Run diff.** Each patrol is compared with the last usable one: `new`, `fixed`, `unchanged`. A run that hit its limits never marks anything fixed; what it did not reach is "Not seen".
 - **Regression alerts.** A Crew notification goes out for each new trap or blocked goal, with the container and the keys that reproduce it. An inconclusive run sends one notice, never a false trap alarm.
 - **Draft fix with a test.** For a trap or a blocked goal, Draft fix writes a Markdown fix. When a run left a usable trace, Patrol can have TabQuest generate a Playwright regression test from it, and the dialog shows the test. Verified example: for the "Join the Coven" trap on the cursed checkout, the generated test, run as the draft says, failed on the broken page and passed on the fixed one (`?fixed=1`, Windows, Dec 3).
-- **An agent that patrols on request.** The `patrol` agent and a `nightly-patrol` cron (it ships paused) reach the app only through the app's own MCP tools.
+- **An agent that patrols on request or on a schedule.** The `patrol` agent and a `nightly-patrol` cron reach the app only through the app's own MCP tools. The cron ships paused; resumed on a test gateway, it fired on schedule and patrolled every Target.
 - **One-command setup.** The setup panel shows a command that you run yourself in a terminal; the app never runs it. It downloads TabQuest at a pinned commit and Playwright's Chromium, builds TabQuest and checks that the CLI and the browser start. The app's own code makes no network requests; during a patrol, TabQuest's Chromium navigates to the Target URL.
 
 **Technical ideas.**
@@ -26,17 +26,18 @@ A keyboard trap is a dialog or widget that focus enters and no key leaves. It lo
 - 38 Hypothesis property test files at 200 examples each;
 - new tests shown to fail on the old code, and mutation checks on each change;
 - steering, two test hooks, a custom agent, a skill and the MCP server, all written with Kiro;
-- 29 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
+- 31 rows in the Kiro session log, each with its commits; a test checks every row's times against git.
 
 Starting with a judge-style run of v1.1, Kiro installed the app in an isolated Crew 0.14.0 gateway on Windows and ran the flows each version changed: install, trust, enable and patrols with an inconclusive notice (v1.2); the agent and a hand-triggered cron (v1.3); failure messages and a keyboard pass (v1.4); adding and removing Targets (v1.5); the Draft fix dialog (v1.6); the setup panel and the setup command (v1.7 to v1.9); a goal-text Target (v1.10); the Draft fix test, red then green (v1.11). The v1.11 review fix changed only the backend and was not re-run in Crew. Those runs found the bugs the unit tests could not: the refused agent calls, the refused notifications, focus lost in the setup panel, and a Draft fix whose test could not be run the way it said.
 
-**Honest limits.** A result is a bounded keyboard audit, not a WCAG compliance check. Live runs were on Windows. CI covers Windows, macOS and Linux. The cron ships paused.
+**Honest limits.** A result is a bounded keyboard audit, not a WCAG compliance check. Live runs were on Windows. CI covers Windows, macOS and Linux. The cron ships paused, and a run at its 03:00 time has not been watched.
 
 ## Evidence for each claim
 
 | Claim | Where |
 | --- | --- |
 | Diff, notifications, Draft fix, agent, cron | [docs/REFERENCE.md](REFERENCE.md), [docs/WALKTHROUGH.md](WALKTHROUGH.md) |
+| The cron fired on a schedule once | [docs/evidence/cron-scheduled-run.md](evidence/cron-scheduled-run.md) |
 | Draft fix test red then green | [docs/WALKTHROUGH.md](WALKTHROUGH.md) (Draft fix row), PR #37 |
 | Flows run in the isolated Crew gateway, by version | [docs/KIRO_BUILD.md](KIRO_BUILD.md), [docs/KIRO_LOG.md](KIRO_LOG.md) (rows for #7, #11, #13, #16, #22, #24, #26, #28, #34, #36) |
 | Agent `curl` refused, 403 `Token required`, `forbidden for app tokens` | [docs/WALKTHROUGH.md](WALKTHROUGH.md) (agent row), [docs/KIRO_BUILD.md](KIRO_BUILD.md) (v1.3), PR #12 |

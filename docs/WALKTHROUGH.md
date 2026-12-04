@@ -79,4 +79,4 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | Dashboard App Store install and trust prompt on 0.14.0, REST `POST /api/apps/install` | Unverified |
 | The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
 | The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
-| Nightly patrols on the schedule | Never observed: the cron ships paused, and nobody has watched it fire at 03:00 |
+| The cron on a schedule | Seen once on the test gateway at a test time: set to 19:52 ET, started at 20:31 after Crew's jitter, 7 Targets in 152 s, `success` ([record](evidence/cron-scheduled-run.md)). It ships paused; a run at 03:00 has not been watched |
