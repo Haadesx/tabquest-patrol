@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mockApi } from './stubs/app-sdk'
@@ -49,6 +49,13 @@ describe('Requirement 40.3: the setup panel shows the setup command', () => {
     const field = (await screen.findByLabelText(COMMAND_LABEL)) as HTMLTextAreaElement
     const pathField = screen.getByLabelText(FIELD)
     while (document.activeElement !== field) await user.tab()
+    // user-event selects a field's text on Tab by itself, so check the page's own
+    // select-on-focus with a focus that selects nothing.
+    act(() => {
+      field.setSelectionRange(0, 0)
+      field.blur()
+      field.focus()
+    })
     expect(field.selectionStart).toBe(0)
     expect(field.selectionEnd).toBe(command.length)
     await user.keyboard('x')

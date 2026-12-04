@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shlex
 import sys
 from pathlib import Path
@@ -39,6 +40,15 @@ def test_default_follows_the_gateway_os(monkeypatch):
     assert setup_hint.setup_command().startswith("& '")
     monkeypatch.setattr(setup_hint, "gateway_is_windows", lambda: False)
     assert not setup_hint.setup_command().startswith("& ")
+
+
+def test_command_form_matches_this_os():
+    # CI runs this on Windows, macOS and Linux: PowerShell form only on Windows.
+    cmd = setup_hint.setup_command()
+    if os.name == "nt":
+        assert read_powershell(cmd)[1] == str(setup_hint.SCRIPT_PATH)
+    else:
+        assert shlex.split(cmd)[1] == str(setup_hint.SCRIPT_PATH)
 
 
 def test_state_has_setup_command_while_the_cli_is_missing(data_dir, monkeypatch):
