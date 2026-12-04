@@ -10,9 +10,13 @@ A keyboard trap is a place where focus goes in and no key gets it out, usually a
 
 Patrol runs the [TabQuest](https://github.com/Haadesx/Kiroween26) CLI, which presses Tab, Shift+Tab, Enter, Space and Escape in a real Chromium within set limits. Patrol keeps the history. Each run is compared with the last one, a new trap sends a Crew notification, and a trap or blocked goal gets a draft fix. When a run left a usable trace, Patrol can also generate a Playwright regression test from it. Patrol only reports, diffs and explains what the CLI found; text from a page is treated as untrusted data.
 
-![The Patrol log in Kiro Crew 0.14.0: five Targets on the TabQuest fixtures site, each room named by its task, with the text table below](docs/evidence/crew-0140-patrol-log-v12.png)
+![The Patrol log in Kiro Crew 0.14.1: three Targets on the TabQuest fixtures site, two keyboard traps and a goal reached, with readable run times and the text table below](docs/evidence/crew-0141-patrol-log-v1133.png)
 
-_The Patrol log with five Targets on one URL: the chained door is a trap, the open doors reached their goal, the cracked mirror is a run that failed, the fog is an inconclusive run. Captured by mate-kiro on Dec 3 2026 in an isolated Kiro Crew 0.14.0 gateway on Windows (Patrol at ee3d617, #8). Run history, opened by keyboard (v1.12, same gateway, by then on Crew 0.14.1, Dec 3; the file name says 0140): [capture](docs/evidence/crew-0140-run-history-v112.png). Issue text in the Draft fix dialog (v1.13, same gateway on Crew 0.14.1, Dec 3, branch `kiro/issue-text`; the file name says 0140): [capture](docs/evidence/crew-0140-issue-text-v113.png). Readable run times and the run history opened by Enter (v1.13.2, same isolated gateway on the Kiro Crew 0.14.1 CLI, Dec 4, branch `kiro/readable-time`): [capture](docs/evidence/crew-0141-run-times-v1132.png). More: [Crew 0.14.1 app page](docs/evidence/crew-0141-patrol-enabled.jpg) and [Patrol log with one trap](docs/evidence/crew-0141-patrol-log.jpg), both by Hades (`@Haadesx`) in the Crew 0.14.1 desktop app on macOS._
+_Two traps and a goal reached on v1.13.3, captured by mate-kiro in an isolated Kiro Crew 0.14.1 gateway on Windows (Patrol cd051ad, #59); older captures: [walkthrough](docs/WALKTHROUGH.md#captures)._
+
+![The Draft fix dialog for the trap in "Join the Coven", opened with Enter, with focus on Close](docs/evidence/crew-0141-draft-fix-v1133.png)
+
+_The Draft fix for that trap, opened with Enter (same gateway and commit)._
 
 ## Quick start
 

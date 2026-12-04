@@ -22,6 +22,8 @@ The README is rewritten; doc tests guard it. No runtime code changes.
 | `docs/evidence/crew-0141-patrol-enabled.jpg` | Hades (`@Haadesx`), Crew 0.14.1 desktop app, Patrol with #1's fix, captured Dec 2-3 2026; copied from `Haadesx/Kiroween26` `docs/kiro-evidence/g55-crew-patrol-enabled.jpg` |
 | `docs/evidence/crew-0141-patrol-log.jpg` | Hades, as above; `g55-crew-patrol-log.jpg`. It shows a single trap Target |
 | `docs/evidence/crew-0140-patrol-log-v12.png` | mate-kiro, an isolated Crew 0.14.0 gateway on Windows, headless Chromium at 1400x900, Patrol `kiro/judge-fixes` at ee3d617 (#8), five Targets on the fixtures URL |
+| `docs/evidence/crew-0141-patrol-log-v1133.png` | mate-kiro, an isolated Crew 0.14.1 gateway on Windows, headless Chromium at 1400x900, Patrol `kiro/short-labels` at cd051ad (#59), three Targets; the README hero from #60. The v1.2 capture above stays in the repository and in the walkthrough's Captures table |
+| `docs/evidence/crew-0141-draft-fix-v1133.png` | mate-kiro, as above; the Draft fix dialog, the README's second image |
 
 ## Doc tests (`backend/tests/test_readme.py`)
 

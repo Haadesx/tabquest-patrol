@@ -81,3 +81,19 @@ The verified run was mate-kiro's, on Dec 3 2026: Windows (build 22631), Kiro Cre
 | The `patrol` agent (v1.3) | Verified on Crew 0.14.0, Windows: a non-interactive `kirocrew chat` ran three Targets through `patrol_run` and read `patrol_report`. Before v1.3 its `curl` call was refused (`needs approval`, and 403 `Token required` when run by hand) |
 | The `nightly-patrol` cron (v1.3) | Triggered by hand with `kirocrew cron trigger` on a test gateway: it ran three Targets in 99.8 s and the Relay delivered two notifications. It ships paused |
 | The cron on a schedule | Seen once on the test gateway at a test time: set to 19:52 ET, started at 20:31 after Crew's jitter, 7 Targets in 152 s, `success` ([record](evidence/cron-scheduled-run.md)). It ships paused; a run at 03:00 has not been watched |
+
+## Captures
+
+Every image under `docs/evidence/`, newest first, with who captured it, where and which Patrol it shows. "Isolated gateway" means a Kiro Crew gateway on Windows with its own `KIROCREW_HOME`, driven by a signed-in headless Chromium at 1400x900. Files named `0140` were captured after that gateway moved to Crew 0.14.1.
+
+| Capture | What it shows | Origin |
+| --- | --- | --- |
+| [crew-0141-patrol-log-v1133.png](evidence/crew-0141-patrol-log-v1133.png) | The Patrol log on v1.13.3: two traps, a goal reached, readable run times, focus on a run button | mate-kiro, isolated gateway on Crew 0.14.1, Dec 4 2026 (02:16 ET), `kiro/short-labels` at cd051ad (#59); the README hero |
+| [crew-0141-draft-fix-v1133.png](evidence/crew-0141-draft-fix-v1133.png) | The Draft fix dialog for the "Join the Coven" trap, opened with Enter, focus on Close | mate-kiro, same gateway and commit, Dec 4 2026 |
+| [crew-0141-run-times-v1132.png](evidence/crew-0141-run-times-v1132.png) | Readable run times; a run history opened with Enter | mate-kiro, isolated gateway, Crew 0.14.1 CLI, Dec 4 2026, `kiro/readable-time` (v1.13.2) |
+| [crew-0141-fresh-install-history.png](evidence/crew-0141-fresh-install-history.png) | The Run history after the Dec 4 fresh install: an Inconclusive first run, then the trap twice | mate-kiro, a brand-new isolated gateway, Crew 0.14.1, Dec 4 2026, `main` 94df7ca (#53) |
+| [crew-0140-issue-text-v113.png](evidence/crew-0140-issue-text-v113.png) | Issue text in the Draft fix dialog | mate-kiro, isolated gateway on Crew 0.14.1, Dec 3 2026, `kiro/issue-text` (v1.13) |
+| [crew-0140-run-history-v112.png](evidence/crew-0140-run-history-v112.png) | Run history, opened with the keyboard | mate-kiro, isolated gateway on Crew 0.14.1, Dec 3 2026 (v1.12) |
+| [crew-0140-patrol-log-v12.png](evidence/crew-0140-patrol-log-v12.png) | The v1.2 Patrol log with five Targets on one URL: trap, goal reached, a failed run, an inconclusive run (the README hero up to v1.13.2) | mate-kiro, isolated gateway on Crew 0.14.0, Dec 3 2026, `kiro/judge-fixes` at ee3d617 (#8) |
+| [crew-0141-patrol-enabled.jpg](evidence/crew-0141-patrol-enabled.jpg) | The Crew 0.14.1 app page with Patrol enabled | Hades (`@Haadesx`), Crew 0.14.1 desktop app on macOS, Patrol with #1's fix, Dec 2-3 2026 |
+| [crew-0141-patrol-log.jpg](evidence/crew-0141-patrol-log.jpg) | A Patrol log with one trap Target | Hades, as above |
