@@ -2,6 +2,11 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.13.0 - 2026-12-03
+
+- Issue text: the Draft fix dialog also gives the Finding as a bug report to copy into a tracker: a title, steps to reproduce with the replay keys (repeats folded, such as "Press `Tab` 3 times"), expected and actual results with the WCAG criterion (2.1.2 for a trap, 2.1.1 for a blocked goal), the run time and the regression test file. `POST draft-fix` and the agent's `patrol_draft_fix` return it as `issue`. Patrol still files nothing itself (#46).
+- The README's current version and the counts in the Devpost text are checked against the repository by a test (#44).
+
 ## 1.12.0 - 2026-12-03
 
 - Run history: each Target's stored runs (up to 20), newest first, with what changed in each against the previous usable run. Shown under each room on the Patrol log and returned by `GET report` and the agent's `patrol_report` (#42).

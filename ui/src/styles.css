@@ -267,6 +267,8 @@
   margin-top: 1rem;
 }
 
+.draft-fix-issue h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+
 .draft-fix-spec textarea,
 .draft-fix-issue textarea,
 .draft-fix-issue input {

@@ -608,9 +608,9 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 ## v1.13: issue text (MuditxGarg/tabquest-patrol#46)
 
 - [x] 70. Spec first: Requirement 45, design note, Property 41
-- [ ] 71. `pc.build_issue` and `issue` in the `draft-fix` response; Property 41 and route tests red first; mutation check
+- [x] 71. `pc.build_issue` and `issue` in the `draft-fix` response; Property 41 and route tests red first; mutation check
   - **Property 41**
   - _Requirements: 45.1-45.4, 45.6_
-- [ ] 72. Draft fix dialog "Issue text" section with UI tests red first; rebuild `ui/dist`
+- [x] 72. Draft fix dialog "Issue text" section with UI tests red first; rebuild `ui/dist`
   - _Requirements: 45.5_
-- [ ] 73. Live in Crew on the test gateway (a trap's Draft fix, keyboard only); version 1.13.0, changelog, README, Devpost text, KIRO_LOG row
+- [x] 73. Live in Crew on the test gateway (a trap's Draft fix, keyboard only); version 1.13.0, changelog, README, Devpost text, KIRO_LOG row
