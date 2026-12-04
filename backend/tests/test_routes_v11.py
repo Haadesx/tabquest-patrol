@@ -311,3 +311,101 @@ def test_draft_fix_spec_of_exactly_64_kib_is_shown(configured, monkeypatch):
     monkeypatch.setattr(routes, "_generate_spec", exact)
     test = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")}).body["regressionTest"]
     assert len(test["source"]) == 64 * 1024
+
+
+# Review of #37, Requirement 43.5-43.6: a spec that vanishes or cannot be read keeps the draft,
+# and the Verify text says the dialog shows the source only when it does.
+SHOWN = "The Draft fix dialog shows its text"
+
+
+def _with_spec(monkeypatch, change):
+    real = routes._generate_spec
+
+    def wrapped(store, target_id, trace_rel):
+        spec, failed = real(store, target_id, trace_rel)
+        change(spec)
+        return spec, failed
+
+    monkeypatch.setattr(routes, "_generate_spec", wrapped)
+
+
+def _draft_for_trap(monkeypatch):
+    tid = add_target()
+    _run(monkeypatch, tid, [TRAP], None)
+    monkeypatch.setenv("FAKE_EXIT", "0")
+    r = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")})
+    assert r.status == 200, r.body
+    return tid, r.body
+
+
+def _not_shown(body, tid, why):
+    test = body["regressionTest"]
+    assert test["path"] == f"codegen/{tid}/fake.spec.ts" and test["fileName"] == "fake.spec.ts"
+    assert "source" not in test and why in test["sourceProblem"]
+    verify = body["markdown"].split("## Verify", 1)[1]
+    assert SHOWN not in verify
+    assert "does not show its text" in verify and why in verify
+    assert "`tests/generated/fake.spec.ts`" in verify and "`pnpm exec playwright test tests/generated`" in verify
+    assert "open the Draft fix again" in verify
+
+
+@needs_node
+def test_draft_fix_keeps_the_draft_when_the_spec_vanishes(configured, monkeypatch):
+    _with_spec(monkeypatch, lambda spec: spec.unlink())
+    tid, body = _draft_for_trap(monkeypatch)
+    _not_shown(body, tid, "could not be read")
+
+
+@needs_node
+def test_draft_fix_keeps_the_draft_when_the_spec_cannot_be_read(configured, monkeypatch):
+    def to_directory(spec):
+        spec.unlink()
+        spec.mkdir()  # stat works, reading the text fails with an OSError
+
+    _with_spec(monkeypatch, to_directory)
+    tid, body = _draft_for_trap(monkeypatch)
+    _not_shown(body, tid, "could not be read")
+
+
+@needs_node
+def test_draft_fix_spec_that_is_not_utf8_is_not_shown(configured, monkeypatch):
+    _with_spec(monkeypatch, lambda spec: spec.write_bytes(b"\xff\xfe\xfa not utf-8"))
+    tid, body = _draft_for_trap(monkeypatch)
+    _not_shown(body, tid, "not UTF-8")
+
+
+@needs_node
+def test_draft_fix_too_large_spec_says_it_is_not_shown(configured, monkeypatch):
+    _with_spec(monkeypatch, lambda spec: spec.write_text("x" * (64 * 1024 + 1), encoding="utf-8"))
+    tid, body = _draft_for_trap(monkeypatch)
+    _not_shown(body, tid, "too large")
+
+
+@needs_node
+def test_draft_fix_shown_source_says_so(configured, monkeypatch):
+    tid, body = _draft_for_trap(monkeypatch)
+    assert "source" in body["regressionTest"]
+    verify = body["markdown"].split("## Verify", 1)[1]
+    assert SHOWN in verify and "does not show its text" not in verify
+
+
+@needs_node
+def test_draft_fix_spec_vanishing_while_listed_keeps_the_draft(configured, monkeypatch):
+    real_stat = routes.Path.stat
+
+    def flaky(self, *args, **kwargs):
+        if self.name.endswith(".spec.ts"):
+            raise FileNotFoundError(2, "gone", str(self))
+        return real_stat(self, *args, **kwargs)
+
+    tid = add_target()
+    _run(monkeypatch, tid, [TRAP], None)
+    monkeypatch.setenv("FAKE_EXIT", "0")
+    monkeypatch.setattr(routes.Path, "stat", flaky)
+    r = routes.draft_fix({"targetId": tid, "findingKey": _key(tid, "trap")})
+    monkeypatch.undo()
+    assert r.status == 200, r.body
+    assert r.body["regressionTest"] is None
+    assert r.body["regressionTestProblem"]["code"] == "codegen-failed"
+    assert "could not be read" in r.body["regressionTestProblem"]["message"]
+    assert "No regression test was generated" in r.body["markdown"]
