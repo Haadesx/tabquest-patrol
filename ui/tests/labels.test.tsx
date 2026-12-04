@@ -52,10 +52,16 @@ describe('task labels', () => {
       `No keyboard exit: ${URL} (cursed-checkout)`,
     ])
     const runs = screen.getAllByRole('button', { name: /^Patrol .+ on / })
-    expect(runs.map((b) => b.textContent)).toEqual([
+    expect(runs.map((b) => b.getAttribute('aria-label'))).toEqual([
       `Patrol cursed-checkout-fixed on ${URL}`,
       `Patrol haunted-settings on ${URL}`,
       `Patrol cursed-checkout on ${URL}`,
+    ])
+    // Requirement 47.1: the button paints the task label; the URL is in its name only.
+    expect(runs.map((b) => b.textContent)).toEqual([
+      'Patrol cursed-checkout-fixed',
+      'Patrol haunted-settings',
+      'Patrol cursed-checkout',
     ])
     expect(new Set(rooms.map((b) => b.getAttribute('aria-label'))).size).toBe(3)
     expect(screen.getByRole('region', { name: `Changes for ${URL} (haunted-settings)` })).toBeInTheDocument()

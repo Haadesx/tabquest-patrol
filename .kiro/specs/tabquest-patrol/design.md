@@ -1130,7 +1130,7 @@ A new `RunTime` component renders `<time dateTime={value}>{formatTime(value)}</t
 
 The accessible names stay as they were, so every existing name-based test keeps its meaning; only what is painted changes. `runButtonLabel(r)` gives `Patrol <taskLabel>` (or `Patrol`), a prefix of `runButtonText(r)`, and the button gets `aria-label={runButtonText(r)}`. The Remove opener shows `Remove` with `aria-label={removeButtonText(r)}`. `displayUrl(url)` drops a leading `http://` or `https://` (case-insensitive) and nothing else, so the room's visible URL is a substring of its accessible name.
 
-Layout, no new behaviour: `.room-wrap` becomes the card (panel background, one border, the trap and blocked double border moved to it with `:has()`), the room button loses its own panel, and the Patrol and Remove buttons sit in one `.room-actions` row under the "Latest run" line. The heading gets a size step, the status label is the largest text in a card, the URL and the run time are smaller. New colours are checked for WCAG contrast in `ui/tests/shortLabels.test.tsx` (at least 4.5:1 for text on the card and the page background, 3:1 for borders).
+Layout, no new behaviour: `.room-wrap` becomes the card (panel background and one border), the room button sits inset on it on the page background, the trap and blocked double border is on the room button in the accent colour, and the Patrol and Remove buttons sit in one `.room-actions` row under the "Latest run" line. The heading gets a size step, the status label is the largest text in a card, the URL and the run time are smaller. New colours are checked for WCAG contrast in `ui/tests/shortLabels.test.tsx` (at least 4.5:1 for text on the card and the page background, 3:1 for borders).
 
 ### Properties
 

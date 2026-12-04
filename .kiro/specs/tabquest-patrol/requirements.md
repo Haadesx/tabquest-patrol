@@ -445,7 +445,7 @@ Found by installing the app from `main` into an isolated Kiro Crew 0.14.0 gatewa
 2. FOR a Target with a provided Task_File, THE `taskLabel` SHALL be the file name without a trailing `.task.json` or `.json` (case-insensitive), or the whole file name when that would leave nothing.
 3. FOR a Target created from goal text, THE `taskLabel` SHALL be that goal text; WHERE a stored Target has no goal text (created before v1.2), THE `taskLabel` SHALL be `goal task`.
 4. THE `taskLabel` SHALL be a single line of at most 80 characters, with control characters and line breaks turned into spaces, and SHALL NOT be empty.
-5. THE Patrol_Log_Page SHALL show the `taskLabel` next to the URL in each Haunted_Room, each per-Target "Patrol" button, the text table and each Run_Diff heading, and SHALL include it in the accessible names of the room button, the "Patrol" button and the Run_Diff region.
+5. THE Patrol_Log_Page SHALL show the `taskLabel` next to the URL in each Haunted_Room, the text table and each Run_Diff heading, SHALL show it in each per-Target "Patrol" button (whose visible text leaves the URL out, Requirement 47.1), and SHALL include it in the accessible names of the room button, the "Patrol" button and the Run_Diff region.
 6. WHEN two Targets share a URL and have different `taskLabel`s, THE accessible names of their room buttons, and of their "Patrol" buttons, SHALL differ.
 
 ### Requirement 21: Verdict precedence pinned in tests
