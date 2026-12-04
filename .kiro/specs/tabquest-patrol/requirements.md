@@ -40,6 +40,7 @@ Manifest fields come from `.refs/manifest.md`. Fields that the refs do not docum
 - **Haunted_Room**: The themed visual and text representation of a Verdict status in the Patrol_Log_Page.
 - **Text_Table**: The text-equivalent table in the Patrol_Log_Page listing the same information as the Haunted_Rooms.
 - **Untrusted_Text**: Any text originating from a Trace, Task_File or web page, including `explanation`, `container`, titles and labels.
+- **Linkable_URL**: A Target URL that can be written as a CommonMark autolink `<URL>` and still link to exactly that URL: `is_http_url` holds, it has at most 200 characters, and it contains none of `<`, `>`, a backtick or a backslash, and no `&` that starts an HTML character reference (`&name;` or `&#digits;`), which a renderer would decode (issue #48).
 - **Fixture_Site**: The public fixture pages at `https://haadesx.github.io/Kiroween26/fixtures/`.
 - **Patrol_MCP_Server**: The stdio MCP server `backend/mcp_server.py`, started by `python3 backend/mcp_launch.py` and registered by Kiro Crew as `tabquest-patrol:patrol` (v1.3).
 - **Outbox**: The directory `<Storage_Dir>/outbox/`, one JSON file per Crew_Notification that `patrol_run` planned but could not deliver from its own process (v1.3).
@@ -389,8 +390,9 @@ v1.1 adds regression notifications and a draft-fix action. Requirements 1 to 14 
 9. THE Fix_Draft SHALL recommend that Escape closes the container and focus returns to the element that opened it, that the close control is a real `<button aria-label="Close">`, that a modal uses the native `dialog.showModal()`, and that no action is bound to a `<div>` click handler.
 10. WHEN the Backend draft-fix request runs, THE Backend SHALL run the TabQuest_CLI `codegen` on that Run's Trace and SHALL include in the response and in the Fix_Draft the path of the generated Playwright spec relative to the Storage_Dir.
 11. IF codegen cannot run or fails, THEN THE Backend SHALL still return the Fix_Draft, with no spec path and the reason codegen failed.
-12. THE Fix_Draft SHALL quote Untrusted_Text as data with Markdown punctuation escaped, and SHALL describe itself as based on a bounded keyboard audit.
+12. THE Fix_Draft SHALL quote Untrusted_Text as data with Markdown punctuation escaped (a Linkable_URL as in criterion 14), and SHALL describe itself as based on a bounded keyboard audit.
 13. THE draft-fix response SHALL contain no absolute file system path.
+14. WHEN the Target URL is a Linkable_URL, THE Fix_Draft SHALL write it as the CommonMark autolink `<URL>`, so that a Markdown renderer links to exactly that URL; otherwise THE Fix_Draft SHALL write it through `md_text` (issue #48).
 
 ### Requirement 17: Draft fix in the Patrol log
 
@@ -767,6 +769,7 @@ Found in a harsh-judge pass: after a trap is found, the next step for a team is 
 1. THE `draft-fix` response SHALL include `issue` with `title` and `body`, built by a pure Patrol_Core function from the Target URL, the Finding, the Run's `startedAt` and the regression test file name (or none).
 2. THE `issue.title` SHALL be one line of at most 120 characters: "Keyboard trap" for a `trap` Finding or "Blocked goal" for a `blocked` Finding, then ` in “<container>”` WHEN the Finding has a container, then ` on <Target URL>`. Untrusted_Text in it SHALL pass through `plain_line`.
 3. THE `issue.body` SHALL be Markdown with, in this order: a line naming TabQuest Patrol, the bounded key set and the Run's start time; "Steps to reproduce": `1. Open <Target URL>.`, then one numbered step per run of equal consecutive replay keys, `Press `<key>`.` for one press and `Press `<key>` <n> times.` for n > 1, so that the steps expand back to the replay keys in order (WHEN there are no replay keys, one step says none were recorded and names the five keys); "Expected": for a `trap`, that focus can leave the container by keyboard and returns to its opener, citing WCAG 2.1.2 No Keyboard Trap; for a `blocked` Finding, that the goal can be reached and operated with the keyboard alone, citing WCAG 2.1.1 Keyboard; "Actual": what happened, and the Finding's `explanation` quoted as data; "Regression test": the regression test file name WHEN codegen produced one, otherwise that none was generated; and the bounded-audit sentence.
-4. Untrusted_Text in `issue.body` SHALL pass through `md_text`, so that page text never begins a Markdown line or adds one.
+4. Untrusted_Text in `issue.body`, except a Linkable_URL (criterion 7), SHALL pass through `md_text`, so that page text never begins a Markdown line or adds one.
 5. THE Draft fix dialog SHALL show, under a heading "Issue text", the title in a read-only text field labelled "Issue title" and the body in a read-only text area labelled "Issue body (Markdown)", both reachable by Tab, with a sentence saying that Patrol files nothing itself.
 6. THE `patrol_draft_fix` MCP tool SHALL return the same `issue`, since it calls the same handler.
+7. WHEN the Target URL is a Linkable_URL, THE `issue.body` SHALL write it in `1. Open <URL>.` as the CommonMark autolink `<URL>`; otherwise it SHALL write it through `md_text` (issue #48).

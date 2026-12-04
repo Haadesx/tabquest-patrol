@@ -1084,7 +1084,7 @@ The UI renders `<details><summary>Run history (N runs)</summary><ol>...</ol></de
 
 `pc.build_issue(target_url=, finding=, started_at=, regression_file_name=)` returns `{"title", "body"}` and does no I/O. The route calls it next to `build_fix_draft` with the same Finding and the regression test's `fileName` (or `None`), and adds it to the response as `issue`; `patrol_draft_fix` gets it for free. The steps fold equal consecutive keys (`Tab Tab Tab Enter` becomes "Press `Tab` 3 times." and "Press `Enter`."), because a replay is often a long run of Tab presses and one step per press would bury the one key that matters. Keys outside the five TabQuest keys are dropped, as in the Fix_Draft.
 
-The title is plain text, since trackers show titles as text: `plain_line` on each untrusted part, and the whole clipped to 120 characters. The body uses `md_text` on the URL, the container and the explanation, so a `#`, a backtick or a line break from the page is escaped or folded into a space and can never start a heading, a list item or a code block.
+The title is plain text, since trackers show titles as text: `plain_line` on each untrusted part, and the whole clipped to 120 characters. The body uses `md_text` on the container and the explanation, and `md_url` on the Target URL (v1.13.1 below), so a `#`, a backtick or a line break from the page is escaped or folded into a space and can never start a heading, a list item or a code block.
 
 The dialog adds a `<section aria-labelledby>` with an `<h3>`, a read-only `<input>` and a read-only `<textarea>`, the same pattern as the regression test field (Requirement 43.3). Patrol makes no network requests, so it does not file the issue; the person copies the fields.
 
@@ -1095,3 +1095,17 @@ The dialog adds a `<section aria-labelledby>` with an `<h3>`, a read-only `<inpu
 *For any* `trap` or `blocked` Finding (any container, including none and text with Markdown characters and line breaks; any replay keys; any explanation), Target URL, start time and optional regression file name: the title is one line of at most 120 characters that begins with "Keyboard trap" for a trap and "Blocked goal" for a blocked Finding; the numbered steps after "Open" expand back to the replay keys (TabQuest keys only) in order, and no two consecutive steps press the same key; every body line is empty or begins with a fixed part of the template, never with page text; the body cites WCAG 2.1.2 exactly for a trap and 2.1.1 exactly for a blocked Finding; and the regression file name appears exactly when one is given. Hypothesis, 200 examples, `backend/tests/properties/test_property_41.py`.
 
 **Validates: Requirements 45.2, 45.3, 45.4**
+
+## v1.13.1: the Target URL is a working link (issue #48)
+
+`md_text` backslash-escapes Markdown punctuation. For page text that is right, but on the Target URL it broke links: GitHub's renderer (checked with `gh api markdown`, mode `gfm`) turned `https://x.test/a_b#c` written as `a\_b\#c` into a link whose `href` keeps each backslash as `%5C`, so the link opens another path. The published fixtures use `-`, which is not escaped, which is why the demo never showed it.
+
+`pc.md_url(url)` is pure. For a Linkable_URL it returns `<url>`: a CommonMark autolink, in which backslash escapes are not processed and no other inline syntax applies, so the link and its text are the URL as typed. The exclusions in Linkable_URL are the cases where an autolink would not give back the same URL: `<`, `>` and whitespace end or break the autolink; a backtick is excluded to keep the "no code fence in the body" rule of Property 41 simple; a backslash is percent-encoded by renderers while browsers turn it into `/`; and `&amp;` or `&#38;` is decoded by the renderer (seen with `gh api markdown`). Anything else, including a URL longer than 200 characters, goes through `md_text` as before, so nothing becomes less safe. `build_issue` uses it in `1. Open <url>.` and `build_fix_draft` in `- Target: <url>`.
+
+### Properties
+
+#### Property 42: A Linkable_URL is written as an autolink of itself, anything else as before
+
+*For any* string (http and https URLs with Markdown punctuation, `<`, `>`, backticks, backslashes, character references, spaces and line breaks, other schemes, and arbitrary text): `md_url` returns one line; WHEN the string is a Linkable_URL (decided by an oracle written from the glossary, not by calling Patrol code) it returns exactly `<` + the string + `>`, and that matches the CommonMark autolink grammar `<scheme:chars>` (scheme of 2 to 32 characters, then no control character, space, `<` or `>`); otherwise it returns `md_text(string, 200)`. The issue body's open step is `1. Open ` + `md_url(url)` + `.` and the Fix_Draft's target line is `- Target: ` + `md_url(url)`. Hypothesis, 200 examples, `backend/tests/properties/test_property_42.py`.
+
+**Validates: Requirements 16.14, 45.7**

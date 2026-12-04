@@ -614,3 +614,11 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 - [x] 72. Draft fix dialog "Issue text" section with UI tests red first; rebuild `ui/dist`
   - _Requirements: 45.5_
 - [x] 73. Live in Crew on the test gateway (a trap's Draft fix, keyboard only); version 1.13.0, changelog, README, Devpost text, KIRO_LOG row
+
+## v1.13.1: the Target URL is a working link (MuditxGarg/tabquest-patrol#48)
+
+- [x] 74. Spec first: Linkable_URL, Requirements 16.14 and 45.7, design note, Property 42
+- [ ] 75. `pc.md_url` in `build_issue` and `build_fix_draft`; Property 42 and example tests red first; mutation check; a real render through `gh api markdown` before and after
+  - **Property 42**
+  - _Requirements: 16.14, 45.7_
+- [ ] 76. Version 1.13.1, changelog, Devpost counts, KIRO_LOG row
