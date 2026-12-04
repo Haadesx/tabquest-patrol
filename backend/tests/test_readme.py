@@ -64,9 +64,14 @@ def test_routes_table_matches_registered_routes():
 def test_paused_cron_is_described_as_paused():
     paused = [c for c in MANIFEST.get("crons", []) if c.get("enabled") is False]
     assert paused, "app.json ships no paused cron; update this test with the README"
-    body = doc_section(REFERENCE, "Nightly patrol").lower()
-    assert re.search(r"ships \**paused", body), "say that the cron ships paused"
-    assert "never" in body
+    body = doc_section(REFERENCE, "Nightly patrol")
+    lowered = body.lower()
+    assert re.search(r"ships \**paused", lowered), "say that the cron ships paused"
+    # Requirement 1.1 since #40: what ran on a schedule, with its record, and that 03:00 was not watched.
+    record = "evidence/cron-scheduled-run.md"
+    assert f"]({record})" in body and (DOCS / record).is_file(), "link the scheduled-run record"
+    assert "03:00" in body and "not been watched" in lowered
+    assert "never been seen patrolling on its schedule" not in lowered
     for text in (README, *(_read(p) for p in PAGES)):
         lowered = text.lower()
         for phrase in RUNNING_PHRASES:
