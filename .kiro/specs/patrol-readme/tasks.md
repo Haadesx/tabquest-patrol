@@ -36,3 +36,7 @@
   - [x] 8.2 Split the README into the front page and `docs/WALKTHROUGH.md`, `docs/REFERENCE.md`, `docs/KIRO_BUILD.md`, `docs/DEVELOPMENT.md`
     - _Requirements: 8.1-8.6_
   - [x] 8.3 Mutants of the new tests; backend suite; KIRO_LOG row
+- [x] 9. The cron's one observed scheduled run (issue #40)
+  - [x] 9.1 Requirement 1.1 and Property 2 reworded; doc test red first
+    - _Requirements: 1.1_
+  - [x] 9.2 `docs/evidence/cron-scheduled-run.md`; reference, walkthrough, README, steering and Devpost text state what was seen and that 03:00 was not watched

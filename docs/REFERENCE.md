@@ -87,13 +87,13 @@ Every room has a text label and the page has a text table with the same data.
 
 ## Nightly patrol
 
-The cron `nightly-patrol` (`0 3 * * *`, silent) ships **paused**, and nobody has resumed it and watched it fire at 03:00, so this app has never been seen patrolling on its schedule. Disabling and re-enabling the app resets it to paused.
+The cron `nightly-patrol` (`0 3 * * *`, silent) ships **paused**. Disabling and re-enabling the app resets it to paused. On a schedule it has been seen once: on the test gateway it was set to 19:52 ET and resumed, it fired, and Crew's jitter for daily jobs (0 to 59 minutes) held it until 20:31. The agent then patrolled all 7 Targets in 152 s and the run ended `success`. Record: [evidence/cron-scheduled-run.md](evidence/cron-scheduled-run.md). A run at 03:00 has not been watched.
 
 Its message tells the `patrol` agent to call `patrol_state`, run every Target with `patrol_run` and report new traps from `patrol_report`. The app delivers the notifications, so the agent sends none. What was run (mate-kiro, Dec 3 2026, Crew 0.14.0 on Windows, a test gateway with its own `KIROCREW_HOME` and `KIRO_HOME`): `kirocrew cron trigger` on the paused job, twice.
 - With the first v1.3 build, the run finished, but the agent's `send_notification` call was refused (`forbidden for app tokens`).
 - With the Outbox and Relay, the run took 99.8 s for three Targets and two notifications reached the bell: a new trap in "Join the Coven" with replay keys Shift+Tab, Enter, and a blocked goal.
 
-A trigger by hand is not the schedule. Resuming the job and seeing it fire at 03:00 is still **unverified**.
+Expect a scheduled run to start up to 59 minutes after its time: that is Crew's jitter, not the app.
 
 ## Platforms
 

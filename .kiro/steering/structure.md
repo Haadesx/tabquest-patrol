@@ -29,7 +29,7 @@ README.md                     front page for judges: who it is for, why, quick s
 
 - Routes live under `/api/apps/tabquest-patrol/`: `targets` (list, add, remove), `run`, `report`, `codegen`, `draft-fix`, `state`. They need the dashboard's signed-in session; an agent session has none and gets 403.
 - The agent and the cron reach the app only through the MCP tools (`tabquest-patrol:patrol`), never through the HTTP routes.
-- The cron `nightly-patrol` is declared in `app.json` with `"enabled": false` and `"silent": true`. Its message calls `patrol_state` first. Never describe it as running nightly: it ships paused and has never been observed firing on its schedule.
+- The cron `nightly-patrol` is declared in `app.json` with `"enabled": false` and `"silent": true`. Its message calls `patrol_state` first. Never describe it as running nightly: it ships paused. It has been seen firing on a schedule once, on the test gateway at a test time (`docs/evidence/cron-scheduled-run.md`); a run at 03:00 has not been watched.
 - Notifications from an MCP-tool run go to the outbox; the Relay in the gateway delivers them with `state.notify`.
 - `backend/patrol_core.py` does no I/O and imports nothing from the gateway or from `app_hooks.py`.
 - The store is one JSON file in the app storage directory. Traces are separate files beside it.

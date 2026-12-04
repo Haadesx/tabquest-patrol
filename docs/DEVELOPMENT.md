@@ -12,7 +12,7 @@ cd ui && npm ci && npm run typecheck && npm run lint && npm test && npm run buil
 
 With `PATROL_CI=1`, the backend suite fails on any skip other than the opt-in live test and the missing `kirocrew_client` SDK. CI sets it, so a runner without `node` cannot pass by skipping the route tests. `backend/tests/test_readme.py` checks the README and the `docs/` pages against the code:
 - the routes table in `docs/REFERENCE.md` equals the registered routes;
-- the paused cron is described as paused and never observed;
+- the paused cron is described as paused, with the record of its one observed scheduled run linked and 03:00 named as not watched;
 - every local link in the README and the `docs/` pages exists, resolved from the file's own folder;
 - the Agent tools table in `docs/REFERENCE.md` equals the MCP server's tools and the agent's auto-approved list;
 - no Markdown file in the repository holds a control character other than tab and line ends;
