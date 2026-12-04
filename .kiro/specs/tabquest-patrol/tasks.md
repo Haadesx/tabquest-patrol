@@ -564,11 +564,11 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 
 ## v1.9: one-command TabQuest setup (MuditxGarg/tabquest-patrol#28)
 
-- [ ] 54. Spec first: Requirements 39-40, the v1.9 design note, Properties 37-38
-- [ ] 55. `scripts/setup_tabquest.py`: tools check, `inspect_destination`, `plan_steps`, `main`; unit tests with a recording runner, real-git tests (clone from a local repository, re-run reuses, resume after a stopped clone, other commit refused); Property 37; mutation check
+- [x] 54. Spec first: Requirements 39-40, the v1.9 design note, Properties 37-38
+- [x] 55. `scripts/setup_tabquest.py`: tools check, `inspect_destination`, `plan_steps`, `main`; unit tests with a recording runner, real-git tests (clone from a local repository, re-run reuses, resume after a stopped clone, other commit refused); Property 37; mutation check
   - **Property 37**
   - _Requirements: 39.1-39.10_
-- [ ] 56. `backend/setup_hint.py` and `setupCommand` in `GET state`; Property 38; setup panel read-only field with UI tests; rebuild `ui/dist`
+- [x] 56. `backend/setup_hint.py` and `setupCommand` in `GET state`; Property 38; setup panel read-only field with UI tests; rebuild `ui/dist`
   - **Property 38**
   - _Requirements: 40.1-40.5_
-- [ ] 57. Real run from an empty folder on Windows, then a second run on the same folder; README Quick start and walkthrough use the script; KIRO_LOG row
+- [x] 57. Real run from an empty folder on Windows, then a second run on the same folder; README Quick start and walkthrough use the script; KIRO_LOG row
