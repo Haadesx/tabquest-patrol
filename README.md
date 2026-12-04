@@ -65,7 +65,7 @@ How the work went: every behaviour change starts as a requirement; logic is chec
 - the agent's HTTP calls were refused (403 `Token required` without a dashboard credential), so Kiro wrote the MCP server;
 - Patrol's own setup panel dropped keyboard focus to the page body.
 
-The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.9.0). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The version-by-version story: [docs/KIRO_BUILD.md](docs/KIRO_BUILD.md); what each version shipped: [CHANGELOG.md](CHANGELOG.md) (current version 1.12.0). Development commands and the doc tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Limits
 
