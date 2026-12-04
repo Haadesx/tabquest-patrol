@@ -22,6 +22,7 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   const titleId = useId()
+  const specId = useId()
   const [draft, setDraft] = useState<DraftFixResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -107,6 +108,17 @@ export default function DraftFixDialog({ report, entry, onClose }: Props): React
           <pre className="draft-fix-text" tabIndex={0} aria-label="Fix draft (Markdown)">
             {draft.markdown}
           </pre>
+          {draft.regressionTest?.source !== undefined && (
+            <div className="draft-fix-spec">
+              <label htmlFor={specId}>
+                Regression test: save as tests/generated/{draft.regressionTest.fileName} in your TabQuest checkout
+              </label>
+              <textarea id={specId} readOnly rows={12} spellCheck={false} value={draft.regressionTest.source} />
+            </div>
+          )}
+          {draft.regressionTest?.sourceProblem !== undefined && (
+            <p>Regression test text not shown: {draft.regressionTest.sourceProblem}</p>
+          )}
         </>
       )}
       <p className="draft-fix-note">A draft from a bounded keyboard audit. It is not a compliance check.</p>

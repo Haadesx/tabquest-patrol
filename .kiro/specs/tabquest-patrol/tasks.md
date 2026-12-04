@@ -585,3 +585,14 @@ Spec first: requirements 15 to 18 and design Properties 18 to 21 were written be
 - [x] 61. Hint in `AddTargetForm` with `aria-describedby`; UI tests red first; MCP `goalText` description; rebuild `ui/dist`
   - _Requirements: 42.1-42.4_
 - [x] 62. Live check in Crew on the test gateway: a goal-text Target on the checkout page gives a verdict; README and walkthrough state the cause; version 1.10.0 and changelog; KIRO_LOG row
+
+## v1.11: runnable regression test (MuditxGarg/tabquest-patrol#36)
+
+- [x] 63. Spec first: Requirement 43, design note, Property 39
+- [x] 64. `build_fix_draft` Verify steps; `draft_fix` returns `regressionTest.source`; dialog field; tests red first (Property 39, route, UI); mutation check; rebuild `ui/dist`
+  - **Property 39**
+  - _Requirements: 43.1-43.4_
+- [x] 65. Live: follow the new draft word for word in Crew on the test gateway (copy the field into the TabQuest checkout, run it before and after the fix); version 1.11.0, changelog, KIRO_LOG row
+- [x] 66. Review of #37: a spec that vanishes or cannot be read keeps the draft (stat and read inside the handler, in `draft_fix` and `_generate_spec`); the Verify text agrees with whether the dialog has the source; route regressions for each branch and Property 39 extended, red first; mutation check
+  - **Property 39**
+  - _Requirements: 43.5, 43.6_

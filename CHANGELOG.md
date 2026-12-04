@@ -2,6 +2,11 @@
 
 TabQuest Patrol, a Kiro Crew app. Newest first. Each version was specified first in [`.kiro/specs/tabquest-patrol/`](.kiro/specs/tabquest-patrol/); the story behind each one is in [`docs/KIRO_BUILD.md`](docs/KIRO_BUILD.md). Dates are US Eastern.
 
+## 1.11.0 - 2026-12-03
+
+- Draft fix: the regression test can be run from the draft alone. The dialog shows the spec's text, and the draft says to save it as `tests/generated/<file>` in the TabQuest checkout and run `pnpm exec playwright test tests/generated`. Before this, the draft said "run it with Playwright" from a storage folder it did not name, and that printed "No tests found" (#36).
+- Draft fix: a regression spec that vanishes or cannot be read no longer breaks the draft, and the draft says the dialog shows the spec's text only when it does; otherwise it says why and where to copy the file from (review of #37).
+
 ## 1.10.0 - 2026-12-03
 
 - Goal-text Targets: the Add a Target form and the agent's `patrol_add_target` tool say to give the URL of the page where the flow happens, not a site index. From the fixtures index a goal-text patrol explored every linked page and ended inconclusive at its 90 s limit; from the checkout page it gave a verdict in 28 s (#34).

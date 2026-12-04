@@ -246,6 +246,20 @@
   border-color: #ff9e9e;
 }
 
+/* Requirement 43.3: the regression test text in the Draft fix dialog */
+.draft-fix-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.draft-fix-spec textarea {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
 /* Requirement 42: goal-text URL hint */
 .field-hint {
   color: var(--fg);

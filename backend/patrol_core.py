@@ -890,8 +890,13 @@ def build_fix_draft(
     close_control: str,
     regression_test: str | None,
     regression_problem: str | None = None,
+    regression_source_problem: str | None = None,
 ) -> str:
-    """Markdown fix suggestion for one ``trap`` or ``blocked`` Finding. Pure."""
+    """Markdown fix suggestion for one ``trap`` or ``blocked`` Finding. Pure.
+
+    ``regression_source_problem`` is why the dialog does not show the spec's text; ``None`` means
+    it does (Requirement 43.6).
+    """
     kind = finding.get("kind")
     container = finding.get("container")
     replay = [k for k in finding.get("replay") or [] if k in KEYS]
@@ -957,10 +962,26 @@ def build_fix_draft(
     out.append(f"- {check}")
     if regression_test:
         safe_path = plain_line(regression_test, 200).replace("`", "'")
-        out.append(
-            f"- Regression test from TabQuest codegen: `{safe_path}` (relative to the app storage "
-            "directory). Run it with Playwright before and after the fix."
-        )
+        name = safe_path.replace("\\", "/").rsplit("/", 1)[-1]
+        if regression_source_problem is None:
+            shown = "The Draft fix dialog shows its text. To run it:"
+            save = f"  1. Save it as `tests/generated/{name}` in the TabQuest checkout that TABQUEST_HOME points at."
+        else:
+            shown = (
+                f"The Draft fix dialog does not show its text: {md_text(regression_source_problem)}. To run it:"
+            )
+            save = (
+                f"  1. Copy that file to `tests/generated/{name}` in the TabQuest checkout that TABQUEST_HOME "
+                "points at. If the file is gone, open the Draft fix again to generate it again."
+            )
+        out += [
+            f"- Regression test from TabQuest codegen: `{safe_path}` in the app storage directory. " + shown,
+            save,
+            "  2. In that checkout run `pnpm exec playwright test tests/generated`. It fails while the "
+            "problem is on the page and passes once it is fixed.",
+            "  3. To test another copy of the page, for example a local build with your fix, set "
+            "`TABQUEST_TASK_URL` to its URL first.",
+        ]
     else:
         reason = md_text(regression_problem) if regression_problem else "codegen did not run"
         out.append(f"- No regression test was generated: {reason}.")
