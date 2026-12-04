@@ -25,7 +25,7 @@ Last run end to end on Dec 4 2026, as written, on a brand-new Kiro Crew 0.14.1 g
 1. Install, trust and enable Patrol. Crew will not enable a third-party app you have not trusted. The trust line below is the Windows quoting; the walkthrough has the macOS and Linux form.
 
    ```powershell
-   kirocrew app install https://github.com/MuditxGarg/tabquest-patrol.git
+   kirocrew app install https://github.com/Haadesx/tabquest-patrol.git
    kirocrew config set agent.apps_trusted '[\"tabquest-patrol\"]'
    kirocrew app enable tabquest-patrol
    ```
